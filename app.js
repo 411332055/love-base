@@ -850,6 +850,7 @@ function bindSegDrag(seg, tabs, curIdx, onPick) {
   // 拖完放開那一下不要再被當成點擊
   tabs.forEach((b, i) => (b.onclick = () => Date.now() - dragged >= 500 && onPick(i)));
 }
+let todayPhSig = "";
 function renderTodayPhotos() {
   const t = today(),
     k = key(t),
@@ -859,16 +860,49 @@ function renderTodayPhotos() {
   if (capEditing && !mineAll.some((p) => p.id === capEditing)) capEditing = "";
   $("photoCapForm").hidden = !db || !!photoErr || !capEditing;
   if (!db) {
+    todayPhSig = "";
     box.innerHTML = '<div class="ph-note">📸 要連上伺服器才能上傳照片。</div>';
     return;
   }
   if (photoErr === "rules") {
+    todayPhSig = "";
     box.innerHTML = '<div class="ph-note">📸 照片功能還沒開通：要先到 Firebase 更新一次「規則」。</div>';
     return;
   }
   const others = photosOn(k).filter((p) => p.by !== myName()),
     up = uploading === k,
     upText = uploadingProg ? `上傳中 ${uploadingProg}…` : "上傳中…";
+  if (capEditing || up) phWho = "mine";
+  const seen = phSeen(k),
+    fresh = others.some((p) => !seen.includes(p.id));
+  const sig = JSON.stringify([
+    k,
+    myName(),
+    capEditing,
+    up,
+    uploadingProg,
+    mineAll.map((p) => [p.id, p.cap || "", p.at || "", phSharp.has(p.id)]),
+    others.map((p) => [p.id, p.cap || "", p.at || "", phSharp.has(p.id)]),
+  ]);
+  if (sig === todayPhSig && box.querySelector(".ph-who")) {
+    const seg = box.querySelector(".ph-who"),
+      tabs = [...seg.querySelectorAll("[data-who]")];
+    const i = phWho === "mine" ? 1 : 0;
+    box.dataset.showing = phWho;
+    tabs.forEach((b, j) => b.setAttribute("aria-selected", String(i === j)));
+    seg.style.setProperty("--i", i);
+    phSegI = i;
+    const otherTab = tabs[0];
+    if (phWho === "other" && others.length && view === "quests" && !document.hidden) {
+      lsSet(PH_SEEN_KEY, JSON.stringify({ date: k, ids: others.map((p) => p.id) }));
+      if (otherTab) otherTab.classList.remove("fresh");
+    } else if (otherTab) {
+      otherTab.classList.toggle("fresh", fresh);
+    }
+    if (navigator.onLine) sharpenToday(box);
+    return;
+  }
+  todayPhSig = sig;
   // 一次看一個人的照片：先看對方的，左上角切換「對方／我」；照片排成可以左右滑的大圖
   // 今天的照片不要等「看得到才載入」：兩邊都先載好，切換時照片馬上出現
   const sharp = (p) => (phSharp.has(p.id) ? { ...p, th: phSharp.get(p.id) } : p),
@@ -877,10 +911,7 @@ function renderTodayPhotos() {
     uploadBtn = (cls, label) =>
       `<button type="button" class="${cls}" data-up="${k}" ${up ? "disabled" : ""}>${up ? upText : label}</button>`,
     partner = NAMES.find((n) => n !== myName()) || "對方";
-  if (capEditing || up) phWho = "mine";
-  const seen = phSeen(k),
-    fresh = others.some((p) => !seen.includes(p.id)),
-    tab = (who, label, n) =>
+  const tab = (who, label, n) =>
       `<button type="button" role="tab" data-who="${who}"${who === "other" && fresh ? ' class="fresh"' : ""}>` +
       `${label}<span class="n">${n}</span></button>`,
     dotsOf = (list, who) =>
@@ -1032,7 +1063,7 @@ function renderWall() {
     w.innerHTML = html;
     wallHtml = html;
   }
-  $("wallMore").hidden = photos.length < photoLimit;
+  $("wallMore").hidden = photoRawCount < photoLimit;
 }
 
 function loadImg(file) {
@@ -1096,14 +1127,20 @@ async function shrink(im, side, maxLen, q) {
     ih = im.naturalHeight || im.height;
   const c = document.createElement("canvas"),
     ctx = c.getContext("2d");
-  let out = "";
+  let out = "",
+    lastW = 0,
+    lastH = 0;
   for (let n = 0; n < 10; n++) {
     const s = Math.min(1, side / Math.max(iw, ih));
     const w = Math.max(1, Math.round(iw * s)),
       h = Math.max(1, Math.round(ih * s));
-    c.width = w;
-    c.height = h;
-    ctx.drawImage(im, 0, 0, w, h);
+    if (w !== lastW || h !== lastH) {
+      c.width = lastW = w;
+      c.height = lastH = h;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(im, 0, 0, w, h);
+    }
     out = await canvasToDataUrl(c, q);
     if (out.length <= maxLen) break;
     if (q > 0.55) q -= 0.1;
@@ -1194,11 +1231,15 @@ document.addEventListener("click", (ev) => {
 const newPhotoId = (date) => `${date}_${myName()}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 async function savePhoto(file, date, opt = {}) {
   const { im, url, close } = await loadImg(file);
-  const img = await shrinkFull(im);
-  await yieldFrame();
-  const th = await shrinkThumb(im);
-  if (close) close();
-  else if (url) URL.revokeObjectURL(url);
+  let img, th;
+  try {
+    img = await shrinkFull(im);
+    await yieldFrame();
+    th = await shrinkThumb(im);
+  } finally {
+    if (close) close();
+    else if (url) URL.revokeObjectURL(url);
+  }
   const id = opt.id || newPhotoId(date);
   const meta = { date, by: myName(), th, cap: "", at: nowIso() };
   if (opt.entry) meta.entry = opt.entry;
@@ -1206,6 +1247,8 @@ async function savePhoto(file, date, opt = {}) {
   const pPic = db.collection("pics").doc(id).set({ img, date, by: myName() });
   const pMeta = db.collection("photos").doc(id).set(meta);
   picCache.set(id, img);
+  if (phSharp.size >= 20 && !phSharp.has(id)) phSharp.delete(phSharp.keys().next().value);
+  phSharp.set(id, img);
   const item = { id, ...meta };
   photos = photos.filter((p) => p.id !== id).concat([item]);
   calPhotos = calPhotos.filter((p) => p.id !== id).concat([item]);
@@ -1213,7 +1256,7 @@ async function savePhoto(file, date, opt = {}) {
   // 照片已經在畫面上了，不等伺服器回覆；呼叫的地方用 _commit 在背景確認有沒有存到
   item._writeP = writeP;
   item._commit = commit(writeP, 5000);
-  origEnqueue(id, file);
+  item._origP = origEnqueue(id, file, !opt.deferOrig);
   return item;
 }
 // 背景確認一批照片有沒有存到：沒存成功的從畫面拿掉並提示，存在手機還沒上傳的提醒一下
@@ -1231,7 +1274,7 @@ function settlePhotos(items, errMsg) {
       const ids = new Set(bad.map((r) => r.it.id));
       photos = photos.filter((p) => !ids.has(p.id));
       calPhotos = calPhotos.filter((p) => !ids.has(p.id));
-      ids.forEach((id) => picCache.delete(id));
+      ids.forEach(dropPicCache);
       toast(errMsg(bad[0].e));
       renderAll();
     } else if (rs.some((r) => !r.synced) && navigator.onLine) toast(QUEUED_HINT, 4500);
@@ -1265,14 +1308,8 @@ $("photoFile").addEventListener("change", async () => {
   renderAll();
   const earned = !store.bonus.some((b) => b.id === mainId),
     partner = store.bonus.some((b) => b.date === date && b.by !== myName());
-  if (earned) {
-    const doc = { date, xp: PHOTO_BONUS, by: myName(), at: nowIso() };
-    store.bonus.push({ id: mainId, ...doc });
-    xRef("bonus", mainId)
-      .set(doc)
-      .catch(() => {});
-  }
-  let ok = 0,
+  let bonusSaved = false,
+    ok = 0,
     msg = "";
   const writePs = [],
     savedList = [];
@@ -1283,8 +1320,19 @@ $("photoFile").addEventListener("change", async () => {
         renderTodayPhotos();
       }
       try {
-        // 第一張用固定的 id（日期_名字），其他張加亂數
-        const saved = await savePhoto(files[i], date, !hasMain && i === 0 ? { id: mainId } : {});
+        // 第一張用固定的 id（日期_名字），其他張加亂數；原圖等整批壓完再統一送，省記憶體
+        const saved = await savePhoto(files[i], date, {
+          ...(!hasMain && ok === 0 ? { id: mainId } : {}),
+          deferOrig: true,
+        });
+        if (earned && !bonusSaved) {
+          bonusSaved = true;
+          const doc = { date, xp: PHOTO_BONUS, by: myName(), at: nowIso() };
+          store.bonus.push({ id: mainId, ...doc });
+          xRef("bonus", mainId)
+            .set(doc)
+            .catch(() => {});
+        }
         writePs.push(saved._writeP);
         savedList.push(saved);
         ok++;
@@ -1294,6 +1342,7 @@ $("photoFile").addEventListener("change", async () => {
       }
     }
   });
+  if (ok) Promise.allSettled(savedList.map((x) => x._origP)).then(() => origFlush());
   uploading = null;
   uploadingProg = "";
   updateSyncStatus();
@@ -1325,10 +1374,17 @@ let lbId = null,
   lbBaseCount = "",
   lbSlowTimer = 0;
 const picCache = new Map();
+const picInFlight = new Map();
+function dropPicCache(id) {
+  picCache.delete(id);
+  phSharp.delete(id);
+  picInFlight.delete(id);
+}
 function fetchPicImg(id) {
   if (picCache.has(id)) return Promise.resolve(picCache.get(id));
   if (!db) return Promise.resolve("");
-  return db
+  if (picInFlight.has(id)) return picInFlight.get(id);
+  const p = db
     .collection("pics")
     .doc(id)
     .get()
@@ -1339,7 +1395,10 @@ function fetchPicImg(id) {
         picCache.set(id, img);
       }
       return img;
-    });
+    })
+    .finally(() => picInFlight.delete(id));
+  picInFlight.set(id, p);
+  return p;
 }
 function preloadAdjPics(id) {
   if (!navigator.onLine || lbId !== id) return;
@@ -1841,6 +1900,7 @@ $("lbDel").onclick = async () => {
     if (item && !trash.photos.some((x) => x.id === id)) trash.photos.push({ ...item, trashed: mark });
     photos = photos.filter((p) => p.id !== id);
     calPhotos = calPhotos.filter((p) => p.id !== id);
+    dropPicCache(id);
     closePhotoByUser();
     renderAll();
     trashedToast("photos", id);
@@ -1848,6 +1908,7 @@ $("lbDel").onclick = async () => {
     toast("刪除失敗，請再試一次");
   }
 };
+let photoRawCount = 0;
 function subPhotos() {
   if (!db) return;
   if (photoUnsub) photoUnsub();
@@ -1862,7 +1923,18 @@ function subPhotos() {
         pendingSync.photos = !!s.metadata?.hasPendingWrites;
         updateSyncStatus();
         if (photos.length && typeof s.docChanges === "function" && !s.docChanges().length) return;
-        photos = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !p.trashed);
+        photoRawCount = s.docs.length;
+        const prev = new Map(photos.map((p) => [p.id, p]));
+        const next = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !p.trashed);
+        const nextIds = new Set(next.map((p) => p.id));
+        prev.forEach((old, id) => {
+          if (!nextIds.has(id)) dropPicCache(id);
+        });
+        next.forEach((p) => {
+          const old = prev.get(p.id);
+          if (old && (old.at !== p.at || old.th !== p.th)) dropPicCache(p.id);
+        });
+        photos = next;
         photoErr = "";
         renderAll();
         syncPhotoBonus();
@@ -2029,8 +2101,7 @@ async function delEntry(id) {
   const item = entries.find((e) => e.id === id);
   if (!item) return;
   if (editId === id) endEdit();
-  const old = entries,
-    mark = trashMark();
+  const mark = trashMark();
   entries = entries.filter((e) => e.id !== id);
   trash.diary.push({ ...item, trashed: mark });
   renderAll();
@@ -2038,7 +2109,7 @@ async function delEntry(id) {
     db ? await commit(db.collection("diary").doc(id).update({ trashed: mark })) : saveLocal();
     trashedToast("diary", id);
   } catch (e) {
-    entries = old;
+    if (!entries.some((x) => x.id === id)) entries.push(item);
     trash.diary = trash.diary.filter((x) => x.id !== id);
     renderAll();
     toast("刪除失敗");
@@ -2298,7 +2369,8 @@ $("diaryForm").addEventListener("submit", async (ev) => {
     lsDel(SAVING_KEY);
     return;
   }
-  const saving = commit(db.collection("diary").doc(id).set(e));
+  const writeP = db.collection("diary").doc(id).set(e);
+  const saving = commit(writeP);
   const preview = (e.mood || e.say || e.food || e.funny || "").slice(0, 24);
   notifyPartner(
     "💌 新日記",
@@ -2306,19 +2378,31 @@ $("diaryForm").addEventListener("submit", async (ev) => {
     e.date === key(today()) ? "#quests" : "#calendar:" + e.date,
     "diary-" + e.date,
   );
-  try {
-    const synced = await saving;
-    if (!synced && navigator.onLine) toast(QUEUED_HINT, 4500);
-    if (lsGet(SAVING_KEY) === backup) lsDel(SAVING_KEY);
-  } catch (err) {
+  let rolledBack = false;
+  const rollback = () => {
+    if (rolledBack) return;
+    rolledBack = true;
     const i = entries.findIndex((x) => x.id === id);
     if (i >= 0) entries.splice(i, 1);
     if (!lsGet(DRAFT_KEY)) lsSet(DRAFT_KEY, backup);
-    lsDel(SAVING_KEY);
+    if (lsGet(SAVING_KEY) === backup) lsDel(SAVING_KEY);
+    diaryFormOpen = true;
     restoreDraft();
     renderAll();
     $("dMsg").textContent = "沒存到，請確認網路後再按一次「寫進日記」";
     toast(NOSAVE);
+  };
+  writeP.then(
+    () => {
+      if (lsGet(SAVING_KEY) === backup) lsDel(SAVING_KEY);
+    },
+    () => rollback(),
+  );
+  try {
+    const synced = await saving;
+    if (!synced && navigator.onLine) toast(QUEUED_HINT, 4500);
+  } catch (err) {
+    rollback();
   }
 });
 
@@ -3928,7 +4012,7 @@ $("zipGo").onclick = async () => {
             files.push({
               name: `${k}_${seq[k]}.${o.ext}`,
               date: p.date,
-              data: new Uint8Array(await o.blob.arrayBuffer()),
+              data: o.bytes || new Uint8Array(await o.blob.arrayBuffer()),
             });
             origN++;
             zipMsg(`打包中… ${files.length} / ${list.length}（原圖 ${origN} 張）`);
@@ -4042,9 +4126,12 @@ async function restoreReplaced(item) {
   await archivePhoto(orig);
   if (pc.exists) {
     await db.collection("pics").doc(orig).set(pc.data());
-    if (pc.data()?.img) picCache.set(orig, pc.data().img);
-  }
-  picCache.delete(id);
+    if (pc.data()?.img) {
+      picCache.set(orig, pc.data().img);
+      phSharp.set(orig, pc.data().img);
+    } else dropPicCache(orig);
+  } else dropPicCache(orig);
+  dropPicCache(id);
   await db.collection("photos").doc(orig).set(data);
   await db.collection("photos").doc(id).delete();
   await db
@@ -4162,6 +4249,11 @@ function subPhotoTrash() {
     .onSnapshot(
       (s) => {
         trash.photos = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.trashed);
+        if (trash.photos.length) {
+          const trashedIds = new Set(trash.photos.map((p) => p.id));
+          calPhotos = calPhotos.filter((p) => !trashedIds.has(p.id));
+          trashedIds.forEach(dropPicCache);
+        }
         renderAll();
         purgeExpired();
       },
@@ -4211,6 +4303,26 @@ function restoreDraft() {
   const dt = fromKey($("dDate").value);
   $("dMsg").textContent = `已恢復 ${dt.getMonth() + 1}/${dt.getDate()} 沒寫完的草稿`;
   $("dDraftClear").hidden = false;
+}
+function recoverUnsavedDiary() {
+  const raw = lsGet(SAVING_KEY);
+  if (!raw) return;
+  let d;
+  try {
+    d = JSON.parse(raw);
+  } catch (e) {
+    lsDel(SAVING_KEY);
+    return;
+  }
+  const saved =
+    entries.some((x) => x.at === d.at && x.by === d.by) || trash.diary.some((x) => x.at === d.at && x.by === d.by);
+  lsDel(SAVING_KEY);
+  if (saved) return;
+  if (!lsGet(DRAFT_KEY)) lsSet(DRAFT_KEY, raw);
+  diaryFormOpen = true;
+  restoreDraft();
+  renderAll();
+  toast("上次有一篇日記沒存上，已放回表單 📝", 5000);
 }
 $("diaryForm").addEventListener("input", saveDraft);
 $("dDraftClear").onclick = () => {
@@ -4376,13 +4488,14 @@ function renderHug() {
       (b) =>
         (b.onclick = async () => {
           const id = b.dataset.hugcancel,
-            old = store.hugs;
-          store.hugs = old.filter((h) => h.id !== id);
+            item = store.hugs.find((h) => h.id === id);
+          if (!item) return;
+          store.hugs = store.hugs.filter((h) => h.id !== id);
           renderAll();
           try {
             await commit(xRef("hugs", id).delete());
           } catch (e) {
-            store.hugs = old;
+            if (!store.hugs.some((h) => h.id === id)) store.hugs.push(item);
             renderAll();
             toast(NOSAVE);
           }
@@ -5418,7 +5531,7 @@ async function uploadQueue(entryId, date, list) {
       const label = diaryUpProg ? `上傳中 ${diaryUpProg}…` : "上傳中…";
       document.querySelectorAll(`[data-addph="${entryId}"]`).forEach((b) => (b.textContent = label));
       try {
-        const saved = await savePhoto(list[i].file, date, { entry: entryId });
+        const saved = await savePhoto(list[i].file, date, { entry: entryId, deferOrig: true });
         writePs.push(saved._writeP);
         savedList.push(saved);
         ok++;
@@ -5428,6 +5541,7 @@ async function uploadQueue(entryId, date, list) {
       }
     }
   });
+  if (ok) Promise.allSettled(savedList.map((x) => x._origP)).then(() => origFlush());
   (list || []).forEach((q) => q.url && URL.revokeObjectURL(q.url));
   lastUploadWriteP = Promise.all(writePs);
   settlePhotos(savedList, () => "有照片沒傳成功，可以之後再加");
@@ -5512,13 +5626,14 @@ function bindEntryActs(box, where) {
   armDelete(box, "diary", delEntry, "確定刪除？再按一次");
 }
 async function dropReply(id) {
-  const old = store.replies;
-  store.replies = old.filter((r) => r.id !== id);
+  const item = store.replies.find((r) => r.id === id);
+  if (!item) return;
+  store.replies = store.replies.filter((r) => r.id !== id);
   renderAll();
   try {
     db ? await commit(xRef("replies", id).delete()) : saveLocal();
   } catch (e) {
-    store.replies = old;
+    if (!store.replies.some((r) => r.id === id)) store.replies.push(item);
     renderAll();
     toast("刪除失敗");
   }
@@ -6278,7 +6393,7 @@ if ($("bkAutoCopy")) {
 /* ===== 照片原圖：另外存到 Google 雲端（用 Google Apps Script 網頁應用程式轉存） =====
    網站上顯示的還是壓小的照片（快）；原圖在背景上傳，下載／長按存照片／打包一個月時拿原圖。
    還沒傳完的原圖先放在手機的 IndexedDB，關掉 App 也不會丟，下次打開或連上網路時繼續傳。 */
-const ORIG_MAX = 40 * 1048576; // 超過 40 MB 的照片不傳原圖（Google 那邊一次最多收 50 MB）
+const ORIG_MAX = 35 * 1048576; // 超過 35 MB 的照片不傳原圖（轉成 Base64 約 46.7 MB，避免超過 Google 50 MB 上限）
 const origUrl = () => store.orig.find((x) => x.id === "cfg")?.url || "";
 let roomHashMemo = ["", ""];
 async function roomHash() {
@@ -6316,11 +6431,11 @@ function blobToB64(blob) {
     r.readAsDataURL(blob);
   });
 }
-function b64ToBlob(b64, type) {
+function b64ToBytes(b64) {
   const bin = atob(b64),
     out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return new Blob([out], { type: type || "image/jpeg" });
+  return out;
 }
 const extOf = (type, name) =>
   (/\.([a-z0-9]{2,5})$/i.exec(name || "") || [])[1]?.toLowerCase() ||
@@ -6366,8 +6481,8 @@ async function origCount() {
   renderOrigState();
   return origPending;
 }
-// 上傳照片時呼叫：有設定才把原圖排進佇列
-async function origEnqueue(id, file) {
+// 上傳照片時呼叫：有設定才把原圖排進佇列（批次上傳時先排隊，整批壓完再統一 origFlush）
+async function origEnqueue(id, file, flushNow = true) {
   if (!origUrl() || !file || !file.size || file.size > ORIG_MAX || !db) return;
   // 存成 ArrayBuffer（Safari 有些情況不能把 File 存進 IndexedDB，ArrayBuffer 都可以）
   const it = { id, room: getRoom(), name: file.name || "", type: file.type || "image/jpeg", at: Date.now() };
@@ -6381,11 +6496,12 @@ async function origEnqueue(id, file) {
   } catch (e) {
     origMem.set(id, it);
   }
-  origFlush();
+  if (flushNow) origFlush();
 }
 let origBusy = false,
   origAgain = false,
   origRetry = 0;
+const origFails = new Map();
 async function origFlush() {
   if (origBusy) {
     origAgain = true; // 正在傳的時候又有新照片：傳完這批馬上接著傳
@@ -6394,36 +6510,41 @@ async function origFlush() {
   if (!origUrl() || !db || !navigator.onLine) return origCount();
   origBusy = true;
   clearTimeout(origRetry);
+  let hadErr = false;
   try {
     const all = (await origAll()).sort((a, b) => a.at - b.at);
     origPending = all.length;
     renderOrigState();
     for (const it of all) {
-      const ext = extOf(it.type, it.name);
-      const j = await origPost({
-        a: "put",
-        id: it.id,
-        name: `${it.id}.${ext}`,
-        mime: it.type,
-        data: await blobToB64(it.buf ? new Blob([it.buf], { type: it.type }) : it.blob),
-      });
-      // 照片紀錄加上 orig（雲端檔案 id）；照片已經被刪掉就算了
-      await db
-        .collection("photos")
-        .doc(it.id)
-        .update({ orig: j.fid })
-        .catch(() => {});
-      [photos, calPhotos].forEach((arr) => arr.forEach((p) => p.id === it.id && (p.orig = j.fid)));
-      origMem.delete(it.id);
-      await origQ("readwrite", (st) => st.delete(it.id)).catch(() => {});
-      origPending--;
-      renderOrigState();
+      if ((origFails.get(it.id) || 0) >= 5) continue;
+      try {
+        const ext = extOf(it.type, it.name);
+        const j = await origPost({
+          a: "put",
+          id: it.id,
+          name: `${it.id}.${ext}`,
+          mime: it.type,
+          data: await blobToB64(it.buf ? new Blob([it.buf], { type: it.type }) : it.blob),
+        });
+        // 照片紀錄加上 orig（雲端檔案 id）；包在 commit 裡避免斷網卡死佇列
+        await commit(db.collection("photos").doc(it.id).update({ orig: j.fid }), 5000).catch(() => {});
+        [photos, calPhotos].forEach((arr) => arr.forEach((p) => p.id === it.id && (p.orig = j.fid)));
+        origFails.delete(it.id);
+        origMem.delete(it.id);
+        await origQ("readwrite", (st) => st.delete(it.id)).catch(() => {});
+        origPending = Math.max(0, origPending - 1);
+        renderOrigState();
+      } catch (e) {
+        hadErr = true;
+        const n = (origFails.get(it.id) || 0) + 1;
+        origFails.set(it.id, n);
+        console.warn("原圖上傳失敗，稍後再試：", it.id, e && e.message);
+      }
     }
-  } catch (e) {
-    // 網路不穩或 Google 那邊忙：一分鐘後再試，App 重新打開或連上網路時也會再試
-    console.warn("原圖上傳失敗，一分鐘後再試：", e && e.message);
-    origAgain = false;
-    origRetry = setTimeout(origFlush, 60000);
+    if (hadErr) {
+      origAgain = false;
+      origRetry = setTimeout(origFlush, 60000);
+    }
   } finally {
     origBusy = false;
   }
@@ -6433,13 +6554,17 @@ async function origFlush() {
   }
   return origCount();
 }
-window.addEventListener("online", () => origFlush());
-// 下載原圖：成功回傳 { blob, ext }，失敗回傳 null（呼叫的地方改用壓小的版本）
+window.addEventListener("online", () => {
+  origFails.clear();
+  origFlush();
+});
+// 下載原圖：成功回傳 { blob, bytes, ext }，失敗回傳 null（呼叫的地方改用壓小的版本）
 async function origFetch(p) {
   if (!p || !p.orig || !origUrl() || !navigator.onLine) return null;
   try {
     const j = await origPost({ a: "get", fid: p.orig });
-    return { blob: b64ToBlob(j.data, j.mime), ext: extOf(j.mime, j.name) };
+    const bytes = b64ToBytes(j.data);
+    return { blob: new Blob([bytes], { type: j.mime || "image/jpeg" }), bytes, ext: extOf(j.mime, j.name) };
   } catch (e) {
     return null;
   }
@@ -7841,8 +7966,9 @@ $("logout").onclick = () => {
   const timer = setTimeout(() => {
     $("status").textContent = navigator.onLine ? "暫時連不上，資料可能不是最新" : OFFLINE_TEXT;
   }, 10000);
-  const ready = () => {
-    if (got.done && got.diary) {
+  const ready = (src) => {
+    if (!got.done || !got.diary) return;
+    if (!dataReady) {
       clearTimeout(timer);
       dataReady = true;
       updateSyncStatus();
@@ -7851,7 +7977,15 @@ $("logout").onclick = () => {
       syncPhotoBonus();
       syncDiaryMarks();
       syncDrawMarks();
+      recoverUnsavedDiary();
       origFlush(); // 上次沒傳完的原圖繼續傳
+      return;
+    }
+    if (src === "done") {
+      syncDrawMarks();
+      purgeExpired();
+    } else if (src === "diary") {
+      syncDiaryMarks();
     }
   };
   const upsertById = (arr, item) => {
@@ -7887,9 +8021,9 @@ $("logout").onclick = () => {
         updateSyncStatus();
         const changes = typeof s.docChanges === "function" ? s.docChanges() : null;
         if (hasSnap.done && changes && !changes.length) {
-          if (!s.metadata?.fromCache) {
+          if (!s.metadata?.fromCache && !got.done) {
             got.done = true;
-            ready();
+            ready("done");
           }
           return;
         }
@@ -7928,7 +8062,7 @@ $("logout").onclick = () => {
         }
         hasSnap.done = true;
         if (!s.metadata?.fromCache) got.done = true;
-        ready();
+        ready("done");
         renderAll();
       },
       () => {
@@ -7949,9 +8083,9 @@ $("logout").onclick = () => {
         updateSyncStatus();
         const changes = typeof s.docChanges === "function" ? s.docChanges() : null;
         if (hasSnap.diary && changes && !changes.length) {
-          if (!s.metadata?.fromCache) {
+          if (!s.metadata?.fromCache && !got.diary) {
             got.diary = true;
-            ready();
+            ready("diary");
           }
           return;
         }
@@ -7979,7 +8113,7 @@ $("logout").onclick = () => {
         }
         hasSnap.diary = true;
         if (!s.metadata?.fromCache) got.diary = true;
-        ready();
+        ready("diary");
         renderAll();
       },
       () => {

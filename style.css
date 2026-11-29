@@ -481,8 +481,8 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 #hugClose{padding:0 14px}
 .btn.ghost.small{font-size:12px;padding:5px 11px}
 
-/* iPhone 點輸入框時，字小於 16px 會自動放大整頁 */
-@media (hover:none) and (pointer:coarse){input,textarea,select{font-size:16px}}
+/* iPhone 點輸入框時，字小於 16px 會自動放大整頁（小字體縮放 0.92 時也要補回） */
+@media (hover:none) and (pointer:coarse){input,textarea,select{font-size:16px}:root[data-font="s"] input,:root[data-font="s"] textarea,:root[data-font="s"] select{font-size:17.5px}}
 
 .recap-i{font-size:14px;overflow-wrap:anywhere}
 .recap-i b{margin-right:6px}

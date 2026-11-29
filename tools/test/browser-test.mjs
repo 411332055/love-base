@@ -840,6 +840,56 @@ for (const [theme, width] of [
   }
 }
 
+// 11. 照片牆最近 30 張有刪除時「看更早的照片」不消失、今天第 1 張照片刪除重傳不殘留舊圖
+{
+  const { ctx, page, errors } = await phone({
+    extra: (sd) => {
+      const phs = sd[`rooms/${ROOM}/photos`];
+      const firstId = Object.keys(phs)[0];
+      phs[firstId].trashed = { at: new Date().toISOString(), by: "寒冰" };
+      const tk = keyOf(new Date());
+      phs[`${tk}_寒冰`] = { date: tk, by: "寒冰", th: JPG, cap: "舊圖", at: "2026-11-29T00:00:00.000Z" };
+      sd[`rooms/${ROOM}/pics`][`${tk}_寒冰`] = { img: JPG, date: tk, by: "寒冰" };
+      return sd;
+    },
+  });
+  await page.goto(BASE + "#photos");
+  await page.waitForTimeout(1200);
+  const moreVisible = await page.evaluate(() => !document.getElementById("wallMore").hidden);
+  moreVisible ? ok("照片牆最近 30 張有刪除時，「看更早的照片」按鈕仍正常顯示") : fail("照片牆有刪除時「看更早的照片」按鈕消失了");
+
+  await go(page, "quests");
+  await page.click('#todayPhotos [data-who="mine"]');
+  await page.waitForTimeout(500);
+  // 模擬刪除今天第 1 張照片後重傳新圖（不同 pics 內容）
+  const JPG2 =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const updated = await page.evaluate(
+    async ([r, tk, img2]) => {
+      const id = `${tk}_寒冰`;
+      await window.firebase.firestore().collection("rooms").doc(r).collection("pics").doc(id).set({
+        img: img2,
+        date: tk,
+        by: "寒冰",
+      });
+      await window.firebase.firestore().collection("rooms").doc(r).collection("photos").doc(id).set({
+        date: tk,
+        by: "寒冰",
+        th: img2,
+        cap: "新圖",
+        at: "2026-11-29T01:00:00.000Z",
+      });
+      await new Promise((res) => setTimeout(res, 400));
+      const src = document.querySelector(`#todayPhotos .ph-big[data-pane="mine"] [data-open="${id}"] img`)?.src || "";
+      return src === img2;
+    },
+    [ROOM, keyOf(new Date()), JPG2],
+  );
+  if (errors.length) fail("照片快取與分頁測試有程式錯誤：" + errors.join(" | "));
+  else updated ? ok("今天第 1 張照片更新後會立刻顯示新圖（不殘留舊快取）") : fail("今天第 1 張照片更新後仍顯示舊圖");
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failed) {
