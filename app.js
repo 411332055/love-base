@@ -2896,29 +2896,42 @@ const WCAT = {
   eat: ["想吃", "food", "#ff9500"],
   go: ["想去", "pin", "#0a84ff"],
   do: ["想做", "sparkles", "#bf5af2"],
-  "": ["其他", "heart", "#ff2d78"],
+  other: ["其他", "heart", "#ff2d78"],
 };
-const catOf = (w) => WCAT[w.cat || ""] || WCAT[""];
-const catIco = (w) => `<span class="idea-ic" style="--ic:${catOf(w)[2]}">${ico(catOf(w)[1])}</span>`;
-let wCat = "";
+// 記下來時不用選分類：一開始是「未分類」，之後在清單上點左邊的圖示慢慢分（舊資料的空分類也算未分類）
+const catOf = (w) => WCAT[w.cat] || null;
+const PLUS = '<path d="M12 5l0 14"/><path d="M5 12l14 0"/>';
+const catIco = (w) =>
+  catOf(w)
+    ? `<span class="idea-ic" style="--ic:${catOf(w)[2]}">${ico(catOf(w)[1])}</span>`
+    : `<span class="idea-ic none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${PLUS}</svg></span>`;
+let wFilter = ""; // 清單上方的分類篩選（空的＝全部）
+let catOpen = null; // 正在選分類的那一件
 function renderWCatPick() {
-  $("wCatPick").innerHTML = Object.entries(WCAT)
-    .map(
-      ([k, [l, i, c]]) =>
-        `<button type="button" data-wc="${k}" aria-pressed="${wCat === k}" style="--ic:${c}">${ico(i)}${l}</button>`,
-    )
-    .join("");
-  $("wCatPick")
-    .querySelectorAll("button")
-    .forEach(
-      (b) =>
-        (b.onclick = () => {
-          wCat = wCat === b.dataset.wc ? "" : b.dataset.wc;
-          renderWCatPick();
-        }),
-    );
+  const box = $("wCatPick"),
+    open = store.wishes.filter((w) => !w.done);
+  box.hidden = !open.some((w) => catOf(w));
+  if (box.hidden) {
+    wFilter = "";
+    return;
+  }
+  const n = (k) => open.filter((w) => (k ? w.cat === k : true)).length;
+  box.innerHTML =
+    `<button type="button" data-wf="" aria-pressed="${!wFilter}">全部 ${n("")}</button>` +
+    Object.entries(WCAT)
+      .map(
+        ([k, [l, i, c]]) =>
+          `<button type="button" data-wf="${k}" aria-pressed="${wFilter === k}" style="--ic:${c}">${ico(i)}${l} ${n(k)}</button>`,
+      )
+      .join("");
+  box.querySelectorAll("button").forEach(
+    (b) =>
+      (b.onclick = () => {
+        wFilter = wFilter === b.dataset.wf ? "" : b.dataset.wf;
+        renderWishes();
+      }),
+  );
 }
-renderWCatPick();
 // 想一起做的事（以前叫願望，資料還是 x~wishes~）：很簡單的一張清單，排約會時從這裡挑；
 // 約會「變成回憶」時排進去的那幾件會自動標成去過了
 function renderWishes() {
@@ -2930,14 +2943,16 @@ function renderWishes() {
     box.innerHTML = '<div class="empty">想到想去的地方、想吃的店、想一起做的事，就記在這裡。</div>';
     return;
   }
+  renderWCatPick();
   const wishes = store.wishes.filter(
     (w) =>
-      !q ||
-      [w.text, w.by, w.doneDate, catOf(w)[0]].some((v) =>
-        String(v || "")
-          .toLowerCase()
-          .includes(q),
-      ),
+      (!wFilter || w.cat === wFilter) &&
+      (!q ||
+        [w.text, w.by, w.doneDate, catOf(w)?.[0] || "未分類"].some((v) =>
+          String(v || "")
+            .toLowerCase()
+            .includes(q),
+        )),
   );
   $("wSearchN").textContent = q ? `找到 ${wishes.length} 件` : "";
   if (!wishes.length) {
@@ -2967,8 +2982,16 @@ function renderWishes() {
       .join("") + `<button type="button" class="plan-pill" data-todate="${esc(w.id)}">＋ 排進約會</button>`;
   const item = (w) =>
     `<div class="wish${w.done ? " done" : wishDates(w.id).length ? " planned" : ""}"><div class="t">` +
-    `<button type="button" class="idea-cat" data-cat="${esc(w.id)}" aria-label="分類：${catOf(w)[0]}，點一下換分類">${catIco(w)}</button>` +
+    `<button type="button" class="idea-cat" data-cat="${esc(w.id)}" aria-expanded="${catOpen === w.id}" aria-label="分類：${catOf(w)?.[0] || "未分類"}，點一下選分類">${catIco(w)}</button>` +
     `<b>${escLink(w.text)}</b></div>` +
+    (catOpen === w.id
+      ? `<div class="idea-cats cat-pick">${Object.entries(WCAT)
+          .map(
+            ([k, [l, i, c]]) =>
+              `<button type="button" data-setcat="${k}" data-wid="${esc(w.id)}" aria-pressed="${w.cat === k}" style="--ic:${c}">${ico(i)}${l}</button>`,
+          )
+          .join("")}</div>`
+      : "") +
     `<div class="wish-extra"><span class="wish-by">${esc(w.by || "")}${
       w.done ? ` · <span class="nw">${esc(shortDone(w.doneDate))} ${w.doneBy ? "約會去過了" : "完成"}</span>` : ""
     }</span>${
@@ -3008,10 +3031,17 @@ function renderWishes() {
   box.querySelectorAll("[data-cat]").forEach(
     (b) =>
       (b.onclick = () => {
-        const w = store.wishes.find((x) => x.id === b.dataset.cat);
-        if (!w) return;
-        const ks = Object.keys(WCAT);
-        updDoc("wishes", w.id, { cat: ks[(ks.indexOf(w.cat || "") + 1) % ks.length] });
+        catOpen = catOpen === b.dataset.cat ? null : b.dataset.cat;
+        renderWishes();
+      }),
+  );
+  box.querySelectorAll("[data-setcat]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const w = store.wishes.find((x) => x.id === b.dataset.wid);
+        catOpen = null;
+        if (w && w.cat !== b.dataset.setcat) updDoc("wishes", w.id, { cat: b.dataset.setcat });
+        else renderWishes();
       }),
   );
   if (q) markHits(box, q, ".wish .t b");
@@ -3022,13 +3052,11 @@ bindForm(
   "wSave",
   () => {
     const text = $("wText").value.trim();
-    return text && { c: "wishes", doc: { text, cat: wCat, done: false, doneDate: null, by: myName(), at: nowIso() } };
+    return text && { c: "wishes", doc: { text, done: false, doneDate: null, by: myName(), at: nowIso() } };
   },
   () => {
     const text = $("wText").value.trim();
     $("wText").value = "";
-    wCat = "";
-    renderWCatPick();
     saveToast("記下來了 💡");
     notifyPartner(
       "💡 想一起做的事",
@@ -3284,7 +3312,7 @@ function renderDates() {
             .slice(0, 12)
             .map(
               (w) =>
-                `<button type="button" data-pw="${esc(w.id)}">${catIco(w)}${esc(String(w.text).slice(0, 18))}</button>`,
+                `<button type="button" data-pw="${esc(w.id)}">${catOf(w) ? catIco(w) : "＋ "}${esc(String(w.text).slice(0, 18))}</button>`,
             )
             .join("")}</div>`
         : "") +

@@ -355,6 +355,15 @@ for (const [theme, width] of [
     noTick
       ? ok("記下想一起做的事正常，要排進約會才算做過（沒有直接打勾）")
       : fail("想做的事還可以直接打勾，或沒有「排進約會」");
+    // 分類：記下來時不用選，之後點左邊的圖示再選
+    const cat0 = await page.evaluate(([p, id]) => window.__store[p][id].cat, [room("done"), wish[0]]);
+    await page.click(`#wishList [data-cat="${wid}"]`);
+    await page.click(`#wishList [data-setcat="eat"][data-wid="${wid}"]`);
+    await page.waitForTimeout(300);
+    const cat1 = await page.evaluate(([p, id]) => window.__store[p][id].cat, [room("done"), wish[0]]);
+    !cat0 && cat1 === "eat"
+      ? ok("想做的事記下來後再點圖示分類正常")
+      : fail(`分類不正常（一開始 ${cat0}，選了之後 ${cat1}）`);
     // 約會計畫：開一個明天的約會 → 從願望排進去 → 自己加一站（有時間的照時間排）→ 月曆明天有圓點
     // → 改到今天 → 今天頁看得到行程 → 變成回憶：願望自動完成、月曆看得到行程
     const tmrD = new Date();

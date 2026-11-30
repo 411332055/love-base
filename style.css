@@ -260,7 +260,9 @@ form.diary.editing{border:1.5px solid var(--pink)}
 .ph-slot-ic svg.ic{width:34px;height:34px;margin:0;stroke-width:1.6}
 .ideas h3 .idea-ic{color:var(--plan)}
 /* 想做的事的分類：線條圖示，各有顏色 */
-.idea-cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:-2px}
+.idea-cats{display:flex;flex-wrap:wrap;gap:8px}
+.idea-cats.cat-pick{padding:2px 0 0 38px}
+.idea-cats button[data-wf=""]{padding-left:14px}
 .idea-cats button{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer}
 .idea-cats button svg.ic{color:var(--ic);margin:0}
 .idea-cats button[aria-pressed="true"]{border-color:var(--ic);color:var(--ic);background:color-mix(in srgb,var(--ic) 12%,transparent)}
@@ -269,6 +271,7 @@ form.diary.editing{border:1.5px solid var(--pink)}
 .idea-cat::before{content:"";position:absolute;inset:-8px}
 span.idea-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--ic) 14%,transparent);color:var(--ic)}
 span.idea-ic svg.ic{margin:0;width:16px;height:16px}
+span.idea-ic.none{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
 .dc-ideas span.idea-ic{width:20px;height:20px;border-radius:6px;margin-right:6px;vertical-align:-5px;background:none}
 .dc-ideas span.idea-ic svg.ic{width:15px;height:15px}
 .empty svg.ic{margin:0 0 0 .3em;color:var(--pink)}
