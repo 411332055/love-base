@@ -2079,7 +2079,8 @@ function photoFile(id, quiet) {
   if (photoFiles.has(id)) return photoFiles.get(id);
   const job = loadPhotoFile(id, quiet).then(
     (f) => {
-      if (!f) photoFiles.delete(id);
+      // 有原圖卻只拿到網站上的版本（雲端太慢或掛了）就不要記著，下次按還會再試原圖
+      if (!f || (!f.orig && f.p && f.p.orig)) photoFiles.delete(id);
       return f;
     },
     (e) => {
@@ -2098,7 +2099,7 @@ async function loadPhotoFile(id, quiet) {
   // 有存原圖就拿原圖（Google 雲端），拿不到再用網站上壓小的版本
   if (p.orig && origUrl()) {
     if (!quiet) toast("下載原圖中…", 2500);
-    const o = await origFetch(p);
+    const o = await origFetch(p, !quiet);
     if (o) {
       const name = `love-base-${p.date}-${p.by}.${o.ext}`;
       return { p, blob: o.blob, name, file: new File([o.blob], name, { type: o.blob.type }), orig: true };
@@ -2175,6 +2176,7 @@ $("lbShare").onclick = () =>
 function closePhoto() {
   clearTimeout(lbSlowTimer);
   clearTimeout(origPreT);
+  setTimeout(prefetchPartnerOrigs, 3000); // 看大圖時背景先抓停下來了，關掉後接著抓
   lbResetZoom();
   $("lightbox").hidden = true;
   $("lbRetry").hidden = true;
@@ -8001,7 +8003,7 @@ async function origBg(msg) {
     w = new Worker(src);
   try {
     return await new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error("逾時")), 180000);
+      const t = setTimeout(() => rej(new Error("逾時")), 90000);
       w.onmessage = (e) => {
         clearTimeout(t);
         e.data.ok ? res(e.data) : rej(new Error(e.data.error));
@@ -8044,17 +8046,31 @@ async function origKeep(fid, j) {
     for (const k of ks.slice(0, Math.max(0, ks.length - ORIG_KEEP_N))) await c.delete(k);
   } catch (e) {}
 }
-async function origFetch(p) {
+// 正在跟雲端要的原圖：背景先抓和按下載同一張時共用同一個請求，不會重複抓、互相搶網路
+const origInflight = new Map();
+let origUserBusy = 0;
+async function origFetch(p, user) {
   if (!p || !p.orig || !origUrl()) return null;
   const kept = await origKept(p.orig);
   if (kept) return { blob: kept.blob, ext: extOf(kept.mime, decodeURIComponent(kept.name)) };
   if (!navigator.onLine) return null;
+  if (user) origUserBusy++;
   try {
-    const j = await origGetBg(p.orig);
-    origKeep(p.orig, j);
+    let job = origInflight.get(p.orig);
+    if (!job) {
+      job = origGetBg(p.orig).then((j) => (origKeep(p.orig, j), j));
+      origInflight.set(p.orig, job);
+      job.finally(() => origInflight.delete(p.orig)).catch(() => {});
+    }
+    // 自己按的下載最多等 45 秒，雲端還沒回就先給網站上的版本（不讓按鈕一直轉）；背景先抓的照樣等它抓完
+    const j = user
+      ? await Promise.race([job, new Promise((_, rej) => setTimeout(() => rej(new Error("逾時")), 45000))])
+      : await job;
     return { blob: j.blob, ext: extOf(j.mime, j.name) };
   } catch (e) {
     return null;
+  } finally {
+    if (user) origUserBusy--;
   }
 }
 // 對方新傳的原圖先在背景抓到手機裡：打開對方的照片按下載／分享就不用等 Google（一張要好幾秒）
@@ -8077,7 +8093,11 @@ async function prefetchPartnerOrigs() {
         .sort((a, b) => String(b.date).localeCompare(String(a.date)))
         .slice(0, ORIG_PRE_N);
     for (const p of list) {
-      if (document.hidden || !navigator.onLine) break;
+      // 正在看大圖或自己按了下載：背景先停，把網路和 Google 讓給眼前這張
+      if (document.hidden || !navigator.onLine || lbId || origUserBusy) {
+        prefetchPartnerOrigs.at = 0; // 下次回到網站再接著抓
+        break;
+      }
       if (await origKept(p.orig)) continue;
       await origFetch(p);
     }
