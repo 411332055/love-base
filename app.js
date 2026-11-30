@@ -4153,21 +4153,48 @@ function renderReviewsPast() {
       .filter((d) => !(dow(today()) === 6 && d === tk))
       .sort()
       .reverse();
-  $("reviewN").textContent = `${days.length} 週`;
-  $("reviewPast").innerHTML = days.length
-    ? days
-        .map(
-          (d) =>
-            `<article class="entry"><header><b>${esc(d)}</b></header>` +
-            `<dl>${store.reviews
-              .filter((r) => r.date === d)
-              .sort(byAt)
-              .map((r) => `<dt>${esc(r.by)}</dt><dd>${esc(r.text)}</dd>`)
-              .join("")}` +
-            `</dl></article>`,
-        )
-        .join("")
-    : '<div class="empty">星期日寫下這週回顧，就會收在這裡。</div>';
+  $("reviewN").textContent = days.length ? `${days.length} 週` : "";
+  if (!days.length) {
+    $("reviewPast").innerHTML = '<div class="empty">星期日寫下這週回顧，就會收在這裡。</div>';
+    return;
+  }
+  // 好讀的版面：依月份分組；每週標題是日期範圍＋「上週／N 週前」；兩個人的回顧是各自顏色的對話泡泡；下面一行小字是那週的日記和最幸福的一天
+  const md = (x) => `${x.getMonth() + 1}/${x.getDate()}`,
+    ago = (d) => {
+      // 跟「這週的星期日」差幾週（回顧都寫在星期日）
+      const sun = addDays(today(), 6 - dow(today())),
+        n = Math.round((sun - fromKey(d)) / (7 * 864e5));
+      return n <= 0 ? "這週" : n === 1 ? "上週" : `${n} 週前`;
+    };
+  let lastMonth = "";
+  $("reviewPast").innerHTML = days
+    .map((d) => {
+      const end = fromKey(d),
+        start = addDays(end, -6),
+        from = key(start),
+        mon = `${end.getFullYear()} 年 ${end.getMonth() + 1} 月`,
+        es = entries.filter((e) => e.date >= from && e.date <= d),
+        best = es.filter((e) => e.happy).sort((x, y) => y.happy - x.happy)[0],
+        revs = store.reviews.filter((r) => r.date === d).sort(byAt),
+        head = mon !== lastMonth ? `<h4 class="rv-month">${mon}</h4>` : "";
+      lastMonth = mon;
+      return (
+        head +
+        `<article class="rv-week"><header><b>${md(start)} – ${md(end)}</b><span>${ago(d)}</span></header>` +
+        revs
+          .map(
+            (r) =>
+              `<div class="rv-b ${r.by === NAMES[0] ? "ice" : r.by === NAMES[1] ? "leaf" : ""}">` +
+              `<div class="rv-who">${avatar(r.by)}${esc(nameOf(r.by))}</div><p>${escLink(r.text)}</p></div>`, // esc-ok: avatar() 只依名字挑冰塊或葉子圖示，不會輸出名字本身
+          )
+          .join("") +
+        (es.length
+          ? `<div class="rv-meta">${ico("notebook")}${es.length} 篇日記${best ? `<span>${ico("star")}最幸福 ${md(fromKey(best.date))}（${esc(best.happy)}/10）</span>` : ""}</div>`
+          : "") +
+        `</article>`
+      );
+    })
+    .join("");
 }
 function renderMemories() {
   renderOnThisDay();

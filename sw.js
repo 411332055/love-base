@@ -1,5 +1,5 @@
 // 讓網站沒網路也打得開：帶版本號的程式和樣式直接用快取秒開，網頁本體優先拿新版、超過 1 秒改用快取
-const CACHE = "love-base-v232";
+const CACHE = "love-base-v233";
 const VER = CACHE.split("-").pop().slice(1);
 // 狀態列小圖示（白色線條愛心，Android 只看透明度）
 const BADGE_ICON = "./icons/badge.png";
