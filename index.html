@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=235">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=235">
+<link rel="manifest" href="manifest.webmanifest?v=236">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=236">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -14,7 +14,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0811">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&text=0123456789XP%2B%2F%25&display=swap">
-<link rel="stylesheet" href="style.css?v=235">
+<link rel="stylesheet" href="style.css?v=236">
 </head>
 <body>
 
@@ -93,11 +93,6 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     <div class="hug" id="hugCard" hidden>
       <div id="hugState"></div>
       <div class="row"><button class="btn ghost" type="button" id="menuBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6h-6z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6h-6z"/><path d="M14 14h6v6h-6z"/></svg>功能表</button></div>
-      <form class="wishform" id="hugForm" autocomplete="off" hidden>
-        <input id="hugText" maxlength="40" placeholder="今天怎麼了（可不填）" aria-label="想對對方說的話">
-        <button class="btn" type="submit" id="hugSave">送出</button>
-        <button class="btn ghost" type="button" id="hugClose" aria-label="收起"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
-      </form>
       <div class="hug-foot" id="hugN"></div>
     </div>
     <div class="day-card">
@@ -455,6 +450,20 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     </div>
   </div>
 </div>
+<div class="pop-wrap" id="hugPop" hidden role="dialog" aria-modal="true" aria-label="討抱抱">
+  <div class="pop-card hug-sheet">
+    <div class="row between"><h3>討抱抱</h3><button type="button" class="btn ghost small pop-x" data-popclose aria-label="關閉"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
+    <div class="hug-hero"><i class="set-ic" style="--ic:#ff375f"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></i><p id="hugHint">想跟對方說什麼？</p></div>
+    <div id="hugAsk">
+      <div class="chips" id="hugChips"><button type="button" class="chip" data-hugchip="今天好累">今天好累</button><button type="button" class="chip" data-hugchip="想你了">想你了</button><button type="button" class="chip" data-hugchip="需要充電">需要充電</button><button type="button" class="chip" data-hugchip="心情不太好">心情不太好</button><button type="button" class="chip" data-hugchip="只是想抱抱">只是想抱抱</button></div>
+      <form class="hug-form" id="hugForm" autocomplete="off">
+        <input id="hugText" maxlength="40" placeholder="自己寫一句（可不填）" aria-label="想對對方說的話">
+        <button class="btn" type="submit" id="hugSave"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>送出抱抱</button>
+      </form>
+    </div>
+    <div class="hug-wait" id="hugWait" hidden></div>
+  </div>
+</div>
 <div class="pop-wrap" id="otdPop" hidden role="dialog" aria-modal="true" aria-label="那年的今天">
   <div class="pop-card">
     <div class="row between"><h3 id="otdTitle">一週前的今天</h3><button type="button" class="btn ghost small pop-x" data-popclose aria-label="關閉"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
@@ -473,8 +482,8 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
       <p class="sub">寫給未來的你們，到了指定日期才打得開。</p>
       <form class="diary" id="capForm" autocomplete="off">
-        <label class="full">想對未來說的話<textarea id="capText" maxlength="1000" rows="3" required></textarea></label>
-        <label>打開的日期<input type="date" id="capDate" required></label>
+        <label class="full">想對未來說的話<textarea id="capText" maxlength="1000" rows="3" required placeholder="寫給未來的你們…"></textarea></label>
+        <div class="full field"><span>什麼時候打開</span><div class="chips cap-chips" id="capChips"><button type="button" class="chip" data-capin="1m">一個月後</button><button type="button" class="chip" data-capin="6m">半年後</button><button type="button" class="chip" data-capin="1y">一年後</button><button type="button" class="chip" data-capin="ann">下次週年</button></div><input type="date" id="capDate" required aria-label="打開的日期"></div>
         <div class="full row"><button class="btn" type="submit" id="capSave">封存</button><span class="sub" id="capMsg"></span></div>
       </form>
       <div class="entries" id="capList"></div>
@@ -497,7 +506,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=235" alt="" width="76" height="76">
+    <img class="gate-logo" src="icon-192.png?v=236" alt="" width="76" height="76">
     <h2>進入你們的基地</h2>
     <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地、看到同一份進度。暗號只有你們知道，別人猜不到就進不來。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
@@ -523,6 +532,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=235"></script>
+<script src="app.js?v=236"></script>
 </body>
 </html>

@@ -982,3 +982,56 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .rv-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;color:var(--muted);padding-top:2px}
 .rv-meta span{display:inline-flex;align-items:center}
 .rv-meta svg.ic{width:13px;height:13px;margin-right:3px!important;color:var(--muted)}
+/* 討抱抱卡片 */
+.hug-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 2px}
+.hug-hero .set-ic{width:56px;height:56px;border-radius:18px;margin:0}
+.hug-hero .set-ic svg{width:30px;height:30px}
+.hug-hero p{margin:0;font-size:16px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
+.chip{border:1px solid var(--line);background:var(--sunk);color:var(--fg);border-radius:99px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:var(--soft-rim);transition:transform .12s}
+.chip:active{transform:scale(.95)}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--pink) 16%,var(--sunk));border-color:color-mix(in srgb,var(--pink) 55%,transparent);color:var(--pink)}
+.hug-form{display:flex;flex-direction:column;gap:10px}
+.hug-form input{width:100%}
+.hug-form .btn{align-self:stretch;justify-content:center;padding:12px 20px;font-size:15px}
+.hug-wait{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:4px 0 6px}
+.hug-wait .hug-said{margin:0;font-size:15px;font-weight:700}
+.hug-wait .sub{margin:0}
+/* 一週前的今天 */
+#otdBody{gap:12px}
+.otd-sec{display:flex;flex-direction:column;gap:10px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--card-shadow)}
+.otd-sec header{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.otd-sec header b{font-size:16px;font-weight:800}
+.otd-sec header span{font-size:13px;color:var(--muted);font-weight:600}
+.otd-h{margin-left:auto;display:inline-flex;align-items:center;font-weight:600;color:var(--muted)}
+.otd-h svg.ic{width:13px;height:13px;margin-right:2px!important;color:var(--gold)}
+.otd-p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.otd-go{align-self:flex-end}
+.otd-go svg.ic:last-child{width:14px;height:14px;margin:0 0 0 2px!important}
+/* 抽一個回憶：統一的卡片 */
+.g-card{display:flex;flex-direction:column;gap:10px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--card-shadow)}
+.g-card header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.g-type{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;color:var(--ic);background:color-mix(in srgb,var(--ic) 14%,transparent);border-radius:99px;padding:3px 10px 3px 8px}
+.g-type svg.ic{width:15px;height:15px;margin:0!important;color:var(--ic)!important}
+.g-when{font-size:12.5px;color:var(--muted);font-weight:600}
+.g-photo .ph-slot,.g-photo [data-open]{width:100%;height:auto;aspect-ratio:4/3}
+.g-photo img{width:100%;height:100%;object-fit:cover;border-radius:14px}
+.g-cap{margin:0;font-size:14px;color:var(--muted);text-align:center}
+.g-q{margin:0;font-size:15.5px;font-weight:800;line-height:1.5}
+.g-big{margin:0;font-size:17px;font-weight:800;text-align:center;padding:8px 0}
+/* 時光膠囊 */
+.cap-chips{justify-content:flex-start;margin:6px 0 8px}
+#capList{gap:10px}
+.cap-sealed{display:flex;align-items:center;gap:12px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--card-shadow)}
+.cap-sealed .set-ic{width:38px;height:38px;border-radius:12px;margin:0}
+.cap-sealed .set-ic svg{width:20px;height:20px}
+.cap-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cap-info b{font-size:15px;font-weight:800}
+.cap-info .num{font-size:22px;color:#30b0c7;margin:0 2px}
+.cap-info small{font-size:12px;color:var(--muted)}
+.cap-letter{display:flex;flex-direction:column;gap:8px;border-radius:var(--r);padding:14px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 10%,var(--surface)),var(--surface));border:.5px solid color-mix(in srgb,var(--gold) 30%,var(--line));box-shadow:var(--card-shadow)}
+.cap-letter header{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted)}
+.cap-letter .letter{margin:0;font-size:15.5px;line-height:1.8;white-space:pre-wrap}
+.cap-letter footer{font-size:12.5px;color:var(--muted);text-align:right}
+.cap-sealed .del,.cap-letter .del{font-size:12px;padding:4px 10px}
+.cap-chips .chip{font-size:13px;padding:6px 11px}

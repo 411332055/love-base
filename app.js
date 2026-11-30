@@ -3856,29 +3856,67 @@ function renderCapsules() {
   const box = $("capList"),
     tk = key(today());
   if ($("capN")) $("capN").textContent = store.capsules.length ? `${store.capsules.length} 顆` : "";
+  syncCapChips();
   if (!store.capsules.length) {
     box.innerHTML = '<div class="empty">還沒有膠囊。封存第一封寫給未來的信。</div>';
     return;
   }
-  const acts = (c) =>
-    `<div class="acts"><button class="btn ghost del" type="button" data-id="${esc(c.id)}">刪除</button></div>`;
+  const ymd = (k) => {
+    const d = fromKey(k);
+    return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+  };
+  const del = (c) => `<button class="btn ghost del" type="button" data-id="${esc(c.id)}">刪除</button>`;
   const opened = store.capsules.filter((c) => c.openDate <= tk).sort((a, b) => b.openDate.localeCompare(a.openDate));
   const sealed = store.capsules.filter((c) => c.openDate > tk).sort((a, b) => a.openDate.localeCompare(b.openDate));
-  box.innerHTML = [
-    ...opened.map(
-      (c) =>
-        `<article class="entry"><header><b>${esc(c.openDate)} 打開的膠囊</b><span>${esc(nameOf(c.by))}` +
-        `寫於 ${esc(dayOf(c.at))}</span></header><p class="letter">${esc(c.text)}</p>${acts(c)}</article>`,
-    ),
-    ...sealed.map(
-      (c) =>
-        `<article class="entry sealed"><header><b>封存中</b><span>${esc(nameOf(c.by))}寫於 ${esc(dayOf(c.at))}</span>` +
-        `</header><p class="letter">${esc(c.openDate)} 打開，還有 ${Math.round((fromKey(c.openDate) - today()) / 864e5)}` +
-        ` 天</p>${acts(c)}</article>`,
-    ),
-  ].join("");
+  // 已經打開的像一封信；封存中的只看得到鎖頭、倒數和打開的日子
+  box.innerHTML =
+    (sealed.length ? `<h4 class="rv-month">封存中 · ${sealed.length} 顆</h4>` : "") +
+    sealed
+      .map((c) => {
+        const left = Math.round((fromKey(c.openDate) - today()) / 864e5);
+        return (
+          `<article class="cap-sealed"><i class="set-ic" style="--ic:#30b0c7">${ico("lock")}</i>` +
+          `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開 · ${esc(nameOf(c.by))}寫於 ${esc(dayOf(c.at))}</small></div>${del(c)}</article>`
+        );
+      })
+      .join("") +
+    (opened.length ? `<h4 class="rv-month">已經打開 · ${opened.length} 顆</h4>` : "") +
+    opened
+      .map(
+        (c) =>
+          `<article class="cap-letter"><header><span>${ymd(c.openDate)} 打開</span>${del(c)}</header>` +
+          `<p class="letter">${esc(c.text)}</p><footer>— ${esc(nameOf(c.by))}，寫於 ${esc(dayOf(c.at))}</footer></article>`,
+      )
+      .join("");
   armDelete(box, "capsules");
 }
+// 打開日期的快速選項：一個月後、半年後、一年後、下次週年；跟選到的日期一樣的那顆會亮起來
+function capPreset(v) {
+  const t = today(),
+    d =
+      v === "1m"
+        ? new Date(t.getFullYear(), t.getMonth() + 1, t.getDate())
+        : v === "6m"
+          ? new Date(t.getFullYear(), t.getMonth() + 6, t.getDate())
+          : v === "1y"
+            ? new Date(t.getFullYear() + 1, t.getMonth(), t.getDate())
+            : nextAnniv();
+  return key(d);
+}
+function syncCapChips() {
+  const v = $("capDate").value;
+  $("capChips")
+    .querySelectorAll("[data-capin]")
+    .forEach((c) => c.setAttribute("aria-pressed", String(capPreset(c.dataset.capin) === v)));
+}
+$("capChips").addEventListener("click", (ev) => {
+  const c = ev.target.closest("[data-capin]");
+  if (!c) return;
+  $("capDate").value = capPreset(c.dataset.capin);
+  sliderTick();
+  syncCapChips();
+  saveCapDraft();
+});
 const CAP_DRAFT_KEY = "love-base-cap-draft";
 function saveCapDraft() {
   const text = $("capText").value,
@@ -3894,7 +3932,10 @@ function restoreCapDraft() {
   grow($("capText"));
 }
 $("capText").addEventListener("input", saveCapDraft);
-$("capDate").addEventListener("change", saveCapDraft);
+$("capDate").addEventListener("change", () => {
+  saveCapDraft();
+  syncCapChips();
+});
 bindForm(
   "capForm",
   "capSave",
@@ -3952,22 +3993,47 @@ function renderOnThisDay() {
         ? `${hits[0][1]} · ${n} 則`
         : `${hits.map((h) => h[0].replace("的今天", "")).join("、")} · ${n} 則`;
   $("otdTitle").innerHTML = `${title}<span class="pop-n">${sub}</span>`;
+  // 每一段：「一個月前的今天 · 10/30（五）」、照片、每篇日記只放最有代表性的一句（雙色泡泡＋幸福指數）、「看這一天」
+  const wd = (k) => {
+    const d = fromKey(k);
+    return `${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`;
+  };
+  const line = (e) => e.say || e.mood || e.funny || e.food || e.s1 || e.s2 || "";
   $("otdBody").innerHTML = hits.length
     ? hits
         .map(
           ([label, k, es, ps]) =>
-            `<article class="entry"><header><b>${label}</b><span>${esc(k)}</span></header>` +
-            `${es
+            `<article class="otd-sec"><header><b>${label}</b><span>${wd(k)}</span></header>` +
+            `${
+              ps.length
+                ? `<div class="wall-grid">${ps
+                    .slice(0, 6)
+                    .map((p) => photoBtn(p, ""))
+                    .join("")}</div>`
+                : ""
+            }` +
+            es
               .map(
                 (e) =>
-                  `<div>${byChip(e.by)}${e.happy ? ` <span class="edited">${ico("star")}${esc(e.happy)}/10</span>` : ""}</div>` +
-                  `<dl>${diaryDl(e)}</dl>${diaryQuote(e)}`,
+                  `<div class="rv-b ${e.by === NAMES[0] ? "ice" : e.by === NAMES[1] ? "leaf" : ""}">` +
+                  `<div class="rv-who">${avatar(e.by)}${esc(nameOf(e.by))}${e.happy ? `<span class="otd-h">${ico("star")}${esc(e.happy)}/10</span>` : ""}</div>` + // esc-ok: avatar() 只依名字挑圖示
+                  `${line(e) ? `<p class="otd-p">${escLink(line(e))}</p>` : ""}</div>`,
               )
-              .join("")}` +
-            `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>`,
+              .join("") +
+            `<button type="button" class="btn ghost small otd-go" data-otdday="${esc(k)}">${ico("calendar")}看這一天${ico("chevR")}</button></article>`,
         )
         .join("")
     : '<div class="empty">一週前、一個月前、一年前的今天寫過日記或傳過照片，就會出現在這裡。</div>';
+  $("otdBody")
+    .querySelectorAll("[data-otdday]")
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          const k = b.dataset.otdday;
+          closePop("otdPop");
+          setTimeout(() => openDay(k), 60);
+        }),
+    );
 }
 function renderTodayFlashback() {
   const btn = $("otdBtn");
@@ -4342,28 +4408,60 @@ function drawGacha() {
     tk = key(today()),
     jumpBtn = (d) =>
       d
-        ? `<div class="entry-acts"><div class="acts"><button type="button" class="btn ghost small" data-gachaday="${esc(d)}">${ico("calendar")}看這一天</button></div></div>`
-        : "";
+        ? `<button type="button" class="btn ghost small otd-go" data-gachaday="${esc(d)}">${ico("calendar")}看這一天${ico("chevR")}</button>`
+        : "",
+    // 多久以前＋那天是星期幾
+    when = (d) => {
+      if (!isDay(d)) return "";
+      const x = fromKey(d),
+        n = Math.round((today() - x) / 864e5),
+        ago =
+          n <= 0
+            ? "今天"
+            : n === 1
+              ? "昨天"
+              : n < 14
+                ? `${n} 天前`
+                : n < 60
+                  ? `${Math.round(n / 7)} 週前`
+                  : n < 365
+                    ? `${Math.round(n / 30)} 個月前`
+                    : `${Math.floor(n / 365)} 年前`;
+      return `${ago}・${x.getMonth() + 1}/${x.getDate()}（${"日一二三四五六"[x.getDay()]}）`;
+    },
+    // 統一的卡片：彩色種類標籤＋多久以前、內容、看這一天
+    card = (icon, color, label, d, body) =>
+      `<article class="g-card"><header><span class="g-type" style="--ic:${color}">${ico(icon)}${label}</span><span class="g-when">${when(d)}</span></header>` +
+      `${body}${jumpBtn(d)}</article>`,
+    bubble = (by, text, extra = "") =>
+      `<div class="rv-b ${by === NAMES[0] ? "ice" : by === NAMES[1] ? "leaf" : ""}"><div class="rv-who">${avatar(by)}${esc(nameOf(by))}${extra}</div>` + // esc-ok: avatar() 只依名字挑圖示
+      `${text ? `<p class="otd-p">${escLink(text)}</p>` : ""}</div>`;
   entries.forEach((e) => {
     const text = e.say || e.mood || e.funny || e.food || e.s1 || e.s2 || "",
       phs = entryPhotos(e.id);
     if (text || phs.length)
       pool.push({
         k: "e:" + e.id,
-        html:
-          `<article class="entry"><header><b>${esc(e.date)} 的日記</b>` +
-          `<span>${esc(e.by || "")}${e.happy ? ` · ${ico("star")}${esc(e.happy)}/10` : ""}</span></header>` +
-          `<dl>${diaryDl(e)}</dl>${diaryQuote(e)}` +
-          `${phs.length ? `<div class="wall-grid">${phs.map((p) => photoBtn(p, "")).join("")}</div>` : ""}${jumpBtn(e.date)}</article>`,
+        html: card(
+          "notebook",
+          "var(--pink)",
+          "日記",
+          e.date,
+          `${phs.length ? `<div class="wall-grid">${phs.map((p) => photoBtn(p, "")).join("")}</div>` : ""}` +
+            bubble(e.by, text, e.happy ? `<span class="otd-h">${ico("star")}${esc(e.happy)}/10</span>` : ""),
+        ),
       });
   });
   calAllPhotos().forEach((p) => {
     pool.push({
       k: "p:" + p.id,
-      html:
-        `<article class="entry"><header><b>${esc(p.date)} 的照片</b><span>${esc(p.by || "")}</span></header>` +
-        `<div class="wall-grid">${photoBtn(p, "")}</div>` +
-        `${p.cap ? `<div>「${esc(p.cap)}」</div>` : ""}${jumpBtn(p.date)}</article>`,
+      html: card(
+        "photo",
+        "#30b0c7",
+        "照片",
+        p.date,
+        `<div class="g-photo">${photoBtn(p, "")}</div>${p.cap ? `<p class="g-cap">「${esc(p.cap)}」</p>` : ""}`,
+      ),
     });
   });
   store.rounds
@@ -4372,11 +4470,16 @@ function drawGacha() {
       const d = roundDay(r);
       pool.push({
         k: "r:" + r.id,
-        html:
-          `<article class="entry"><header><b>${esc(d)} 的抽題問答</b></header>` +
-          `<div><b>${esc(r.q)}</b></div><dl>${pairOf(r.id)
-            .map((a) => `<dt>${esc(nameOf(a.by))}</dt><dd>${esc(a.text)}</dd>`)
-            .join("")}</dl>${jumpBtn(d)}</article>`,
+        html: card(
+          "dice",
+          "#ff9f0a",
+          "抽題問答",
+          d,
+          `<p class="g-q">${esc(r.q)}</p>` +
+            pairOf(r.id)
+              .map((x) => bubble(x.by, x.text))
+              .join(""), // esc-ok: bubble() 裡面已經處理
+        ),
       });
     });
   store.wishes
@@ -4385,18 +4488,14 @@ function drawGacha() {
       const d = w.doneDate || dayOf(w.at);
       pool.push({
         k: "w:" + w.id,
-        html:
-          `<article class="entry"><header><b>${esc(d)} 達成的願望</b>` +
-          `<span>${esc(w.by || "")} 許的</span></header><div>${ico("check")}${esc(w.text)}</div>${jumpBtn(d)}</article>`,
+        html: card("check", "#34c759", "一起做到的事", d, `<p class="g-big">${escLink(w.text)}</p>`),
       });
     });
   [...new Set(store.reviews.map((r) => r.date))].forEach((d) => {
     const revs = store.reviews.filter((r) => r.date === d).sort(byAt);
     pool.push({
       k: "v:" + d,
-      html:
-        `<article class="entry"><header><b>${esc(d)} 的每週回顧</b></header>` +
-        `<dl>${revs.map((r) => `<dt>${esc(nameOf(r.by))}</dt><dd>${esc(r.text)}</dd>`).join("")}</dl>${jumpBtn(d)}</article>`,
+      html: card("calendar", "#5e5ce6", "每週回顧", d, revs.map((r) => bubble(r.by, r.text)).join("")),
     });
   });
   store.capsules
@@ -4404,9 +4503,13 @@ function drawGacha() {
     .forEach((c) => {
       pool.push({
         k: "c:" + c.id,
-        html:
-          `<article class="entry"><header><b>${esc(c.openDate)} 打開的時光膠囊</b>` +
-          `<span>${esc(nameOf(c.by))}寫於 ${esc(dayOf(c.at))}</span></header><p class="letter">${esc(c.text)}</p>${jumpBtn(c.openDate)}</article>`,
+        html: card(
+          "hourglass",
+          "#30b0c7",
+          "時光膠囊",
+          c.openDate,
+          `<p class="letter">${esc(c.text)}</p><p class="g-cap">${esc(nameOf(c.by))}寫於 ${esc(dayOf(c.at))}</p>`,
+        ),
       });
     });
   if (!pool.length) {
@@ -5575,12 +5678,10 @@ function renderHug() {
         ]
       : []),
   ].join("");
-  const busy = incoming.length || back.length || !!mine,
-    showForm = hugOpen && !mine;
+  const busy = incoming.length || back.length || !!mine;
   $("hugState").hidden = !busy;
-  $("hugForm").hidden = !showForm;
-  $("hugOpen").hidden = showForm || !!mine;
-  $("hugCard").classList.toggle("mini", !busy && !showForm);
+  $("hugCard").classList.toggle("mini", !busy);
+  if (!$("hugPop").hidden) renderHugPop();
   const n = store.hugs.filter((h) => h.backAt).length;
   $("hugN").textContent = n ? `已經抱了 ${n} 次` : "";
   $("hugState")
@@ -5624,8 +5725,8 @@ bindForm(
   () => {
     const txt = $("hugText").value.trim();
     $("hugText").value = "";
-    hugOpen = false;
-    popFloat($("hugCard"), "🤗");
+    closePop("hugPop");
+    popFloat($("menuBtn"), "🤗");
     renderHug();
     saveToast("討抱抱送出去了 🤗");
     notifyPartner("🤗 討抱抱", `${myName()}想要你的抱抱${txt ? `：「${txt}」` : ""}`, "#hugCard", "hug-ask");
@@ -8319,19 +8420,46 @@ if ($("updateNow")) {
     location.reload();
   };
 }
-
-let hugOpen = false,
-  capEditing = "";
+let capEditing = "";
+// 討抱抱：功能表點了跳出卡片；可以點常用的話，或自己寫一句；已經在等對方時改成顯示等待中、可以收回
+function renderHugPop() {
+  const me = myName(),
+    other = NAMES.find((n) => n !== me) || "對方",
+    mine = store.hugs.find((h) => h.by === me && !h.backAt);
+  $("hugHint").textContent = mine ? `等${other}抱你中…` : `想跟${other}說什麼？`;
+  $("hugAsk").hidden = !!mine;
+  $("hugWait").hidden = !mine;
+  if (mine)
+    $("hugWait").innerHTML =
+      `${mine.text ? `<p class="hug-said">「${esc(mine.text)}」</p>` : ""}<p class="sub">${other}抱你之後，今天頁會告訴你。</p>` +
+      `<button class="btn ghost" type="button" data-hugcancel="${esc(mine.id)}">收回這次討抱抱</button>`;
+  const v = $("hugText").value.trim();
+  $("hugChips")
+    .querySelectorAll("[data-hugchip]")
+    .forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.hugchip === v)));
+}
 $("hugOpen").onclick = () => {
-  hugOpen = true;
-  renderHug();
-  $("hugCard").scrollIntoView({ block: "center", behavior: "smooth" });
-  $("hugText").focus({ preventScroll: true });
+  renderHugPop();
+  openPop("hugPop");
 };
-$("hugClose").onclick = () => {
-  hugOpen = false;
-  renderHug();
-};
+$("hugChips").addEventListener("click", (ev) => {
+  const c = ev.target.closest("[data-hugchip]");
+  if (!c) return;
+  const t = $("hugText");
+  t.value = t.value.trim() === c.dataset.hugchip ? "" : c.dataset.hugchip;
+  sliderTick();
+  renderHugPop();
+});
+$("hugText").addEventListener("input", renderHugPop);
+$("hugWait").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-hugcancel]");
+  if (!b) return;
+  const id = b.dataset.hugcancel;
+  if (!confirmTap(b, "確定收回？再按一次", "收回這次討抱抱")) return;
+  // 跟今天頁抱抱卡上的「收回」用同一套
+  document.querySelector(`#hugState [data-hugcancel="${CSS.escape(id)}"]`)?.click();
+  closePop("hugPop");
+});
 $("photoCapClose").onclick = () => {
   capEditing = "";
   renderTodayPhotos();
