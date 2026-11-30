@@ -139,11 +139,6 @@ const EMO_IC = {
 // 清單文字最前面的表情符號換成同一套線條圖示（沒對應的就拿掉）
 const leadIco = (t) =>
   String(t).replace(/^((?:\p{Extended_Pictographic}\uFE0F?\u200d?)+)\s*/u, (m, e) => (EMO_IC[e] ? ico(EMO_IC[e]) : ""));
-// 「在一起第幾天」的愛心：跟數字一樣的金粉漸層，慢慢心跳（有特別意義，不只是普通圖示）
-const LOVE_HEART =
-  '<svg class="ic love-heart" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="loveGrad" x1="0" y1="0" x2="1" y2="1">' +
-  '<stop offset="15%" style="stop-color:var(--gold)"/><stop offset="95%" style="stop-color:var(--pink)"/></linearGradient></defs>' +
-  '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>';
 const ico = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 const $ = (id) => document.getElementById(id);
 let entries = []; // diary docs
@@ -718,7 +713,7 @@ function renderAnniv() {
       ? `🎉 今天是我們的 ${t.getFullYear() - LOVE_START.getFullYear()} 週年！`
       : isMile
         ? `🎉 今天是在一起第<span class="num">${n}</span>天紀念日！`
-        : `${LOVE_HEART}在一起第<span class="num">${n}</span>天`) +
+        : `在一起第<span class="num">${n}</span>天`) +
     `<span class="left">距離 ${LOVE_START.getMonth() + 1}/${LOVE_START.getDate()} 週年還有 ${left} 天</span>`;
 }
 
