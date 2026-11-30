@@ -887,7 +887,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
   .pop-wrap.show .pop-card{transform:none}
   /* 打字跳出鍵盤時，從下面滑上來的卡片停在鍵盤上面（--kb 是鍵盤高度，app.js 用 visualViewport 算），卡片也跟著變矮 */
   .pop-wrap{padding-bottom:var(--kb,0px);transition:opacity .2s ease,padding-bottom .2s ease}
-  :root.kb-open .pop-card{max-height:calc(100dvh - var(--kb,0px) - 24px);padding-bottom:14px}
+  :root.kb-up .pop-card{max-height:calc(100dvh - var(--kb,0px) - 24px);padding-bottom:14px}
   .pop-card::before{content:"";flex:none;align-self:center;width:38px;height:5px;border-radius:99px;background:color-mix(in srgb,var(--fg) 22%,transparent);margin:2px 0 2px}
 }
 /* 資料還沒到之前：放灰色卡片輪廓佔位（微微發亮），不要先跳出「還沒有照片／日記」 */
@@ -1068,7 +1068,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 /* 已解鎖、最近達成：金色字摻一點內文色，淺金底上也看得清楚（深色模式會變亮） */
 .rung.on .st{color:color-mix(in srgb,var(--gold) 72%,var(--fg))}
 /* 照片大圖裡寫一句話時跳出鍵盤：整個大圖往上縮，輸入框停在鍵盤上面（--kb 是鍵盤高度） */
-:root.kb-open .lightbox{padding-bottom:calc(12px + var(--kb,0px))}
-/* 輸入暗號時跳出鍵盤：暗號畫面縮到鍵盤上面、可以捲，「進入基地」按鈕找得到 */
-:root.kb-open .gate{padding-bottom:calc(16px + var(--kb,0px));overflow-y:auto;place-items:end center}
+:root.kb-up .lightbox{padding-bottom:calc(12px + var(--kb,0px))}
+/* kb-up：真的偵測到手機鍵盤（高度超過 60px）才加；kb-open 是點到輸入框就加（電腦也會），不能拿來移版面
+   輸入暗號時跳出鍵盤：暗號畫面縮到鍵盤上面、可以捲，「進入基地」按鈕找得到 */
+:root.kb-up .gate{padding-bottom:calc(16px + var(--kb,0px));overflow-y:auto;place-items:end center}
 .gate .sub{text-wrap:balance;word-break:keep-all}

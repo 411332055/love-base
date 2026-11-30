@@ -6413,6 +6413,7 @@ window.addEventListener("popstate", () => {
   const lift = () => {
     const kb = vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
     R.style.setProperty("--kb", (kb > 60 ? kb : 0) + "px");
+    R.classList.toggle("kb-up", kb > 60); // 真的有鍵盤才移版面（電腦點輸入框不會動）
   };
   if (vv) {
     vv.addEventListener("resize", lift);
