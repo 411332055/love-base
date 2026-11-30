@@ -3969,7 +3969,6 @@ function renderChart() {
     `<text class="axis" x="${W - R}" y="${H - 5}" text-anchor="end">今天</text>` +
     `<path d="${area}" fill="url(#hGrad)"/><path class="line${busy ? " faint" : ""}" d="${line}"/>` +
     (busy ? `<path class="line trend" d="${trend}"/>` : "") +
-    `<line class="cursor" y1="${T}" y2="${H - B}" x1="-9" x2="-9"/>` +
     pts
       .map(
         (p, n) =>
@@ -3978,8 +3977,7 @@ function renderChart() {
       .join("") +
     `</svg><button type="button" class="tip hint">${ico("pointer")}在曲線上左右滑，看每一天</button>`;
   const svg = box.querySelector("svg"),
-    tip = box.querySelector(".tip"),
-    cur = svg.querySelector(".cursor");
+    tip = box.querySelector(".tip");
   // 手指在曲線上左右滑（或滑鼠移過去），經過哪一天就顯示那天的分數；點提示就跳到月曆的那一天
   let picked = null;
   const pick = (ev) => {
@@ -3993,8 +3991,6 @@ function renderChart() {
       v = Math.round(p.v * 10) / 10;
     tip.innerHTML = `${fmt(p.d)}${p.week ? " 那週" : ""} · 幸福指數 ${v}${ico("chevR")}`;
     tip.classList.remove("hint");
-    cur.setAttribute("x1", P[n][0]);
-    cur.setAttribute("x2", P[n][0]);
     svg.querySelectorAll(".dot").forEach((c) => c.classList.toggle("sel", +c.dataset.n === n));
     // 提示框跟著點走，但不超出卡片
     const bw = box.clientWidth,

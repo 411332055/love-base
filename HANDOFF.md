@@ -163,6 +163,8 @@
 - 判斷規則要和 `app.js` 的 `specialOf()` 一致；`LOVE_START`、`MILE_DAYS`、`NAMES` 是直接從 `app.js` 讀的。改了 `specialOf()` 的規則，`remind.mjs` 也要一起改。
 - GitHub 會暫停 60 天沒有提交的 repo 的排程。`remind.yml` 最後一步用 `gh api -X PUT .../workflows/remind.yml/enable` 重新啟用（需要 `actions: write`），讓計時重算；這步失敗不影響提醒本身。
 - 要手動測試：GitHub 的 Actions 頁籤 →「每天 00:00 提醒」→ Run workflow（已經發過的不會重發）。
+- **準時的主要來源是 Google Apps Script**：GitHub 自己的排程常晚好幾個小時（2026-11-30 那次 06:56 才跑），所以「戀愛基地 通知」專案裡另外有 `midnight.gs`（程式碼備份在 `tools/gas/midnight.gs`）：每天台灣時間 00:00:20 用一次性的時間觸發器呼叫 GitHub API 的 `workflow_dispatch` 跑 `remind.yml`，跑完再排下一天；另有每天中午的 `ensureNext` 檢查萬一沒排好就補排。GitHub 原本的 cron 保留當備用，`x~remind~` 記號讓同一則不會發兩次。
+- GitHub 金鑰（fine-grained token，只開 `love-base` 的 Actions 讀寫、不會過期）放在 Apps Script 的「專案設定 → 指令碼屬性」`GH_TOKEN`，不能寫進程式或 repo。金鑰失效時：GitHub 重新產生一把同樣權限的，貼回 `GH_TOKEN` 即可。要測試：Apps Script 選 `kickRemind` 按執行，記錄出現「GitHub 回應 204」就是成功。
 
 ## 八、怎麼測試
 

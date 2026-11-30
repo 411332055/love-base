@@ -332,7 +332,6 @@ a.plan-pill{text-decoration:none}
 .chart .line.faint{stroke-width:1.4;opacity:.38;filter:none}
 .chart .line.trend{stroke-width:3}
 .chart .mean{stroke:color-mix(in srgb,var(--gold) 60%,transparent);stroke-width:1;stroke-dasharray:4 4}
-.chart .cursor{stroke:color-mix(in srgb,var(--pink) 45%,transparent);stroke-width:1}
 .chart .dot.quiet{opacity:0}
 .chart .dot.quiet.sel,.chart .dot.quiet.end{opacity:1}
 .chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
