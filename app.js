@@ -56,6 +56,31 @@ const NOSAVE = "沒存到，請再試一次";
 
 // 線條圖示（Tabler Icons，MIT）
 const ICONS = {
+  more: '<path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M8 12l0 .01"/><path d="M12 12l0 .01"/><path d="M16 12l0 .01"/>',
+  camera:
+    '<path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>',
+  send: '<path d="M10 14l11 -11"/><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"/>',
+  copy: '<path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/>',
+  vibrate:
+    '<path d="M8 4a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1z"/><path d="M4 8l-1 2l2 2l-1 2"/><path d="M20 8l1 2l-2 2l1 2"/>',
+  history: '<path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/>',
+  bulb: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>',
+  refresh: '<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>',
+  pencil: '<path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/>',
+  share:
+    '<path d="M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M8.7 10.7l6.6 -3.4"/><path d="M8.7 13.3l6.6 3.4"/>',
+  smile:
+    '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>',
+  flag: '<path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9z"/><path d="M5 21v-7"/>',
+  dice: '<path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M8.5 8.5l0 .01"/><path d="M12 12l0 .01"/><path d="M15.5 15.5l0 .01"/>',
+  check: '<path d="M5 12l5 5l10 -10"/>',
+  pin: '<path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"/>',
+  book: '<path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/>',
+  trophy:
+    '<path d="M8 21l8 0"/><path d="M12 17l0 4"/><path d="M7 4l10 0"/><path d="M17 4v8a5 5 0 0 1 -10 0v-8"/><path d="M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/>',
+  list: '<path d="M9 6l11 0"/><path d="M9 12l11 0"/><path d="M9 18l11 0"/><path d="M5 6l0 .01"/><path d="M5 12l0 .01"/><path d="M5 18l0 .01"/>',
+  pointer:
+    '<path d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5"/><path d="M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0v1.5"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"/>',
   notebook:
     '<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18"/><path d="M13 8l2 0"/><path d="M13 12l2 0"/>',
   sparkles:
@@ -452,17 +477,25 @@ async function delDoc(c, id) {
   }
 }
 function confirmTap(b, label, resetLabel = b.textContent, ms = 3000) {
+  // 按鈕上有圖示時，恢復時把圖示一起放回去（文字一樣就用原本的 HTML）
+  const reset = () => {
+    const t = typeof resetLabel === "function" ? resetLabel() : resetLabel;
+    if (b._html != null && t === b._text) b.innerHTML = b._html;
+    else b.textContent = t;
+  };
   if (b.dataset.confirm) {
     delete b.dataset.confirm;
-    b.textContent = typeof resetLabel === "function" ? resetLabel() : resetLabel;
+    reset();
     return true;
   }
+  b._html = b.innerHTML;
+  b._text = b.textContent;
   b.dataset.confirm = 1;
   b.textContent = label;
   setTimeout(() => {
     if (b.isConnected && b.dataset.confirm) {
       delete b.dataset.confirm;
-      b.textContent = typeof resetLabel === "function" ? resetLabel() : resetLabel;
+      reset();
     }
   }, ms);
   return false;
@@ -981,11 +1014,11 @@ function renderTodayPhotos() {
     dotsOf(others, "other") +
     dotsOf(mineAll, "mine");
   // 看對方的照片時，如果我今天還沒傳，下面直接給上傳按鈕，不用先切到「我」
-  if (!mine) h += `<div class="row" data-pane="other">${uploadBtn("btn", "上傳我的照片")}</div>`;
+  if (!mine) h += `<div class="row" data-pane="other">${uploadBtn("btn", ico("camera") + "上傳我的照片")}</div>`;
   else
     h +=
       mineAll.length < DAY_PH_MAX
-        ? `<div class="row ph-acts" data-pane="mine">${uploadBtn("btn", "＋ 再加照片")}</div>`
+        ? `<div class="row ph-acts" data-pane="mine">${uploadBtn("btn", ico("camera") + "再加照片")}</div>`
         : "";
   const allCaps = [...mineAll, ...others].filter((p) => p.cap);
   if (allCaps.length)
@@ -2550,10 +2583,10 @@ function renderDraw() {
   // 抽題按鈕：今天輪到的人才看得到；已經有人答了就不能換題
   if (!t) {
     b.hidden = !myTurn();
-    b.textContent = "抽今天的題目";
+    b.innerHTML = ico("dice") + "抽今天的題目";
   } else {
     b.hidden = !myTurn() || pairOf(t.id).length > 0;
-    b.textContent = "換一題";
+    b.innerHTML = ico("refresh") + "換一題";
   }
   const turnLine = db
     ? t
@@ -2589,9 +2622,9 @@ function renderDraw() {
     over = ans.length >= need(),
     shownAns = over ? ans : mine ? [mine] : [];
   $("drawWho").hidden = false;
-  $("drawWho").textContent =
-    (r === t ? "" : over ? "今天剛揭曉的題目 · " : "還沒揭曉的題目 · ") +
-    `${r.by ? nameOf(r.by) : "有人"} 在 ${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())} 抽的`;
+  $("drawWho").innerHTML =
+    (r === t ? "" : over ? ico("check") + "今天剛揭曉的題目 · " : ico("pin") + "還沒揭曉的題目 · ") +
+    `${ico("dice")}${r.by ? esc(nameOf(r.by)) : "有人"} 在 ${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())} 抽的`;
   if (over) ansEditing = false;
   $("ansForm").hidden = !!mine && (!ansEditing || over);
   if (!mine && !ansEditing && document.activeElement !== $("ansText") && !$("ansText").value) {
@@ -3188,7 +3221,7 @@ function renderDates() {
             .join("")}</div>`
         : "") +
       (routeBtn(d) || d.date <= tk
-        ? `<div class="date-foot">${routeBtn(d)}${d.date <= tk ? `<button type="button" class="btn small" data-memo>變成回憶</button>` : ""}</div>`
+        ? `<div class="date-foot">${routeBtn(d)}${d.date <= tk ? `<button type="button" class="btn small" data-memo>${ico("heart")}變成回憶</button>` : ""}</div>`
         : "") +
       `</article>`
     );
@@ -3559,7 +3592,7 @@ function renderTodayFlashback() {
   if (!btn) return;
   const hits = onThisDayHits();
   btn.hidden = !hits.length;
-  if (hits.length) btn.textContent = hits[0][0];
+  if (hits.length) btn.innerHTML = ico("history") + esc(hits[0][0]);
 }
 function renderChart() {
   const box = $("hChart"),
@@ -3598,7 +3631,7 @@ function renderChart() {
     `<text class="axis" x="${L}" y="${H - 4}">${fmt(days[0])}</text><text class="axis" x="${W - R}" y="${H - 4}` +
     `" text-anchor="end">今天</text><polygon points="${areaPts}" fill="url(#hGrad)"/><polyline class="line" points="${polyPts}` +
     `"/>${pts.map((p, n) => `<circle class="dot" data-n="${n}" cx="${x(p.i)}" cy="${y(p.v)}" r="5"/>`).join("")}</svg>` +
-    `<button type="button" class="tip hint">在曲線上左右滑，看每一天</button>`;
+    `<button type="button" class="tip hint">${ico("pointer")}在曲線上左右滑，看每一天</button>`;
   const svg = box.querySelector("svg"),
     tip = box.querySelector(".tip");
   // 手指在曲線上左右滑（或滑鼠移過去），經過哪一天就顯示那天的分數；點提示就跳到月曆的那一天
@@ -3653,7 +3686,7 @@ function renderMonth() {
   const funny = es.filter((e) => e.funny).slice(-3);
   $("mBest").innerHTML =
     (best ? `<p>${ico("star")}最幸福的一天：${esc(best.date)}（${esc(best.happy)}/10）${esc(bookSay(best))}</p>` : "") +
-      funny.map((e) => `<p>${esc(e.by || "")} ${esc(e.date)}：${esc(e.funny)}</p>`).join("") ||
+      funny.map((e) => `<p>${ico("smile")}${esc(e.by || "")} ${esc(e.date)}：${esc(e.funny)}</p>`).join("") ||
     '<p class="sub">這個月還沒有日記。</p>';
 }
 $("mPick").onchange = renderMonth;
@@ -3695,7 +3728,7 @@ $("gachaBtn").onclick = () => {
     tk = key(today()),
     jumpBtn = (d) =>
       d
-        ? `<div class="entry-acts"><div class="acts"><button type="button" class="btn ghost small" data-gachaday="${esc(d)}">看這一天</button></div></div>`
+        ? `<div class="entry-acts"><div class="acts"><button type="button" class="btn ghost small" data-gachaday="${esc(d)}">${ico("calendar")}看這一天</button></div></div>`
         : "";
   entries.forEach((e) => {
     const text = e.say || e.mood || e.funny || e.food || e.s1 || e.s2 || "",
@@ -3784,7 +3817,7 @@ $("gachaBtn").onclick = () => {
   gBox.classList.remove("gacha-pop");
   void gBox.offsetWidth;
   gBox.classList.add("gacha-pop");
-  $("gachaBtn").textContent = "再抽一個";
+  $("gachaBtn").innerHTML = ico("dice") + "再抽一個";
 };
 
 // 月曆：照片牆只載入最近幾十張，所以看哪個月就另外抓那個月的照片
@@ -4887,7 +4920,7 @@ function renderHug() {
     ...incoming.map(
       (h) =>
         `<div class="hug-msg"><div><b>${ico("heart")}${esc(h.by)} 想要抱抱</b>${h.text ? `<p>${esc(h.text)}</p>` : ""}<small>${t(h.at)}` +
-        `</small></div><button class="btn" type="button" data-hugback="${esc(h.id)}">抱回去</button></div>`,
+        `</small></div><button class="btn" type="button" data-hugback="${esc(h.id)}">${ico("heart")}抱回去</button></div>`,
     ),
     ...back.map(
       (h) =>
@@ -4964,9 +4997,9 @@ function renderTodo() {
     tk = key(t),
     me = myName(),
     items = [];
-  if (store.hugs.some((h) => h.by && h.by !== me && !h.backAt)) items.push([false, "抱抱對方", "hugCard"]);
+  if (store.hugs.some((h) => h.by && h.by !== me && !h.backAt)) items.push([false, "🤗 抱抱對方", "hugCard"]);
   if (dow(t) === 6) items.push([store.reviews.some((r) => r.date === tk && r.by === me), "📝 寫這週回顧", "todayBox"]);
-  if (db) items.push([!!myPhoto(tk), "上傳我的照片", "diary"]);
+  if (db) items.push([!!myPhoto(tk), "📷 上傳我的照片", "diary"]);
   const r = shownRound(),
     ans = r ? pairOf(r.id) : [],
     answered = ans.some((a) => a.by === me),
@@ -5078,6 +5111,17 @@ const CATS = [
   { id: "memory", secs: ["calendar", "photos", "memories", "book"] },
   { id: "more", secs: ["ladder", "rules", "tools"] },
 ];
+const SEC_IC = {
+  draw: "dice",
+  wishes: "calendar",
+  calendar: "calendar",
+  photos: "photo",
+  memories: "history",
+  book: "book",
+  ladder: "trophy",
+  rules: "list",
+  tools: "more",
+};
 const SEC_META = {
   draw: ["抽題", "🎲"],
   wishes: ["約會", "🗓️"],
@@ -5150,7 +5194,7 @@ function renderLayoutList() {
       const [label] = SEC_META[id],
         off = layout.hidden.includes(id);
       return (
-        `<div class="citem ${off ? "off" : ""}"><span>${label}</span><div class="layout-acts">` +
+        `<div class="citem ${off ? "off" : ""}"><span>${ico(SEC_IC[id] || "list")}${label}</span><div class="layout-acts">` +
         `<button class="btn ghost" type="button" data-move="-1" data-id="${id}" aria-label="${label}` +
         ` 往前" ${i ? "" : "disabled"}>↑</button><button class="btn ghost" type="button" data-move="1" data-id="${id}` +
         `" aria-label="${label} 往後" ${i < last ? "" : "disabled"}>↓</button>` +
@@ -6013,10 +6057,10 @@ function entryExtras(e, where) {
   const upLabel = diaryUpProg ? `上傳中 ${diaryUpProg}…` : "上傳中…";
   const addBtn = canAdd
     ? `<button type="button" class="btn ghost" data-addph="${esc(e.id)}" ${diaryUp === e.id ? "disabled" : ""}` +
-      `>${diaryUp === e.id ? upLabel : "加照片"}</button>`
+      `>${diaryUp === e.id ? upLabel : ico("camera") + "加照片"}</button>`
     : "";
   const acts =
-    `<div class="acts">${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">編輯</button>` : ""}` +
+    `<div class="acts">${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">${ico("pencil")}編輯</button>` : ""}` +
     `<button class="btn ghost del" type="button" data-id="${esc(e.id)}">刪除</button></div>`;
   const reactBtns = [...new Set([...REACTS, ...emos.map((r) => r.text).filter((t) => MORE_REACTS.includes(t))])]
     .map((em) => {
@@ -6041,7 +6085,7 @@ function entryExtras(e, where) {
     `${texts.length ? `<div class="replies">${texts.map((r) => `<div class="reply ${r.by === me ? "me" : ""}"><b>${esc(r.by)}</b> ${escLink(r.text)}` + `${r.by === me ? ` <button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">✕</button>` : ""}` + `</div>`).join("")}` + `</div>` : ""}` +
     `<div class="reply-bar"><div class="react-bar">${reactBtns}<button type="button" class="react-btn react-more" ` +
     `data-reactmore="${esc(e.id)}" aria-label="更多表情" aria-haspopup="menu">＋</button></div><button type="button" class="btn ghost" data-reply="${esc(e.id)}" data-where="${where}` +
-    `">回應</button></div><div class="entry-acts">${addBtn}${acts}</div><div data-replyslot="${where}:${esc(e.id)}"></div>`
+    `">${ico("message")}回應</button></div><div class="entry-acts">${addBtn}${acts}</div><div data-replyslot="${where}:${esc(e.id)}"></div>`
   );
 }
 function closeReply() {
@@ -7325,7 +7369,9 @@ function renderMonthBook() {
   const funs = es.filter((e) => e.funny).slice(-3);
   const funsHtml = funs.length
     ? `<article class="entry book-m"><header><b>這個月好笑的事</b></header>` +
-      funs.map((e) => `<div>${esc(e.funny)} <small>(${esc(e.by || "")} · ${esc(e.date)})</small></div>`).join("") +
+      funs
+        .map((e) => `<div>${ico("smile")}${esc(e.funny)} <small>(${esc(e.by || "")} · ${esc(e.date)})</small></div>`)
+        .join("") +
       `</article>`
     : "";
   renderBookShell(`${yy} 年 ${mm} 月`, "月底總結", `${a} ～ ${b}`, summary, `${photosHtml}${quotesHtml}${funsHtml}`);
@@ -7382,7 +7428,7 @@ function renderYearBook() {
             : ""
         }` +
         `${top ? `<blockquote>${esc(bookSay(top))}<br><small>${esc(top.by || "")} · ${esc(top.date)}</small></blockquote>` : ""}` +
-        `${fun ? `<div>${esc(fun.funny)} <small>(${esc(fun.by || "")})</small></div>` : ""}</article>`
+        `${fun ? `<div>${ico("smile")}${esc(fun.funny)} <small>(${esc(fun.by || "")})</small></div>` : ""}</article>`
       );
     })
     .join("");
@@ -8012,7 +8058,7 @@ async function renderPush() {
     ep = await checkLocalSub(),
     mySub = ep ? subs.find((s) => s.ep === ep && s.by === myName()) : null;
   $("pushState").textContent = mySub ? "已開啟" : "未開啟";
-  $("pushToggle").textContent = mySub ? "關閉這台裝置的通知" : "在這台裝置開啟通知";
+  $("pushToggle").innerHTML = ico("bell") + (mySub ? "關閉這台裝置的通知" : "在這台裝置開啟通知");
   $("pushToggle").className = mySub ? "btn ghost" : "btn";
   $("pushTest").hidden = !subs.length || !hasUrl;
   $("pushUrlSt").textContent = hasUrl ? "✓ 已設定" : "尚未設定";

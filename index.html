@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=190">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=190">
+<link rel="manifest" href="manifest.webmanifest?v=191">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=191">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -16,13 +16,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=190">
+<link rel="stylesheet" href="style.css?v=191">
 </head>
 <body>
 
 <div class="splash" id="splash" aria-hidden="true">
   <div class="splash-card">
-    <div class="splash-names">寒冰 · 夏夏</div>
+    <div class="splash-names"><i class="av" aria-hidden="true">寒</i>寒冰 · <i class="av av2" aria-hidden="true">夏</i>夏夏</div>
     <div class="splash-days" id="splashDays">在一起第 <b class="num" id="splashNum">1</b> 天</div>
     <div class="splash-sub">我們的戀愛遊戲基地</div>
   </div>
@@ -54,7 +54,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
 <div class="wrap">
   <div class="offline-bar" id="offlineBar" role="status" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2"/><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374"/><path d="M3 3l18 18"/></svg>目前離線 · 資料會先存在手機，有網路時自動同步</div>
-  <div class="update-bar" id="updateBar" role="status" hidden><span>基地有新版了</span><button class="btn ghost small" type="button" id="updateNow">馬上更新</button></div>
+  <div class="update-bar" id="updateBar" role="status" hidden><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/></svg>基地有新版了</span><button class="btn ghost small" type="button" id="updateNow">馬上更新</button></div>
   <header class="hud" id="top">
     <div class="hud-top">
       <h1>我們的戀愛遊戲基地</h1>
@@ -92,8 +92,8 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     <div class="hug" id="hugCard" hidden>
       <div id="hugState"></div>
       <div class="row">
-        <button class="btn ghost" type="button" id="hugOpen">討抱抱</button>
-        <a class="btn ghost" id="otdBtn" href="#onThisDay" hidden>一週前的今天</a>
+        <button class="btn ghost" type="button" id="hugOpen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>討抱抱</button>
+        <a class="btn ghost" id="otdBtn" href="#onThisDay" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>一週前的今天</a>
       </div>
       <form class="wishform" id="hugForm" autocomplete="off" hidden>
         <input id="hugText" maxlength="40" placeholder="今天怎麼了（可不填）" aria-label="想對對方說的話">
@@ -141,7 +141,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <label class="full">午餐／晚餐吃了什麼<input id="dFood" maxlength="100" placeholder="例：午餐咖哩飯、晚餐火鍋"></label>
         <label hidden>今天最好笑的事情<textarea id="dFunny" maxlength="200" rows="1"></textarea></label>
         <div class="full field">
-          <div class="row between"><label for="dSay">今天想記下的事</label><button class="btn ghost small" type="button" id="dPromptBtn">靈感</button></div>
+          <div class="row between"><label for="dSay">今天想記下的事</label><button class="btn ghost small" type="button" id="dPromptBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/></svg>靈感</button></div>
           <div class="sub" id="dPromptHint" hidden></div>
           <textarea id="dSay" maxlength="1000" rows="3" placeholder="寫下今天發生的事，或按右上「靈感」"></textarea>
         </div>
@@ -152,7 +152,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
           <label>今天雖然……<textarea id="dS1" maxlength="200" rows="2"></textarea></label>
           <label>但因為有你……<textarea id="dS2" maxlength="200" rows="2"></textarea></label>
         </div>
-        <div class="full row"><button class="btn" type="submit" id="dSave">寫進日記</button><span class="sub" id="dMsg"></span><button class="btn ghost small" type="button" id="dDraftClear" hidden>清除草稿</button></div>
+        <div class="full row"><button class="btn" type="submit" id="dSave"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></svg>寫進日記</button><span class="sub" id="dMsg"></span><button class="btn ghost small" type="button" id="dDraftClear" hidden>清除草稿</button></div>
       </form>
       </div>
     </div>
@@ -170,7 +170,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     <div><h2>戀愛成就解鎖</h2><p class="sub">累積積分解鎖稱號。</p></div>
     <div class="ladder" id="ladderList"></div>
     <details class="month"><summary>其他稱號<span id="ladderN"></span></summary><div class="month-body"><div class="ladder" id="ladderRest"></div></div></details>
-    <div class="note">解鎖獎勵可以是：一次指定抱抱、一次約會、一次指定美食，或讓對方答應一個可愛的小願望。</div>
+    <div class="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z"/><path d="M12 8l0 13"/><path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"/></svg>解鎖獎勵可以是：一次指定抱抱、一次約會、一次指定美食，或讓對方答應一個可愛的小願望。</div>
   </section>
 
   <section id="calendar" class="fold">
@@ -187,7 +187,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div class="month-body">
         <div class="search-wrap"><input type="search" id="dSearch" placeholder="🔍 搜尋日記，例：拉麵" aria-label="搜尋日記" autocomplete="off"><button type="button" class="search-x" hidden aria-label="清除搜尋">✕</button></div>
         <div class="sub" id="dSearchN"></div>
-        <div class="filter" id="filter" role="group" aria-label="篩選日記"><button type="button" data-w="all" aria-pressed="true">全部</button><button type="button" data-w="me" aria-pressed="false">我寫的</button><button type="button" data-w="them" aria-pressed="false">對方寫的</button></div>
+        <div class="filter" id="filter" role="group" aria-label="篩選日記"><button type="button" data-w="all" aria-pressed="true">全部</button><button type="button" data-w="me" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></svg>我寫的</button><button type="button" data-w="them" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>對方寫的</button></div>
         <div class="entries" id="entries"><div class="empty">還沒有日記。寫下第一篇，就是「我們的第 1 篇日記」。</div></div>
       </div>
     </details>
@@ -225,11 +225,11 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div class="hint" id="drawWho" hidden></div>
       <form class="ans" id="ansForm" autocomplete="off" hidden>
         <textarea id="ansText" maxlength="300" rows="2" required placeholder="寫下你的答案" aria-label="你的答案"></textarea>
-        <button class="btn" type="submit" id="ansSave">送出答案</button>
+        <button class="btn" type="submit" id="ansSave"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14l11 -11"/><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"/></svg>送出答案</button>
       </form>
       <div class="reveal" id="reveal" hidden></div>
       <div class="hint" id="ansHint"></div>
-      <button class="btn dark" id="drawBtn" type="button">抽一題！</button>
+      <button class="btn dark" id="drawBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M8.5 8.5l0 .01"/><path d="M12 12l0 .01"/><path d="M15.5 15.5l0 .01"/></svg>抽一題！</button>
       <div class="hint" id="drawHint"></div>
     </div>
     <details class="rules">
@@ -275,7 +275,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div class="entries" id="capList"></div>
     </div></details>
     <div class="panel" id="gachaPanel">
-      <div class="row between"><h3>回憶扭蛋機</h3><button class="btn ghost small" type="button" id="gachaBtn">抽一個回憶</button></div>
+      <div class="row between"><h3>回憶扭蛋機</h3><button class="btn ghost small" type="button" id="gachaBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M8.5 8.5l0 .01"/><path d="M12 12l0 .01"/><path d="M15.5 15.5l0 .01"/></svg>抽一個回憶</button></div>
       <div id="gachaBox"><div class="sub">按右上角「抽一個回憶」，隨機翻出以前的一天、一張照片或一題問答！</div></div>
     </div>
   </section>
@@ -297,7 +297,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <div class="field">字體大小<div class="filter" id="segFont" role="group" aria-label="字體大小"><button type="button" data-v="s">小</button><button type="button" data-v="m">標準</button><button type="button" data-v="l">大</button><button type="button" data-v="xl">特大</button></div></div>
         <div class="field">滑動與點擊震動回饋（iPhone 需要 iOS 18 以上）<div class="filter" id="segHaptic" role="group" aria-label="震動回饋"><button type="button" data-v="on">開啟</button><button type="button" data-v="off">關閉</button></div></div>
         <div class="field">震動強度（只有 Android 有差別）<div class="filter" id="segHapticLv" role="group" aria-label="震動強度"><button type="button" data-v="light">輕</button><button type="button" data-v="mid">中</button><button type="button" data-v="strong">強</button></div></div>
-        <div class="row"><button class="btn ghost" type="button" id="hapticTest">測試震動</button><span class="sub" id="hapticInfo"></span></div>
+        <div class="row"><button class="btn ghost" type="button" id="hapticTest"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1z"/><path d="M4 8l-1 2l2 2l-1 2"/><path d="M20 8l1 2l-2 2l1 2"/></svg>測試震動</button><span class="sub" id="hapticInfo"></span></div>
         <div class="field">區塊順序與顯示（在同一個分類裡排序）</div>
         <div class="log" id="layoutList"></div>
         <div class="row between"><span class="sub">這些設定只影響你這台裝置，對方的畫面不會變。</span><button class="btn ghost" type="button" id="layoutReset">恢復預設版面</button></div>
@@ -323,8 +323,8 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div class="custom">
         <p class="sub">開啟後，就算沒開網站或手機鎖屏，對方寫日記、傳照片、討抱抱或回答抽題時也會跳出通知。iPhone 請先「加到主畫面」再從桌面圖示打開來開啟。</p>
         <div class="row">
-          <button class="btn" type="button" id="pushToggle">在這台裝置開啟通知</button>
-          <button class="btn ghost" type="button" id="pushTest" hidden>發測試通知</button>
+          <button class="btn" type="button" id="pushToggle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></svg>在這台裝置開啟通知</button>
+          <button class="btn ghost" type="button" id="pushTest" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14l11 -11"/><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"/></svg>發測試通知</button>
         </div>
         <div class="sub" id="pushDevices"></div>
         <p class="sub" id="pushMsg"></p>
@@ -339,7 +339,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
               <li>複製拿到的「網頁應用程式網址（…/exec）」貼在下面按儲存就完成了！</li>
             </ol>
             <div class="row">
-              <button class="btn ghost small" type="button" id="pushCopyCode">複製郵差程式碼</button>
+              <button class="btn ghost small" type="button" id="pushCopyCode"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg>複製郵差程式碼</button>
             </div>
             <div class="row">
               <input id="pushUrl" placeholder="貼上 https://script.google.com/macros/s/.../exec" aria-label="推播郵差網址">
@@ -371,7 +371,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
               <li>完成！系統會立刻先幫你備份一次，之後每個月 1 號自動備份。</li>
             </ol>
             <div class="row">
-              <button class="btn ghost small" type="button" id="bkAutoCopy">複製自動備份程式碼</button>
+              <button class="btn ghost small" type="button" id="bkAutoCopy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg>複製自動備份程式碼</button>
             </div>
           </div>
         </details>
@@ -396,7 +396,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
           <li>右上角「部署」→「新增部署作業」→ 左邊齒輪選「網頁應用程式」→ 執行身分選「我」、誰可以存取選「<b>所有人</b>」→ 部署。第一次會要你允許存取 Google 雲端硬碟，按允許。</li>
           <li>複製「網頁應用程式」的網址（https://script.google.com/macros/s/…/exec），貼到下面，按「測試並儲存」。</li>
         </ol>
-        <div class="row"><button class="btn ghost small" type="button" id="origCopy">複製程式碼</button></div>
+        <div class="row"><button class="btn ghost small" type="button" id="origCopy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg>複製程式碼</button></div>
         <div class="row"><input id="origUrlIn" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" aria-label="網頁應用程式網址"><button class="btn" type="button" id="origSave">測試並儲存</button></div>
         <p class="sub" id="origMsg"></p>
         <p class="sub">以後網站說要更新程式碼時：貼上新程式碼 → 部署 →「管理部署作業」→ 鉛筆 → 版本選「新版本」→ 部署（網址不會變）。設定之前傳的照片沒有原圖，原圖在上傳的人自己的手機相簿裡。</p>
@@ -432,7 +432,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <li>心情不好也可以來這裡討抱抱。</li>
         <li>所有可愛、搞笑、丟臉的瞬間都值得紀錄！</li>
       </ol>
-      <p class="sub">終極目標：解鎖更多兩個人的回憶，成為彼此最好的玩伴！</p>
+      <p class="sub"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9z"/><path d="M5 21v-7"/></svg>終極目標：解鎖更多兩個人的回憶，成為彼此最好的玩伴！</p>
     </details>
   </section>
 </div>
@@ -447,12 +447,12 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   <div class="stage"><img id="lbImg" alt="" draggable="false"><button type="button" class="nav prev" id="lbPrev" aria-label="上一張">‹</button><button type="button" class="nav next" id="lbNext" aria-label="下一張">›</button></div>
   <div class="cap" id="lbCap"></div>
   <form id="lbCapForm" hidden autocomplete="off"><input id="lbCapText" maxlength="60" placeholder="幫照片寫一句話" aria-label="照片說明"><button class="btn" type="submit">存</button><button class="btn ghost" type="button" id="lbCapClose" aria-label="取消">✕</button></form>
-  <div class="row"><button class="btn ghost" type="button" id="lbRetry" hidden>重試載入原圖</button><button class="btn ghost" type="button" id="lbCapEdit" hidden>寫一句話</button><button class="btn ghost" type="button" id="lbDay" hidden>看這一天</button><button class="btn ghost" type="button" id="lbSave">⬇️ 下載</button><button class="btn ghost" type="button" id="lbShare" hidden>分享</button><button class="btn ghost" type="button" id="lbDel" hidden>刪除這張</button><button class="btn" type="button" id="lbClose">關閉</button></div>
+  <div class="row"><button class="btn ghost" type="button" id="lbRetry" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>重試載入原圖</button><button class="btn ghost" type="button" id="lbCapEdit" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></svg>寫一句話</button><button class="btn ghost" type="button" id="lbDay" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg>看這一天</button><button class="btn ghost" type="button" id="lbSave">⬇️ 下載</button><button class="btn ghost" type="button" id="lbShare" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M8.7 10.7l6.6 -3.4"/><path d="M8.7 13.3l6.6 3.4"/></svg>分享</button><button class="btn ghost" type="button" id="lbDel" hidden>刪除這張</button><button class="btn" type="button" id="lbClose">關閉</button></div>
 </div>
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=190" alt="" width="76" height="76">
+    <img class="gate-logo" src="icon-192.png?v=191" alt="" width="76" height="76">
     <h2>進入你們的基地</h2>
     <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地、看到同一份進度。暗號只有你們知道，別人猜不到就進不來。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
@@ -478,6 +478,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=190"></script>
+<script src="app.js?v=191"></script>
 </body>
 </html>

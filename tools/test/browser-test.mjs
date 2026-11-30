@@ -196,6 +196,11 @@ for (const [theme, width] of [
     await go(page, sec);
     const over = await page.evaluate(PAST_RIGHT);
     if (over.length) bad.push(`${sec}：${over.join("、")}`);
+    // 圖示的程式碼不能變成字跑出來（放 SVG 的地方用了 textContent 就會這樣）
+    const rawSvg = await page.evaluate(() =>
+      /<svg|viewBox=/.test(document.querySelector(".wrap>section.current").innerText),
+    );
+    if (rawSvg) bad.push(`${sec}：圖示的程式碼被當成字顯示出來`);
   }
   if (errors.length) fail(`${theme} ${width}px 有程式錯誤：${errors.join(" | ")}`);
   else if (bad.length) fail(`${theme} ${width}px：${bad.join("、")}`);
