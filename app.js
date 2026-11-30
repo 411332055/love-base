@@ -4300,6 +4300,12 @@ function openCapsule() {
   }
 }
 $("capBtn").onclick = openCapsule;
+// 每週回顧：以前每週寫的回顧，收在功能表裡
+function openReviews() {
+  renderReviewsPast();
+  openPop("reviewPop");
+}
+$("reviewBtn").onclick = openReviews;
 function drawGacha() {
   sliderTick();
   const pool = [],
@@ -5980,9 +5986,9 @@ function restoreScroll(id) {
 function openFor(id, noScroll) {
   closePop(undefined, true);
   // 時光膠囊現在是今天頁上的浮動卡片（通知、提醒連過來時也一樣）
-  if (id === "capsule") {
+  if (id === "capsule" || id === "reviewBox") {
     setView("today");
-    openCapsule();
+    id === "capsule" ? openCapsule() : openReviews();
     return;
   }
   let calTarget = "";
@@ -9034,6 +9040,7 @@ function renderOpen() {
   if (!$("capPop").hidden) safeRun(renderCapsules);
   if (!$("dayPop").hidden) safeRun(renderDayPop);
   if (!$("otdPop").hidden) safeRun(renderOnThisDay);
+  if (!$("reviewPop").hidden) safeRun(renderReviewsPast);
   if (needRender("tools")) {
     safeRun(renderTrash);
     safeRun(renderPush);
