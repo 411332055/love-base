@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=185">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=185">
+<link rel="manifest" href="manifest.webmanifest?v=186">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=186">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=185">
+<link rel="stylesheet" href="style.css?v=186">
 </head>
 <body>
 
@@ -107,7 +107,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="quests">
-    <h2 class="sr-only">💌 今天的日記</h2>
+    <h2 class="sr-only">今天的日記</h2>
     <div class="today" id="todayBox" hidden>
       <div id="todayCard"></div>
       <details class="month" id="weekRecap" open>
@@ -122,7 +122,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     </div>
     <div class="diary-block" id="diary">
       <div class="panel photo-card">
-        <div class="row between"><h3>📷 今天的照片</h3><span class="xp-pill">兩人都傳 +10 XP</span></div>
+        <div class="row between"><h3>今天的照片</h3><span class="xp-pill">兩人都傳 +10 XP</span></div>
         <div id="todayPhotos"></div>
         <form class="wishform" id="photoCapForm" autocomplete="off" hidden>
           <input id="photoCap" maxlength="60" placeholder="幫照片寫一句話（可不填）" aria-label="照片說明">
@@ -131,21 +131,21 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         </form>
       </div>
       <div class="diary-sec">
-        <div class="row between diary-sec-head"><h3>💌 今天的日記</h3><span class="sub">想寫的時候隨時寫</span></div>
+        <div class="row between diary-sec-head"><h3>今天的日記</h3><span class="sub">想寫的時候隨時寫</span></div>
         <div class="entries" id="diaryToday"></div>
         <button class="btn ghost" type="button" id="dNew" hidden></button>
         <form class="diary" id="diaryForm" autocomplete="off">
         <div class="full editbar" id="editBar" hidden><span id="editText">✏️ 正在編輯</span><button class="btn ghost" type="button" id="editCancel">取消編輯</button></div>
-        <label>📅 日期<input type="date" id="dDate" required></label>
-        <label>⛅ 今天的心情<input id="dMood" maxlength="60" placeholder="例：有點累但很開心"></label>
-        <label class="full">🍜 午餐／晚餐吃了什麼<input id="dFood" maxlength="100" placeholder="例：午餐咖哩飯、晚餐火鍋"></label>
-        <label hidden>🤪 今天最好笑的事情<textarea id="dFunny" maxlength="200" rows="1"></textarea></label>
+        <label>日期<input type="date" id="dDate" required></label>
+        <label>今天的心情<input id="dMood" maxlength="60" placeholder="例：有點累但很開心"></label>
+        <label class="full">午餐／晚餐吃了什麼<input id="dFood" maxlength="100" placeholder="例：午餐咖哩飯、晚餐火鍋"></label>
+        <label hidden>今天最好笑的事情<textarea id="dFunny" maxlength="200" rows="1"></textarea></label>
         <div class="full field">
-          <div class="row between"><label for="dSay">💞 今天想記下的事</label><button class="btn ghost small" type="button" id="dPromptBtn">💡 靈感</button></div>
+          <div class="row between"><label for="dSay">今天想記下的事</label><button class="btn ghost small" type="button" id="dPromptBtn">💡 靈感</button></div>
           <div class="sub" id="dPromptHint" hidden></div>
           <textarea id="dSay" maxlength="1000" rows="3" placeholder="寫下今天發生的事，或按右上「💡 靈感」"></textarea>
         </div>
-        <div class="full field"><span id="heartsLbl">⭐ 今天的幸福指數（1～10）</span>
+        <div class="full field"><span id="heartsLbl">今天的幸福指數（1～10）</span>
           <div class="hearts" id="hearts" role="radiogroup" aria-labelledby="heartsLbl"></div>
         </div>
         <div class="full summary" hidden><span class="lbl">📝 今日小結</span>
@@ -161,20 +161,20 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="photos" class="fold">
-    <div><h2>📷 生活照片牆</h2><p class="sub">兩個人分享的每一張照片都在這裡，點開看大圖。</p></div>
+    <div><h2>生活照片牆</h2><p class="sub">兩個人分享的每一張照片都在這裡，點開看大圖。</p></div>
     <div class="wall" id="wall"><div class="empty">還沒有照片。在上面的每日任務上傳第一張吧！</div></div>
     <button class="btn ghost" type="button" id="wallMore" hidden>看更早的照片</button>
   </section>
 
   <section id="ladder" class="fold">
-    <div><h2>🏆 戀愛成就解鎖</h2><p class="sub">累積積分解鎖稱號。</p></div>
+    <div><h2>戀愛成就解鎖</h2><p class="sub">累積積分解鎖稱號。</p></div>
     <div class="ladder" id="ladderList"></div>
     <details class="month"><summary>其他稱號<span id="ladderN"></span></summary><div class="month-body"><div class="ladder" id="ladderRest"></div></div></details>
     <div class="note">🎁 解鎖獎勵可以是：一次指定抱抱、一次約會、一次指定美食，或讓對方答應一個可愛的小願望。</div>
   </section>
 
   <section id="calendar" class="fold">
-    <div><h2>📅 回憶月曆</h2><p class="sub">有紀錄的日子會亮起來，點一下看當天。</p></div>
+    <div><h2>回憶月曆</h2><p class="sub">有紀錄的日子會亮起來，點一下看當天。</p></div>
     <div class="panel">
       <div class="row between"><button class="btn ghost" type="button" id="calPrev" aria-label="上個月">‹</button><div class="row"><h3 id="calTitle"></h3><button class="btn ghost small" type="button" id="calToday" hidden>今天</button></div><button class="btn ghost" type="button" id="calNext" aria-label="下個月">›</button></div>
       <div class="cal-head" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
@@ -194,7 +194,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="wishes" class="fold">
-    <div><h2>🗓️ 約會</h2><p class="sub">選一天、一站一站排行程，每一站都能直接開 Google 地圖。</p></div>
+    <div><h2>約會</h2><p class="sub">選一天、一站一站排行程，每一站都能直接開 Google 地圖。</p></div>
     <div class="dates" id="dates">
       <form class="date-new" id="dateNew" autocomplete="off">
         <label class="plan-pill on date-day">📅 <span id="dnDay">選日期</span><input type="date" id="dnDate" required aria-label="約會日期"></label>
@@ -205,7 +205,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div id="dateList"></div>
     </div>
     <div class="ideas">
-      <h3>💡 想一起做的事</h3>
+      <h3>想一起做的事</h3>
       <p class="sub">想到就記下來，排約會時從這裡挑。</p>
       <form class="wishform" id="wishForm" autocomplete="off">
         <input id="wText" maxlength="120" required placeholder="例：去海邊看日出" aria-label="想一起做的事">
@@ -218,7 +218,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="draw" class="fold">
-    <div><h2>🎲 今日隨機抽題</h2><p class="sub">每天輪流抽一題，每個月換一套主題題庫。兩個人都答完才會揭曉（+10 XP），答案會留在過關紀錄。</p></div>
+    <div><h2>今日隨機抽題</h2><p class="sub">每天輪流抽一題，每個月換一套主題題庫。兩個人都答完才會揭曉（+10 XP），答案會留在過關紀錄。</p></div>
     <div class="draw">
       <div class="card" id="qCard">按下面的按鈕抽一題</div>
       <div class="hint" id="drawWho" hidden></div>
@@ -232,7 +232,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div class="hint" id="drawHint"></div>
     </div>
     <details class="rules">
-      <summary>📚 過關紀錄<span id="logN">0 題</span></summary>
+      <summary>過關紀錄<span id="logN">0 題</span></summary>
       <div class="log">
         <div class="search-wrap"><input type="search" id="lSearch" placeholder="🔍 搜尋題目或答案，例：旅行" aria-label="搜尋過關紀錄" autocomplete="off"><button type="button" class="search-x" hidden aria-label="清除搜尋">✕</button></div>
         <div class="sub" id="lSearchN"></div>
@@ -240,7 +240,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       </div>
     </details>
     <details class="rules">
-      <summary>✏️ 自訂題庫</summary>
+      <summary>自訂題庫</summary>
       <div class="custom">
         <form class="wishform" id="cqForm" autocomplete="off">
           <input id="cqText" maxlength="100" required placeholder="新增題目，放你們才懂的梗" aria-label="新增題目">
@@ -252,8 +252,8 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="memories" class="fold">
-    <div><h2>🕰️ 回顧</h2><p class="sub">從日記裡翻出來的你們。</p></div>
-    <details class="month" id="onThisDay"><summary id="otdTitle">🕰️ 一週前的今天<span id="otdN"></span></summary><div class="month-body"><div class="entries" id="otdBody"></div></div></details>
+    <div><h2>回顧</h2><p class="sub">從日記裡翻出來的你們。</p></div>
+    <details class="month" id="onThisDay"><summary id="otdTitle">一週前的今天<span id="otdN"></span></summary><div class="month-body"><div class="entries" id="otdBody"></div></div></details>
     <details class="month" id="reviewBox"><summary>每週回顧<span id="reviewN"></span></summary><div class="month-body"><div class="entries" id="reviewPast"></div></div></details>
     <div class="panel">
       <h3>幸福指數 · 最近 30 天</h3>
@@ -264,33 +264,33 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div class="stats" id="mStats"></div>
       <div class="best" id="mBest"></div>
     </div>
-    <details class="month" id="capsule"><summary>⏳ 時光膠囊<span id="capN"></span></summary><div class="month-body">
+    <details class="month" id="capsule"><summary>時光膠囊<span id="capN"></span></summary><div class="month-body">
       <p class="sub">寫給未來的你們，到了指定日期才打得開。</p>
       <form class="diary" id="capForm" autocomplete="off">
-        <label class="full">💌 想對未來說的話<textarea id="capText" maxlength="1000" rows="3" required></textarea></label>
-        <label>📅 打開的日期<input type="date" id="capDate" required></label>
+        <label class="full">想對未來說的話<textarea id="capText" maxlength="1000" rows="3" required></textarea></label>
+        <label>打開的日期<input type="date" id="capDate" required></label>
         <div class="full row"><button class="btn" type="submit" id="capSave">封存</button><span class="sub" id="capMsg"></span></div>
       </form>
       <div class="entries" id="capList"></div>
     </div></details>
     <div class="panel" id="gachaPanel">
-      <div class="row between"><h3>🎰 回憶扭蛋機</h3><button class="btn ghost small" type="button" id="gachaBtn">🎲 抽一個回憶</button></div>
+      <div class="row between"><h3>回憶扭蛋機</h3><button class="btn ghost small" type="button" id="gachaBtn">🎲 抽一個回憶</button></div>
       <div id="gachaBox"><div class="sub">按右上角「🎲 抽一個回憶」，隨機翻出以前的一天、一張照片或一題問答！</div></div>
     </div>
   </section>
 
   <section id="book" class="fold">
-    <div><h2>📖 回憶書</h2><p class="sub">每月總結和年度總結都在這裡，把日記和照片整理成一本。</p></div>
+    <div><h2>回憶書</h2><p class="sub">每月總結和年度總結都在這裡，把日記和照片整理成一本。</p></div>
     <div class="filter" id="bookMode" role="group" aria-label="總結範圍"><button type="button" data-m="month" aria-pressed="true">每月總結</button><button type="button" data-m="year" aria-pressed="false">年度總結</button></div>
     <div class="row between" id="bookTools"><select id="bookMonth" aria-label="選擇月份"></select><select id="bookYear" aria-label="選擇第幾年" hidden></select><button class="btn ghost" type="button" id="bookPrint">列印／存成 PDF</button></div>
     <div class="book" id="bookBody"></div>
   </section>
 
   <section id="tools" class="fold">
-    <div><h2>⚙️ 設定與備份</h2></div>
+    <div><h2>設定與備份</h2></div>
     <h3 class="sec-grp">個人與外觀</h3>
     <details class="rules" id="prefs">
-      <summary>🎨 外觀與版面</summary>
+      <summary>外觀與版面</summary>
       <div class="custom">
         <div class="field">顏色<div class="filter" id="segTheme" role="group" aria-label="顏色"><button type="button" data-v="system">跟著系統</button><button type="button" data-v="light">淺色</button><button type="button" data-v="dark">深色</button></div></div>
         <div class="field">字體大小<div class="filter" id="segFont" role="group" aria-label="字體大小"><button type="button" data-v="s">小</button><button type="button" data-v="m">標準</button><button type="button" data-v="l">大</button><button type="button" data-v="xl">特大</button></div></div>
@@ -303,14 +303,14 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       </div>
     </details>
     <details class="rules" id="bdayBox">
-      <summary>🎂 生日</summary>
+      <summary>生日</summary>
       <div class="custom">
         <p class="sub">填好之後，首頁會顯示距離生日還有幾天。兩個人都可以填。</p>
         <div class="log" id="bdayForm"></div>
       </div>
     </details>
     <details class="rules">
-      <summary>📱 加到手機主畫面</summary>
+      <summary>加到手機主畫面</summary>
       <div class="custom">
         <p class="sub" id="installText"></p>
         <button class="btn" type="button" id="installBtn" hidden>加到主畫面</button>
@@ -318,7 +318,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     </details>
     <h3 class="sec-grp">通知與資料</h3>
     <details class="rules" id="pushBox">
-      <summary>🔔 手機推播通知<span id="pushState">未開啟</span></summary>
+      <summary>手機推播通知<span id="pushState">未開啟</span></summary>
       <div class="custom">
         <p class="sub">開啟後，就算沒開網站或手機鎖屏，對方寫日記、傳照片、討抱抱或回答抽題時也會跳出通知。iPhone 請先「加到主畫面」再從桌面圖示打開來開啟。</p>
         <div class="row">
@@ -328,7 +328,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <div class="sub" id="pushDevices"></div>
         <p class="sub" id="pushMsg"></p>
         <details class="month" id="pushSetup">
-          <summary>⚙️ 設定推播小郵差<span id="pushUrlSt">尚未設定</span></summary>
+          <summary>設定推播小郵差<span id="pushUrlSt">尚未設定</span></summary>
           <div class="month-body">
             <p class="sub">只要設定一次，兩個人就能共用（完全免費、不用綁卡）：</p>
             <ol class="sub">
@@ -349,7 +349,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       </div>
     </details>
     <details class="rules" id="bkBox">
-      <summary>💾 資料備份</summary>
+      <summary>資料備份</summary>
       <div class="custom">
         <p class="sub">下載一份存到自己的電腦或雲端，用瀏覽器打開就能照月份看日記，誤刪時也可以用同一個檔案補回來。備份檔裡有你們的日記，別傳給別人。iPhone 請用 Safari 開網址來備份。</p>
         <div class="row"><button class="btn" type="button" id="bkText">備份文字和縮圖</button><button class="btn ghost" type="button" id="bkFull">完整備份（含原圖）</button></div>
@@ -360,7 +360,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <div class="row" id="zipRow"><select id="zipMonth" aria-label="要下載的月份"></select><button class="btn ghost" type="button" id="zipGo">下載這個月的照片</button></div>
         <p class="sub" id="zipMsg"></p>
         <details class="month" id="bkAutoSetup">
-          <summary>☁️ 設定 Google 雲端每月自動備份</summary>
+          <summary>設定 Google 雲端每月自動備份</summary>
           <div class="month-body">
             <p class="sub">設定一次後，每個月 1 號會自動把日記和原圖存進你的 Google 雲端硬碟「戀愛基地備份」資料夾，並寄信通知空間用量（Android 和 iPhone 都通用，完全免費）：</p>
             <ol class="sub">
@@ -377,7 +377,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       </div>
     </details>
     <details class="rules" id="picBox">
-      <summary>🗜️ 照片空間</summary>
+      <summary>照片空間</summary>
       <div class="custom">
         <p class="sub">新上傳的照片已經會自動壓小。這裡可以檢查目前用了多少，也可以把舊照片一起壓小。</p>
         <div class="row"><button class="btn ghost" type="button" id="picScan">檢查照片空間</button><button class="btn" type="button" id="picPack" hidden></button></div>
@@ -385,7 +385,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       </div>
     </details>
     <details class="rules" id="origBox">
-      <summary>📷 照片原圖<span id="origN"></span></summary>
+      <summary>照片原圖<span id="origN"></span></summary>
       <div class="custom">
         <p class="sub">網站上的照片會壓小，畫面才跑得快，但下載下來會比較糊。設定好之後，每張新照片的原圖也會另外存到你的 Google 雲端硬碟「戀愛基地原圖」資料夾（免費 15 GB），下載、長按存照片、打包一個月的照片時拿到的就是原圖。只要一個人設定，兩個人傳的照片都會存進去。</p>
         <p class="sub" id="origState"></p>
@@ -402,7 +402,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       </div>
     </details>
     <details class="rules" id="trash">
-      <summary>🗑️ 垃圾桶<span id="trashN">0 項</span></summary>
+      <summary>垃圾桶<span id="trashN">0 項</span></summary>
       <div class="custom">
         <p class="sub">刪掉的東西會在這裡留 30 天，時間到自動清除。兩個人都可以復原。</p>
         <div class="log" id="trashList"></div>
@@ -410,7 +410,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     </details>
     <h3 class="sec-grp">基地安全</h3>
     <details class="rules" id="roomBox">
-      <summary>🔐 更換基地暗號</summary>
+      <summary>更換基地暗號</summary>
       <div class="custom">
         <p class="sub">想換更長、更安全的暗號時，在這裡輸入新暗號。系統會把目前所有的日記、照片、願望和分數完整複製過去（舊暗號裡的資料也會保留，不怕不見）。搬完後請告訴對方也改用新暗號登入。</p>
         <div class="row"><input id="newRoomCode" maxlength="64" placeholder="新暗號（8～64 個英數、- 或 _）" aria-label="新暗號"><button class="btn" type="button" id="moveRoomBtn">搬家到新暗號</button></div>
@@ -422,7 +422,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
   <section id="rules">
     <details class="rules" open>
-      <summary>🧸 群組遊戲規則</summary>
+      <summary>群組遊戲規則</summary>
       <ol>
         <li>不准害羞，有廢話就說！</li>
         <li>不准潛水太久，要記得出來刷存在感。</li>
@@ -451,8 +451,8 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=185" alt="" width="76" height="76">
-    <h2>🔐 進入你們的基地</h2>
+    <img class="gate-logo" src="icon-192.png?v=186" alt="" width="76" height="76">
+    <h2>進入你們的基地</h2>
     <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地、看到同一份進度。暗號只有你們知道，別人猜不到就進不來。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
     <div class="field">你是誰？
@@ -477,6 +477,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=185"></script>
+<script src="app.js?v=186"></script>
 </body>
 </html>

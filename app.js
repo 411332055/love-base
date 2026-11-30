@@ -1964,10 +1964,10 @@ function byChip(n) {
 }
 function diaryDl(e) {
   return [
-    ["⛅ 心情", e.mood],
-    ["🍜 吃了", e.food],
-    ["🤪 最好笑", e.funny],
-    ["💞 想對你說", e.say],
+    ["心情", e.mood],
+    ["吃了", e.food],
+    ["最好笑", e.funny],
+    ["想對你說", e.say],
   ]
     .filter((r) => r[1])
     .map((r) => `<dt>${r[0]}</dt><dd>${escLink(r[1])}</dd>`)
@@ -1987,7 +1987,7 @@ function diaryCard(e, where, n) {
       (justIn && !justIn.popped && justIn.id === e.id && where === "today" ? " just-in" : ""),
     star = e.happy ? `⭐ ${esc(e.happy)}/10` : "";
   const head = n
-    ? `<header><b>📖 我們的第 ${n} 篇日記</b><span>${esc(e.date)}${star ? " · " + star : ""}</span></header><div>${byChip(e.by)}</div>`
+    ? `<header><b>我們的第 ${n} 篇日記</b><span>${esc(e.date)}${star ? " · " + star : ""}</span></header><div>${byChip(e.by)}</div>`
     : `<header><div>${byChip(e.by)}</div><span>${star}</span></header>`;
   return `<article class="entry ${cls}">${head}<dl>${diaryDl(e)}</dl>${diaryQuote(e)}${entryExtras(e, where)}</article>`;
 }
@@ -2847,7 +2847,7 @@ function renderWishes() {
     open.map(item).join("") +
     (closed.length
       ? `<details class="month" id="wishDoneBox" ${wishDoneOpen || q || !open.length ? "open" : ""}>` +
-        `<summary>✅ 一起做過了<span>${closed.length} 件</span></summary>` +
+        `<summary>一起做過了<span>${closed.length} 件</span></summary>` +
         `<div class="month-body">${closed.map(item).join("")}</div></details>`
       : "");
   const doneBox = $("wishDoneBox");
@@ -3105,7 +3105,7 @@ function renderDates() {
       `<label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label><input name="x" maxlength="80" required placeholder="下一站：地點或要做的事" aria-label="下一站（可以貼 Google 地圖連結）">` +
       `<button class="btn small" type="submit">加入</button></form>` +
       (pick.length
-        ? `<details class="date-pick"><summary>💡 從想做的事挑</summary><div>${pick
+        ? `<details class="date-pick"><summary>從想做的事挑</summary><div>${pick
             .slice(0, 30)
             .map(
               (w) =>
@@ -3121,7 +3121,7 @@ function renderDates() {
     (open.length ? "" : `<div class="empty">還沒有約會。選一天，開始排行程吧 💞</div>`) +
     open.map(card).join("") +
     (past.length
-      ? `<details class="month" id="dateDoneBox" ${datesDoneOpen ? "open" : ""}><summary>💞 變成回憶的約會<span>${past.length} 次</span></summary>` +
+      ? `<details class="month" id="dateDoneBox" ${datesDoneOpen ? "open" : ""}><summary>變成回憶的約會<span>${past.length} 次</span></summary>` +
         `<div class="month-body">${past
           .map(
             (d) =>
@@ -3261,7 +3261,7 @@ function renderDateToday() {
   box.innerHTML = ds
     .map(
       (d) =>
-        `<div class="date-today-h"><b>🗓️ 今天要約會${d.title ? "：" + esc(d.title) : ""}</b>` +
+        `<div class="date-today-h"><b>今天要約會${d.title ? "：" + esc(d.title) : ""}</b>` +
         `<span class="row">${routeBtn(d)}<a class="btn ghost small" href="#wishes" data-gotodate="${esc(d.id)}">看行程 ›</a></span></div>` +
         (stopsHtml(d) || `<div class="sub">行程還沒排，一起排一下吧</div>`),
     )
@@ -3353,12 +3353,12 @@ function renderCapsules() {
   box.innerHTML = [
     ...opened.map(
       (c) =>
-        `<article class="entry"><header><b>💌 ${esc(c.openDate)} 打開的膠囊</b><span>${esc(nameOf(c.by))}` +
+        `<article class="entry"><header><b>${esc(c.openDate)} 打開的膠囊</b><span>${esc(nameOf(c.by))}` +
         `寫於 ${esc(dayOf(c.at))}</span></header><p class="letter">${esc(c.text)}</p>${acts(c)}</article>`,
     ),
     ...sealed.map(
       (c) =>
-        `<article class="entry sealed"><header><b>🔒 封存中</b><span>${esc(nameOf(c.by))}寫於 ${esc(dayOf(c.at))}</span>` +
+        `<article class="entry sealed"><header><b>封存中</b><span>${esc(nameOf(c.by))}寫於 ${esc(dayOf(c.at))}</span>` +
         `</header><p class="letter">${esc(c.openDate)} 打開，還有 ${Math.round((fromKey(c.openDate) - today()) / 864e5)}` +
         ` 天</p>${acts(c)}</article>`,
     ),
@@ -3442,7 +3442,7 @@ function renderOnThisDay() {
     ? hits
         .map(
           ([label, k, es, ps]) =>
-            `<article class="entry"><header><b>🕰️ ${label}</b><span>${esc(k)}</span></header>` +
+            `<article class="entry"><header><b>${label}</b><span>${esc(k)}</span></header>` +
             `${es
               .map(
                 (e) =>
@@ -3605,7 +3605,7 @@ $("gachaBtn").onclick = () => {
       pool.push({
         k: "e:" + e.id,
         html:
-          `<article class="entry"><header><b>💌 ${esc(e.date)} 的日記</b>` +
+          `<article class="entry"><header><b>${esc(e.date)} 的日記</b>` +
           `<span>${esc(e.by || "")}${e.happy ? ` · ⭐ ${esc(e.happy)}/10` : ""}</span></header>` +
           `<dl>${diaryDl(e)}</dl>${diaryQuote(e)}` +
           `${phs.length ? `<div class="wall-grid">${phs.map((p) => photoBtn(p, "")).join("")}</div>` : ""}${jumpBtn(e.date)}</article>`,
@@ -3615,7 +3615,7 @@ $("gachaBtn").onclick = () => {
     pool.push({
       k: "p:" + p.id,
       html:
-        `<article class="entry"><header><b>📷 ${esc(p.date)} 的照片</b><span>${esc(p.by || "")}</span></header>` +
+        `<article class="entry"><header><b>${esc(p.date)} 的照片</b><span>${esc(p.by || "")}</span></header>` +
         `<div class="wall-grid">${photoBtn(p, "")}</div>` +
         `${p.cap ? `<div>「${esc(p.cap)}」</div>` : ""}${jumpBtn(p.date)}</article>`,
     });
@@ -3627,7 +3627,7 @@ $("gachaBtn").onclick = () => {
       pool.push({
         k: "r:" + r.id,
         html:
-          `<article class="entry"><header><b>🎲 ${esc(d)} 的抽題問答</b></header>` +
+          `<article class="entry"><header><b>${esc(d)} 的抽題問答</b></header>` +
           `<div><b>${esc(r.q)}</b></div><dl>${pairOf(r.id)
             .map((a) => `<dt>${esc(nameOf(a.by))}</dt><dd>${esc(a.text)}</dd>`)
             .join("")}</dl>${jumpBtn(d)}</article>`,
@@ -3640,7 +3640,7 @@ $("gachaBtn").onclick = () => {
       pool.push({
         k: "w:" + w.id,
         html:
-          `<article class="entry"><header><b>🌠 ${esc(d)} 達成的願望</b>` +
+          `<article class="entry"><header><b>${esc(d)} 達成的願望</b>` +
           `<span>${esc(w.by || "")} 許的</span></header><div>✅ ${esc(w.text)}</div>${jumpBtn(d)}</article>`,
       });
     });
@@ -3649,7 +3649,7 @@ $("gachaBtn").onclick = () => {
     pool.push({
       k: "v:" + d,
       html:
-        `<article class="entry"><header><b>📝 ${esc(d)} 的每週回顧</b></header>` +
+        `<article class="entry"><header><b>${esc(d)} 的每週回顧</b></header>` +
         `<dl>${revs.map((r) => `<dt>${esc(nameOf(r.by))}</dt><dd>${esc(r.text)}</dd>`).join("")}</dl>${jumpBtn(d)}</article>`,
     });
   });
@@ -3659,7 +3659,7 @@ $("gachaBtn").onclick = () => {
       pool.push({
         k: "c:" + c.id,
         html:
-          `<article class="entry"><header><b>💌 ${esc(c.openDate)} 打開的時光膠囊</b>` +
+          `<article class="entry"><header><b>${esc(c.openDate)} 打開的時光膠囊</b>` +
           `<span>${esc(nameOf(c.by))}寫於 ${esc(dayOf(c.at))}</span></header><p class="letter">${esc(c.text)}</p>${jumpBtn(c.openDate)}</article>`,
       });
     });
@@ -3874,22 +3874,22 @@ function renderCalDetail() {
     return;
   }
   box.innerHTML =
-    `<article class="entry"><header><b>📅 ${label}</b></header>` +
-    `${pls.map((d) => `<div class="cal-date"><b>🗓️ ${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
+    `<article class="entry"><header><b>${label}</b></header>` +
+    `${pls.map((d) => `<div class="cal-date"><b>${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
     `${ws.map((w) => `<div>🌠 達成願望：${esc(w.text)}</div>`).join("")}` +
     `${caps.map((c) => `<div>💌 打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</div>`).join("")}` +
     `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>` +
     rs
       .map(
         (r) =>
-          `<article class="entry"><header><b>🎲 ${esc(r.q)}</b></header>` +
+          `<article class="entry"><header><b>${esc(r.q)}</b></header>` +
           `<dl>${pairOf(r.id)
             .map((a) => `<dt>${esc(nameOf(a.by))}</dt><dd>${esc(a.text)}</dd>`)
             .join("")}</dl></article>`,
       )
       .join("") +
     (revs.length
-      ? `<article class="entry"><header><b>📝 這週回顧</b></header>` +
+      ? `<article class="entry"><header><b>這週回顧</b></header>` +
         `<dl>${revs.map((r) => `<dt>${esc(nameOf(r.by))}</dt><dd>${esc(r.text)}</dd>`).join("")}</dl></article>`
       : "") +
     es.map((e) => diaryCard(e, "cal")).join("");
@@ -6487,7 +6487,7 @@ function runMonthlyBackup() {
     .join("");
   const revDates = [...new Set(reviews.map((r) => r.date))].sort();
   const revHtml = revDates.length
-    ? "<h2>📝 每週回顧</h2>" +
+    ? "<h2>每週回顧</h2>" +
       revDates
         .map(
           (d) =>
@@ -6503,7 +6503,7 @@ function runMonthlyBackup() {
         .join("")
     : "";
   const wishHtml = wishes.length
-    ? "<h2>🌠 願望清單</h2><ul>" +
+    ? "<h2>願望清單</h2><ul>" +
       wishes
         .map(
           (w) =>
@@ -6517,7 +6517,7 @@ function runMonthlyBackup() {
       "</ul>"
     : "";
   const drawHtml = passed.length
-    ? "<h2>🎲 抽題紀錄</h2>" +
+    ? "<h2>抽題紀錄</h2>" +
       passed
         .map((r) => {
           const byMap = {};
@@ -6537,7 +6537,7 @@ function runMonthlyBackup() {
         .join("")
     : "";
   const capHtml = caps.length
-    ? "<h2>⏳ 時光膠囊</h2>" +
+    ? "<h2>時光膠囊</h2>" +
       caps
         .map(
           (c) =>
@@ -6555,7 +6555,7 @@ function runMonthlyBackup() {
     : "";
   const wall = photos.filter((p) => !p.entry);
   const wallHtml = wall.length
-    ? "<h2>📷 照片牆（" +
+    ? "<h2>照片牆（" +
       wall.length +
       ' 張）</h2><div class="grid">' +
       wall
@@ -7153,7 +7153,7 @@ function bookSummaryData(es, ps, inR) {
 function renderBookShell(title, sub, range, summary, bodyHtml) {
   const { tiles, best, doneWishes } = summary;
   const wishesHtml = doneWishes.length
-    ? `<article class="entry book-m"><header><b>🌠 達成的願望</b><span>${doneWishes.length} 個</span></header>` +
+    ? `<article class="entry book-m"><header><b>達成的願望</b><span>${doneWishes.length} 個</span></header>` +
       doneWishes.map((w) => `<div>✅ ${esc(w.text)} <small>(${esc(w.doneDate || "")})</small></div>`).join("") +
       `</article>`
     : "";
@@ -7189,7 +7189,7 @@ function renderMonthBook() {
     return;
   }
   const photosHtml = ps.length
-    ? `<article class="entry book-m"><header><b>📸 這個月的照片</b><span>共 ${ps.length} 張</span></header>` +
+    ? `<article class="entry book-m"><header><b>這個月的照片</b><span>共 ${ps.length} 張</span></header>` +
       `<div class="wall-grid">${ps
         .slice(0, 6)
         .map((p) => photoBtn(p, ""))
@@ -7206,7 +7206,7 @@ function renderMonthBook() {
     .filter((e) => !seenSay.has(bookSay(e)) && seenSay.add(bookSay(e)))
     .slice(0, 4);
   const quotesHtml = shownQuotes.length
-    ? `<article class="entry book-m"><header><b>💬 這個月寫給彼此的話</b></header>` +
+    ? `<article class="entry book-m"><header><b>這個月寫給彼此的話</b></header>` +
       shownQuotes
         .map((e) => `<blockquote>${esc(bookSay(e))}<br><small>${esc(e.by || "")} · ${esc(e.date)}</small></blockquote>`)
         .join("") +
@@ -7214,7 +7214,7 @@ function renderMonthBook() {
     : "";
   const funs = es.filter((e) => e.funny).slice(-3);
   const funsHtml = funs.length
-    ? `<article class="entry book-m"><header><b>🤪 這個月好笑的事</b></header>` +
+    ? `<article class="entry book-m"><header><b>這個月好笑的事</b></header>` +
       funs.map((e) => `<div>🤪 ${esc(e.funny)} <small>(${esc(e.by || "")} · ${esc(e.date)})</small></div>`).join("") +
       `</article>`
     : "";
@@ -8025,7 +8025,7 @@ $("pushToggle").onclick = async () => {
     pushMsg(
       cfg.url
         ? "這台裝置的通知開啟了！可以按「📨 發測試通知」試試看。"
-        : "這台裝置已開啟通知！接著展開下方「⚙️ 設定推播小郵差」貼上網址就能跨手機推播。",
+        : "這台裝置已開啟通知！接著展開下方「設定推播小郵差」貼上網址就能跨手機推播。",
     );
     toast("這台裝置的通知開啟了 🔔");
     renderPush();
