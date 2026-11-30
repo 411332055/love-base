@@ -1559,6 +1559,7 @@ async function savePhoto(file, date, opt = {}) {
   if (phSharp.size >= 20 && !phSharp.has(id)) phSharp.delete(phSharp.keys().next().value);
   phSharp.set(id, img);
   const item = { id, ...meta };
+  Object.defineProperty(item, "_file", { value: file }); // 上傳失敗時「再試一次」用同一個檔案，不用重新選
   photos = photos.filter((p) => p.id !== id).concat([item]);
   calPhotos = calPhotos.filter((p) => p.id !== id).concat([item]);
   const writeP = Promise.all([pPic, pMeta]);
@@ -1569,7 +1570,8 @@ async function savePhoto(file, date, opt = {}) {
   return item;
 }
 // 背景確認一批照片有沒有存到：沒存成功的從畫面拿掉並提示，存在手機還沒上傳的提醒一下
-function settlePhotos(items, errMsg) {
+// retry：給了就在失敗的提示上加「再試一次」，用剛剛那幾個檔案重傳
+function settlePhotos(items, errMsg, retry) {
   return Promise.all(
     items.map((it) =>
       it._commit.then(
@@ -1584,7 +1586,15 @@ function settlePhotos(items, errMsg) {
       photos = photos.filter((p) => !ids.has(p.id));
       calPhotos = calPhotos.filter((p) => !ids.has(p.id));
       ids.forEach(dropPicCache);
-      toast(errMsg(bad[0].e));
+      const files = bad.map((r) => r.it._file).filter(Boolean),
+        denied = bad.some((r) => r.e && r.e.code === "permission-denied");
+      if (retry && files.length && !denied)
+        toast(errMsg(bad[0].e).replace(/，請再試一次$/, ""), 8000, {
+          label: "再試一次",
+          icon: "refresh",
+          fn: () => retry(files),
+        });
+      else toast(errMsg(bad[0].e));
       renderAll();
     } else if (rs.some((r) => !r.synced) && navigator.onLine) toast(QUEUED_HINT, 4500);
     updateSyncStatus();
@@ -1596,10 +1606,14 @@ function photoErrMsg(e) {
   if (e && e.message === "decode") return "有照片讀不到，換一張試試";
   return "有照片上傳失敗，請再試一次";
 }
-$("photoFile").addEventListener("change", async () => {
-  const date = pendingDate;
-  let files = pickFiles($("photoFile").files || [], 99);
-  if (!files.length || !date) return;
+$("photoFile").addEventListener("change", () => {
+  const date = pendingDate,
+    files = pickFiles($("photoFile").files || [], 99);
+  if (files.length && date) uploadDayPhotos(files, date);
+});
+// 傳今天（或某一天）的照片；失敗時提示上的「再試一次」也是呼叫這裡
+async function uploadDayPhotos(files, date) {
+  if (uploading) return;
   if (!myName()) {
     toast("請先登出再選你是誰");
     return;
@@ -1666,7 +1680,7 @@ $("photoFile").addEventListener("change", async () => {
           : `${n}上傳好了 📸`);
     lastCommitSynced = navigator.onLine;
     saveToast(okMsg);
-    settlePhotos(savedList, photoErrMsg);
+    settlePhotos(savedList, photoErrMsg, (fs) => uploadDayPhotos(fs, date));
     notifyPartner(
       "📷 今日照片",
       `${myName()}傳了${ok > 1 ? ` ${ok} 張` : ""}今天的照片`,
@@ -1676,7 +1690,7 @@ $("photoFile").addEventListener("change", async () => {
     );
   } else if (msg) toast(msg);
   renderAll();
-});
+}
 let lbId = null,
   lbList = [],
   lbFull = "",

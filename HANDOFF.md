@@ -227,6 +227,7 @@
 - 離線時標題下的狀態只寫「離線中」，說明交給最上面的黃色離線橫條。
 - 日記裡的連結只顯示「網站/開頭…」（`linkLabel()`，最多 30 字），點下去還是完整網址。
 - 摘要（每週回顧的「這週的你們」、回憶書的引言）裡的文字先過 `briefText()`：網址換成「instagram.com 的連結」，不然一長串網址會撐成好幾行。
+- 今天的照片上傳是 `uploadDayPhotos(files, date)`；伺服器沒存成功時 `settlePhotos(items, errMsg, retry)` 會在提示上放「再試一次」，用同一批檔案（`item._file`）重傳，不用重新選照片（權限不對時不給重試）。
 - 提示訊息的按鈕可以帶圖示：`toast(文字, 毫秒, { label, icon, fn })`，例如刪除後的「復原」用 `undo` 圖示。
 
 - 數字（`.num`、XP、在一起第幾天、開場）用 Fredoka 600 圓體（`--f-display`，兩支手機一樣），從 Google Fonts 只下載數字和 XP 幾個字。不要改回 Android 系統字或 Nunito（使用者覺得很醜，是從對照圖挑的 Fredoka）。
