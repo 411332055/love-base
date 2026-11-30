@@ -6408,6 +6408,32 @@ window.addEventListener("popstate", () => {
   window.addEventListener("popstate", syncKb);
   document.addEventListener("visibilitychange", syncKb);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", syncKb);
+  // 鍵盤高度：手機鍵盤是蓋在畫面上（網頁本身不變矮），用看得到的範圍算出被蓋住多少，讓浮動卡片停在鍵盤上面
+  const vv = window.visualViewport;
+  const lift = () => {
+    const kb = vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    R.style.setProperty("--kb", (kb > 60 ? kb : 0) + "px");
+  };
+  if (vv) {
+    vv.addEventListener("resize", lift);
+    vv.addEventListener("scroll", lift);
+  }
+  // 在浮動卡片裡點輸入框：等鍵盤出來後，把卡片捲到看得到這一格和它的送出按鈕
+  document.addEventListener("focusin", (ev) => {
+    const card = isTextField(ev.target) && ev.target.closest(".pop-card");
+    if (!card) return;
+    setTimeout(() => {
+      if (document.activeElement !== ev.target) return;
+      lift();
+      const btn = ev.target.form && ev.target.form.querySelector('[type="submit"]'),
+        f = ev.target.getBoundingClientRect(),
+        c = card.getBoundingClientRect();
+      // 輸入框和送出按鈕一起放得下才捲到按鈕，不然只確保輸入框看得到
+      const both = btn && !btn.hidden && btn.getBoundingClientRect().bottom - f.top < c.height - 24;
+      (both ? btn : ev.target).scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 350);
+  });
+  document.addEventListener("focusout", () => setTimeout(lift, 120));
 })();
 function activateCat(cid, noScroll) {
   const c = CATS.find((x) => x.id === cid);

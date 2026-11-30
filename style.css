@@ -885,6 +885,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
   .pop-wrap{place-items:end center;padding:0}
   .pop-card,.menu-card{width:100%;max-width:560px;max-height:88vh;max-height:88dvh;border-radius:26px 26px 0 0;border-bottom:0;padding:6px 16px calc(20px + env(safe-area-inset-bottom,0px));transform:translate3d(0,100%,0);transition:transform .38s cubic-bezier(.22,1,.36,1);overscroll-behavior:contain}
   .pop-wrap.show .pop-card{transform:none}
+  /* 打字跳出鍵盤時，從下面滑上來的卡片停在鍵盤上面（--kb 是鍵盤高度，app.js 用 visualViewport 算），卡片也跟著變矮 */
+  .pop-wrap{padding-bottom:var(--kb,0px);transition:opacity .2s ease,padding-bottom .2s ease}
+  :root.kb-open .pop-card{max-height:calc(100dvh - var(--kb,0px) - 24px);padding-bottom:14px}
   .pop-card::before{content:"";flex:none;align-self:center;width:38px;height:5px;border-radius:99px;background:color-mix(in srgb,var(--fg) 22%,transparent);margin:2px 0 2px}
 }
 /* 資料還沒到之前：放灰色卡片輪廓佔位（微微發亮），不要先跳出「還沒有照片／日記」 */
