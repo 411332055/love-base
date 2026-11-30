@@ -205,7 +205,7 @@ for (const [theme, width] of [
     const emo = await page.evaluate(() => {
       const re = /[\p{Extended_Pictographic}✓✕‹›↑↓]/u, // 字型符號當圖示也不行
         skip =
-          ".react-btn,dd,.wish .t b,.stop-x,.reply,.dc-ideas,blockquote,.cap,.ph-cap,.q,.card,.entry p,.entry div,.rev-row span,#mBest p,.note,.recap-i";
+          "dd,.wish .t b,.stop-x,.reply,.dc-ideas,blockquote,.cap,.ph-cap,.q,.card,.entry p,.entry div,.rev-row span,#mBest p,.note,.recap-i";
       const w = document.createTreeWalker(document.querySelector(".wrap>section.current"), NodeFilter.SHOW_TEXT),
         out = [];
       let n;
