@@ -2421,7 +2421,7 @@ function renderEntries() {
     .slice()
     .reverse()
     .filter((e) => (who === "all" || (who === "me" ? e.by === me : e.by !== me)) && hit(e));
-  $("dSearchN").textContent = q ? `找到 ${shown.length} 篇` : "";
+  $("dSearchN").textContent = q && shown.length ? `找到 ${shown.length} 篇` : ""; // 0 篇時下面已經有「找不到」的卡片
   if (!shown.length) {
     box.innerHTML = `<div class="empty">${q ? `找不到「${esc(q)}」的日記。` : who === "me" ? "你還沒寫過日記。" : "對方還沒寫過日記。"}</div>`;
     return;
@@ -3013,7 +3013,7 @@ function renderLog() {
     );
   const list = all.filter(hit);
   $("lSearch").parentNode.hidden = !all.length;
-  $("lSearchN").textContent = q ? `找到 ${list.length} 題` : "";
+  $("lSearchN").textContent = q && list.length ? `找到 ${list.length} 題` : "";
   if (q && !list.length) {
     $("logList").innerHTML = `<div class="empty">找不到「${esc(q)}」的過關紀錄。</div>`;
     return;
@@ -3252,7 +3252,7 @@ function renderWishes() {
             .includes(q),
         )),
   );
-  $("wSearchN").textContent = q ? `找到 ${wishes.length} 件` : "";
+  $("wSearchN").textContent = q && wishes.length ? `找到 ${wishes.length} 件` : "";
   if (!wishes.length) {
     box.innerHTML = `<div class="empty">找不到「${esc(q)}」。</div>`;
     return;
