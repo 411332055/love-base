@@ -186,6 +186,7 @@
 - 設定頁每一列前面是 iOS 設定那種彩色小方塊＋白色圖示（`.set-ic`，`--ic` 指定顏色，用 `<i>` 不要用 `<span>`，summary 裡的 span 會被推到右邊）。
 - 底部選單和電腦版側邊選單（`#tabBar`、`#sideNav`，兩份都要改）是線條圖示，選中時變主色、線條變粗。
 - 稱號：`TITLES` 每項 `[XP, 名稱, 圖示名, 顏色]`，`titleBadge()` 畫彩色方塊；解鎖的每個圖示有自己的小動畫（`.ti-圖示名`）再加一道光掃過，沒解鎖的是同色淡底、只把字變淡。
+- 一直重複的動畫（`infinite`）只能動 `transform`、`opacity`、`filter`：這三種交給 GPU，閒置時畫面不用重畫；直接動 `stroke`、`color`、`background` 會讓整頁每秒重畫上百次、很耗電（v238 冰塊和葉子頭像的變色就是這樣改成 `filter` 的）。iPhone 的英數字用 `ui-rounded`（SF Pro Rounded 圓體），小數字不用 Fredoka。
 - 兩個人的身分圖示 `avatar()`：寒冰是冰藍色冰塊（浮起、反光動畫），夏夏是綠色葉子（夏夏喜歡流動感：搖擺、顏色流動）。
 - App 圖示、通知圖示、狀態列小圖示都是圖片，用 `node tools/make-icons.mjs`（要 playwright）重新產生。Android 開 App 時的開屏是系統用 manifest 圖示加背景色畫的。
 

@@ -1,6 +1,6 @@
 /* Layout: iOS 26 Liquid Glass System UI — Crystal Specular Rims, Fluid Capsules & Spring Physics */
 :root{
-  --bg:#fff5f8; --plan:#6d4fd6; /* 有顏色的圖示：淺色用深一點、飽和一點，才看得清楚 */ --ice:#0b8fcc; --ice-glint:#58c8f4; --leaf:#138a40; --leaf2:#0b8a7c; --cat-eat:#d26a00; --cat-go:#0a6ad6; --cat-do:#9b3fd1; --lock-k:68%; --ic-tint:16%; --badge-depth:0 3px 8px -2px; --badge-k:38%;  --off:.55; --off-f:grayscale(1) brightness(.72); --surface:rgba(255,255,255,.88); --sunk:rgba(250,224,236,.58); --line:rgba(235,69,126,.16);
+  --bg:#fff5f8; --plan:#6d4fd6; /* 有顏色的圖示：淺色用深一點、飽和一點，才看得清楚 */ --ice:#0b8fcc; --leaf:#138a40; --cat-eat:#d26a00; --cat-go:#0a6ad6; --cat-do:#9b3fd1; --lock-k:68%; --ic-tint:16%; --badge-depth:0 3px 8px -2px; --badge-k:38%;  --off:.55; --off-f:grayscale(1) brightness(.72); --surface:rgba(255,255,255,.88); --sunk:rgba(250,224,236,.58); --line:rgba(235,69,126,.16);
   --fg:#2c1422; --muted:#866074;
   --pink:#d23268; --pink-soft:rgba(255,214,231,.78); --gold:#c88210; --gold-soft:rgba(255,238,198,.82); --ink:#3a162c;
   --ok:#248a54; --ok-soft:rgba(214,245,228,.82);
@@ -22,7 +22,7 @@
   --r:22px; --side-w:216px; --rail-w:64px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --ice-glint:#c4f1ff; --leaf:#34c759; --leaf2:#22d3bd; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.11);
+  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --leaf:#34c759; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.11);
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
   --ok:#5cd696; --ok-soft:rgba(24,72,50,.72);
@@ -38,7 +38,7 @@
   --tab-shadow:var(--glass-rim),0 0 0 1px rgba(235,69,126,.14),0 14px 34px -6px rgba(90,20,55,.24);
   --tab-pill-shadow:var(--glass-rim); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --ice-glint:#c4f1ff; --leaf:#34c759; --leaf2:#22d3bd; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.11);
+  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --leaf:#34c759; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.11);
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
   --ok:#5cd696; --ok-soft:rgba(24,72,50,.72);
@@ -749,14 +749,15 @@ svg.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke
 .set-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 兩個人的身分圖示：寒冰冰塊（冰藍）、夏夏葉子（綠） */
 svg.who{color:var(--ice)!important;stroke-width:2;margin-right:.25em}
-/* 寒冰的冰塊：輕輕浮起、微微傾斜，線條在冰藍和冰白之間閃一下，像冰塊反光 */
-svg.who:not(.who2){transform-origin:50% 60%;animation:iceFloat 4.2s ease-in-out infinite,iceGlint 3.4s ease-in-out infinite}
+/* 寒冰的冰塊：輕輕浮起、微微傾斜，偶爾亮一下，像冰塊反光 */
+/* 只動 transform 和 filter（交給 GPU）；以前直接改線條顏色，會讓整頁每秒重畫上百次、很耗電 */
+svg.who:not(.who2){transform-origin:50% 60%;animation:iceFloat 4.2s ease-in-out infinite,iceGlint 3.4s ease-in-out infinite;will-change:transform,filter}
 @keyframes iceFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-1px) rotate(4deg)}}
-@keyframes iceGlint{0%,62%,100%{stroke:var(--ice)}72%{stroke:var(--ice-glint)}82%{stroke:var(--ice)}}
-svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway 3.6s ease-in-out infinite,leafHue 7s ease-in-out infinite}
+@keyframes iceGlint{0%,62%,82%,100%{filter:brightness(1)}72%{filter:brightness(1.45)}}
+svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway 3.6s ease-in-out infinite,leafHue 7s ease-in-out infinite;will-change:transform,filter}
 /* 夏夏的葉子：像被風吹一樣輕輕搖擺，顏色在葉綠和湖水綠之間慢慢流動（她喜歡流動感） */
 @keyframes leafSway{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(-.6px)}}
-@keyframes leafHue{0%,100%{stroke:var(--leaf)}50%{stroke:var(--leaf2)}}
+@keyframes leafHue{0%,100%{filter:hue-rotate(0)}50%{filter:hue-rotate(38deg)}}
 @media (prefers-reduced-motion:reduce){svg.who,svg.who2{animation:none}}
 .react-btn small svg.who{margin:0 0 0 1px;width:15px;height:15px}
 .nudge-t svg.ic{margin-right:6px;color:var(--pink)}
