@@ -3936,7 +3936,7 @@ function renderTodayFlashback() {
   const btn = $("otdBtn");
   if (!btn) return;
   const hits = onThisDayHits();
-  btn.innerHTML = ico("history") + esc(hits.length ? hits[0][0] : "一週前的今天");
+  btn.querySelector("span").textContent = hits.length ? hits[0][0] : "一週前的今天";
 }
 $("otdBtn").onclick = () => {
   renderOnThisDay();
@@ -4153,8 +4153,21 @@ function closePop(id) {
     pop.classList.remove("show");
     setTimeout(() => (pop.hidden = true), 200);
   });
-  if (!document.querySelector(".pop-wrap.show")) document.documentElement.classList.remove("pop-lock");
+  const left = [...document.querySelectorAll(".pop-wrap:not([hidden])")].filter((x) => !pops.includes(x));
+  if (!left.length) document.documentElement.classList.remove("pop-lock");
 }
+// 今天頁的「功能表」：討抱抱、一週前的今天、抽一個回憶、時光膠囊集中在一張卡片裡，點一格就關掉功能表、打開那個功能
+$("menuBtn").onclick = () => {
+  renderTodayFlashback();
+  openPop("menuPop");
+};
+$("menuPop").addEventListener(
+  "click",
+  (ev) => {
+    if (ev.target.closest(".tile")) closePop("menuPop");
+  },
+  true,
+);
 const closeGacha = () => closePop("gachaPop");
 document.querySelectorAll(".pop-wrap").forEach((pop) => {
   pop.addEventListener("click", (ev) => {
@@ -8145,7 +8158,8 @@ let hugOpen = false,
 $("hugOpen").onclick = () => {
   hugOpen = true;
   renderHug();
-  $("hugText").focus();
+  $("hugCard").scrollIntoView({ block: "center", behavior: "smooth" });
+  $("hugText").focus({ preventScroll: true });
 };
 $("hugClose").onclick = () => {
   hugOpen = false;

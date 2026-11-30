@@ -584,7 +584,7 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .done-line{color:var(--ok);font-weight:700}
 
 .hug.mini{background:none;border:0;box-shadow:none;padding:0;flex-direction:row;align-items:center;justify-content:space-between}
-#hugOpen,#otdBtn,#gachaBtn{align-self:flex-start}
+#menuBtn{align-self:flex-start;font-size:13px;padding:7px 14px}
 #hugClose{padding:0 14px}
 .btn.ghost.small{font-size:12px;padding:5px 11px}
 
@@ -857,10 +857,14 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .pop-card #gachaAgain{align-self:center}
 .pop-card .pop-x{padding:6px 8px}
 :root.pop-lock body{overflow:hidden}
-.hug>.row>.btn svg.ic{width:15px;height:15px}
-.hug>.row>.btn:has(>svg.ic){gap:4px}
 .pop-n{margin-left:8px;font-size:13px;font-weight:600;color:var(--muted)}
 .pop-card .diary{margin:0}
-/* 今天頁抱抱卡下面：兩排、每排兩顆一樣寬（討抱抱｜一個月前、抽一個回憶｜時光膠囊） */
-.hug>.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.hug>.row>.btn{width:100%;justify-content:center;font-size:13px;padding:8px 10px;white-space:nowrap;min-width:0}
+/* 功能表：2×2 的彩色圖示格子（跟設定頁的圖示同一套） */
+.menu-card{width:min(360px,100%)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:96px;padding:14px 8px;border-radius:18px;border:.5px solid var(--line);background:var(--sunk);color:var(--fg);font:inherit;font-size:13.5px;font-weight:700;box-shadow:var(--soft-rim);cursor:pointer;transition:transform .15s}
+.tile:active{transform:scale(.95)}
+.tile .set-ic{width:42px;height:42px;border-radius:12px;margin:0}
+.tile .set-ic svg{width:24px;height:24px}
+.tile span{text-align:center;line-height:1.3}
+.tile[hidden]{display:none}

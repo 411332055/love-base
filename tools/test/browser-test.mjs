@@ -337,7 +337,11 @@ for (const [theme, width] of [
 
   // 討抱抱
   await go(page, "today");
+  // 討抱抱收在今天頁的「功能表」裡
+  await page.click("#menuBtn");
+  await page.waitForTimeout(300);
   await page.click("#hugOpen");
+  await page.waitForTimeout(300);
   await page.waitForTimeout(200);
   await page.fill("#hugText", "今天好累想抱抱");
   await page.click("#hugSave");
