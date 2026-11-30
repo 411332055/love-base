@@ -46,6 +46,8 @@
 - 改畫面前先讀 `HANDOFF.md` 的「九、介面設計規則」（使用者一路調出來的：iOS 風格、線條圖示、每頁不放說明文字、浮動卡片從底部滑上來、清單往左滑刪除、圖示和文字要置中對齊等）。
 - 每天 00:00 的提醒是 Google Apps Script（`tools/gas/midnight.gs`）準時呼叫 `remind.yml`，**不要把 GitHub 自己的 `schedule` 排程加回去**（使用者覺得不準）。
 - 動畫不用另外處理「減少動態效果」：`style.css` 已經有一條全站規則會在手機開啟這個設定時關掉所有動畫。
+- 一直重複的動畫只能動 `transform`、`opacity`、`filter`，不要動 `stroke`、`color`、`background`（會讓整頁一直重畫、很耗電）。
+- 字型要圓潤：大數字用 `.num`（Fredoka），內文字型第一個是 `ui-rounded`（iPhone 的 SF Pro Rounded），小數字用內文字型就好。詳細看 `HANDOFF.md` 的「字型」。
 
 ## 每次修改都要做
 

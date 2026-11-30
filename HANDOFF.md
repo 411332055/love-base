@@ -172,6 +172,9 @@
 - 自動手機測試在本機跑：`npm i --no-save playwright && npx playwright install chromium && node tools/test/browser-test.mjs`。
 - 改到資料讀寫時，可以在 `fake-firebase.js` 的 `set` 裡加延遲或丟出錯誤，模擬網路慢和伺服器拒絕，確認畫面先更新、失敗時會還原。
 - 推送前至少確認：`node --check app.js`、`node tools/check.js` 全部通過。
+- 效能：用 Playwright 開 CDP 的 `Emulation.setCPUThrottlingRate`（4 倍，模擬中階手機）量切分頁和打開網站；閒置耗電用 `browser.startTracing` 錄 3 秒，數 `Paint` 次數，每一頁閒置時應該是 0（v238 量過：切分頁都在 60ms 內、閒置 0 次重畫、來回切頁和開關浮動卡片 28 輪記憶體不會增加）。
+- 自己寫的亂點測試會回報「被擋住點不到」：如果按鈕在收起來的 `<details>` 裡，或是清單往左滑才出現的按鈕（`.swipe` 後面），那是正常的；回憶書的「列印」會開系統列印畫面，測試環境看不到反應也是正常的。
+- 討抱抱、一週前的今天、扭蛋機、時光膠囊都在功能表（`#menuBtn`）裡，測試要先開功能表再點 `#hugOpen`／`#otdBtn`／`#gachaBtn`／`#capBtn`；照片燈箱要從照片牆點進去才有左右切換（直接呼叫 `openPhoto(id)` 沒給清單時只有一張）。
 
 ## 九、介面設計規則（使用者一路調出來的，新功能照這些做）
 
@@ -186,14 +189,21 @@
 - 設定頁每一列前面是 iOS 設定那種彩色小方塊＋白色圖示（`.set-ic`，`--ic` 指定顏色，用 `<i>` 不要用 `<span>`，summary 裡的 span 會被推到右邊）。
 - 底部選單和電腦版側邊選單（`#tabBar`、`#sideNav`，兩份都要改）是線條圖示，選中時變主色、線條變粗。
 - 稱號：`TITLES` 每項 `[XP, 名稱, 圖示名, 顏色]`，`titleBadge()` 畫彩色方塊；解鎖的每個圖示有自己的小動畫（`.ti-圖示名`）再加一道光掃過，沒解鎖的是同色淡底、只把字變淡。
-- 一直重複的動畫（`infinite`）只能動 `transform`、`opacity`、`filter`：這三種交給 GPU，閒置時畫面不用重畫；直接動 `stroke`、`color`、`background` 會讓整頁每秒重畫上百次、很耗電（v238 冰塊和葉子頭像的變色就是這樣改成 `filter` 的）。iPhone 的英數字用 `ui-rounded`（SF Pro Rounded 圓體），小數字不用 Fredoka。
-- 兩個人的身分圖示 `avatar()`：寒冰是冰藍色冰塊（浮起、反光動畫），夏夏是綠色葉子（夏夏喜歡流動感：搖擺、顏色流動）。
+- 一直重複的動畫（`infinite`）只能動 `transform`、`opacity`、`filter`：這三種交給 GPU，閒置時畫面不用重畫；直接動 `stroke`、`color`、`background` 會讓整頁每秒重畫上百次、很耗電（v238 冰塊和葉子頭像的變色就是這樣改成 `filter` 的）。
+- 兩個人的身分圖示 `avatar()`：寒冰是冰藍色冰塊（浮起、反光動畫），夏夏是綠色葉子（夏夏喜歡流動感：搖擺、顏色流動）。反光和顏色流動用 `filter`（`brightness`、`hue-rotate`）做，不要改回直接動線條顏色。
 - App 圖示、通知圖示、狀態列小圖示都是圖片，用 `node tools/make-icons.mjs`（要 playwright）重新產生。Android 開 App 時的開屏是系統用 manifest 圖示加背景色畫的。
+
+### 字型
+
+- 使用者要字型圓潤。大數字（在一起天數、XP、連續天數、膠囊倒數）用 `.num`：Fredoka 600，從 Google Fonts 只下載數字和 `XP+/%` 這幾個字（`text=` 參數），等寬數字。
+- 內文 `--f-body` 第一個是 `ui-rounded`：iPhone／Mac 的 Safari 會用 SF Pro Rounded，英文和數字變圓；Android 不支援就照下一個字型。中文 iPhone 沒有內建圓體，所以還是蘋方。要中文也圓就得另外載入中文圓體（例如 jf open 粉圓），檔案好幾 MB，使用者還沒決定要不要。
+- 小數字（月曆生日列的天數、待辦的 0/2、稱號清單的 XP）不用 Fredoka，縮小後太粗太擠；改用內文字型、粗細 800。
+- 測試環境連不到 Google Fonts，截圖裡的數字會是別的字型；要看真的效果，先把 Fredoka 的 woff2 用 `page.route` 接上。
 
 ### 深色和淺色
 
 - 顏色都用 CSS 變數。主題有三個區塊：淺色 `:root`、系統深色 `@media (prefers-color-scheme: dark)`、手動深色 `:root[data-theme="dark"]`，**改顏色變數三個都要改**。
-- 有顏色的圖示也有深淺兩套：`--ice`、`--ice-glint`、`--leaf`、`--leaf2`、`--cat-eat`、`--cat-go`、`--cat-do`（淺色深一點、飽和一點才看得清楚，深色亮一點），`--ic-tint`、`--lock-k`（沒解鎖稱號的淡底和線條深淺），`--badge-depth`、`--badge-k`（色塊在深色發自己顏色的光、淺色是柔和陰影）。
+- 有顏色的圖示也有深淺兩套：`--ice`、`--leaf`、`--cat-eat`、`--cat-go`、`--cat-do`（淺色深一點、飽和一點才看得清楚，深色亮一點），`--ic-tint`、`--lock-k`（沒解鎖稱號的淡底和線條深淺），`--badge-depth`、`--badge-k`（色塊在深色發自己顏色的光、淺色是柔和陰影）。
 - 每次改外觀都要在深色和淺色各看一次。
 - 使用者喜歡淺色的乾淨感，深色也照這個方向：卡片是均勻、接近不透明的深梅色（`--glass-bg`），反光邊很淡（`--glass-rim`），外框淡（`--line`），沒有粉紅光暈。不要把深色調回很透明、很亮的玻璃感。
 
