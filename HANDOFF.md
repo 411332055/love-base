@@ -74,7 +74,7 @@
 
 ### 存在手機裡的設定（localStorage）
 
-`love-base-room`（暗號）、`love-base-name`（名字）、`love-base-theme`、`love-base-font`、`love-base-haptic`（震動開關 on/off）、`love-base-haptic-level`（震動強度 light/mid/strong）、`love-base-layout`、`love-base-draft`（日記草稿）、`love-base-diary-saving`（正在背景存檔的日記，存失敗時用來放回表單）、`love-base-ans-draft`（抽題草稿）、`love-base-rev-draft`（每週回顧草稿）、`love-base-cap-draft`（時光膠囊草稿）、`love-base-seen`、`love-base-cap-seen`（已看過到期提醒的膠囊）、`love-base-last-backup`、`love-base-backup-snooze`、`love-base-last-pic-scan`、`love-base-pic-snooze`、`love-base-side`、`love-base-remind-seen`（看過的「明天是…」提醒）、`love-base-ios-snooze`（iPhone 加到主畫面提醒的延後時間），`love-base-new-seen`（看過的對方新日記）、`love-base-ph-seen`（看過的對方新照片）、`love-base-plan-seen`（關掉的約會提醒）、`love-base-splash`（今天播過開場動畫了），以及沒連伺服器時的整份資料 `love-base-v1`。
+`love-base-room`（暗號）、`love-base-name`（名字）、`love-base-theme`、`love-base-font`、`love-base-haptic`（震動開關 on/off）、`love-base-haptic-level`（震動強度 light/mid/strong）、`love-base-layout`、`love-base-draft`（日記草稿）、`love-base-diary-saving`（正在背景存檔的日記，存失敗時用來放回表單）、`love-base-ans-draft`（抽題草稿）、`love-base-rev-draft`（每週回顧草稿）、`love-base-cap-draft`（時光膠囊草稿）、`love-base-seen`、`love-base-cap-seen`（已看過到期提醒的膠囊）、`love-base-last-backup`、`love-base-backup-snooze`、`love-base-last-pic-scan`、`love-base-pic-snooze`、`love-base-side`、`love-base-remind-seen`（看過的「明天是…」提醒）、`love-base-ios-snooze`（iPhone 加到主畫面提醒的延後時間），`love-base-new-seen`（看過的對方新日記）、`love-base-ph-seen`（看過的對方新照片）、`love-base-plan-seen`（關掉的約會提醒）、`love-base-splash`（今天播過開場動畫了）、`love-base-splash-mode`（開場動畫：`always` 每次打開都播，沒設定就是一天一次），以及沒連伺服器時的整份資料 `love-base-v1`。
 
 ## 四、程式在哪裡（`app.js`，用函式名稱搜尋）
 
@@ -218,8 +218,9 @@
 - 連續簽到 0 天時數字和火焰是淡灰色（`.stk-n.zero`），不要用亮色強調斷掉了。
 - 中文換行：短提示（`.nudge-t`）和空白狀態（`.empty`）用 `text-wrap:balance` 加 `word-break:keep-all`，只在標點和空格換行，不會剩一個字掉到下一行，也不會把「日記」拆成兩半。
 - 360 寬的手機（三星多數是這個寬度）也要一排放得下：月度回顧維持四格（330 以下才兩格）、想做的事的分類按鈕在 380 以下縮小內距。
-- 照片下載／分享：`photoFile()` 會把最近 4 張的檔案記著（`photoFiles`），先下載再分享不用重抓；抓 Google 雲端原圖在背景執行緒做（`origGetBg`，Web Worker），畫面不會卡；按鈕忙的時候用 `busyBtn()` 顯示轉圈和「準備中…」。打開大圖時 `scheduleOrigPrefetch()` 先 ping 叫醒 Google 的程式（4 分鐘一次），停在同一張 1.5 秒就在背景先抓原圖（省數據或行動網路不先抓；雲端沒抓到原圖就不記著壓小版）。iPhone 按下去太久才叫分享選單會被擋（NotAllowedError），這時跳出提示附「分享」按鈕再點一次。
-- Google Fonts 的字型放在 Service Worker 的 `love-base-fonts-1` 快取，不跟版本號走，更新網站時不用重新下載。
+- 照片下載／分享：`photoFile()` 會把最近 4 張的檔案記著（`photoFiles`），先下載再分享不用重抓；抓 Google 雲端原圖在背景執行緒做（`origGetBg`，Web Worker），畫面不會卡；按鈕忙的時候用 `busyBtn()` 顯示轉圈和「準備中…」。打開網站、回到網站、打開大圖時 `origWarm()` 先 ping 叫醒 Google 的程式（4 分鐘一次）；停在同一張大圖 0.6 秒，`scheduleOrigPrefetch()` 就在背景先抓原圖（省數據或行動網路不先抓；雲端沒抓到原圖就不記著壓小版）。iPhone 按下去太久才叫分享選單會被擋（NotAllowedError），這時跳出提示附「分享」按鈕再點一次。
+- 下載過的原圖存在 `love-base-orig-1` 快取（最多 12 張，`origKept`／`origKeep`），同一張再下載或分享不用再跟雲端要。
+- Google Fonts 的字型放在 Service Worker 的 `love-base-fonts-1` 快取。Service Worker 更新時只清 `love-base-v數字` 這種舊程式快取，字型和原圖快取都保留。
 - 摘要（每週回顧的「這週的你們」、回憶書的引言）裡的文字先過 `briefText()`：網址換成「instagram.com 的連結」，不然一長串網址會撐成好幾行。
 - 提示訊息的按鈕可以帶圖示：`toast(文字, 毫秒, { label, icon, fn })`，例如刪除後的「復原」用 `undo` 圖示。
 

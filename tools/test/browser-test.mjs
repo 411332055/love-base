@@ -855,9 +855,12 @@ for (const [theme, width] of [
     page.click("#lbSave"),
   ]);
   const gotOrig = !!dl && readFileSync(await dl.path()).equals(big);
-  // Google 那邊掛掉時，下載改用網站上壓小的版本（先清掉剛剛記住的照片檔，不然會直接用上一次抓到的原圖）
+  // Google 那邊掛掉時，下載改用網站上壓小的版本（先清掉剛剛記住的照片檔和存在手機裡的原圖，不然會直接用上一次抓到的原圖）
   down = true;
-  await page.evaluate(() => photoFiles.clear());
+  await page.evaluate(async () => {
+    photoFiles.clear();
+    await caches.delete(ORIG_KEEP); // 也清掉存在手機裡的原圖
+  });
   const [dl2] = await Promise.all([
     page.waitForEvent("download", { timeout: 8000 }).catch(() => null),
     page.click("#lbSave"),

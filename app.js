@@ -2049,8 +2049,8 @@ function lbFile() {
   return photoFile(lbId);
 }
 // 讓下載原圖快一點：
-// 1. 打開大圖就先送一個很小的請求叫醒 Google 的程式（閒置一陣子後第一次叫要多等 1～3 秒），4 分鐘內只叫一次
-// 2. 在同一張大圖停 1.5 秒，就先在背景把原圖抓好，按下載／分享時直接用；手機開了省數據或確定在用行動網路就不先抓
+// 1. 打開網站、回到網站、打開大圖時先送一個很小的請求叫醒 Google 的程式（閒置一陣子後第一次叫要多等 1～3 秒），4 分鐘內只叫一次
+// 2. 在同一張大圖停 0.6 秒，就先在背景把原圖抓好，按下載／分享時直接用；手機開了省數據或確定在用行動網路就不先抓
 let origPreT = 0;
 function origWarm() {
   if (!origUrl() || !navigator.onLine || Date.now() - (origWarm.at || 0) < 240000) return;
@@ -2071,7 +2071,7 @@ function scheduleOrigPrefetch(p) {
         if (f && !f.orig) photoFiles.delete(p.id);
       })
       .catch(() => {});
-  }, 1500);
+  }, 600);
 }
 // 下載／分享用的照片檔先記著（最多 4 張）：先按下載再按分享、或連按兩下，都不用再跟伺服器抓一次
 const photoFiles = new Map();
@@ -6129,6 +6129,13 @@ bindSeg(
     R.dataset.font = v;
   },
 );
+// 開場動畫：預設一天播一次；選「每次打開」就每次打開網站都播（判斷寫在 index.html 開頭的小程式）
+bindSeg(
+  "segSplash",
+  "love-base-splash-mode",
+  () => (lsGet("love-base-splash-mode") === "always" ? "always" : "daily"),
+  () => {},
+);
 // 測試震動：按下去直接震，並顯示是卡在瀏覽器還是手機設定
 $("hapticTest").onclick = () => {
   let res = "這個瀏覽器不支援震動";
@@ -7998,10 +8005,41 @@ async function origGetBg(fid) {
     URL.revokeObjectURL(src);
   }
 }
+// 下載過的原圖存在手機裡（最多 12 張），同一張再下載或分享就算重開網站也是馬上好
+const ORIG_KEEP = "love-base-orig-1",
+  ORIG_KEEP_N = 12;
+async function origKept(fid) {
+  try {
+    const c = await caches.open(ORIG_KEEP),
+      r = await c.match("/orig/" + encodeURIComponent(fid));
+    return r
+      ? { blob: await r.blob(), mime: r.headers.get("Content-Type"), name: r.headers.get("X-Name") || "" }
+      : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function origKeep(fid, j) {
+  try {
+    const c = await caches.open(ORIG_KEEP);
+    await c.put(
+      "/orig/" + encodeURIComponent(fid),
+      new Response(j.blob, {
+        headers: { "Content-Type": j.mime || "image/jpeg", "X-Name": encodeURIComponent(j.name || "") },
+      }),
+    );
+    const ks = await c.keys();
+    for (const k of ks.slice(0, Math.max(0, ks.length - ORIG_KEEP_N))) await c.delete(k);
+  } catch (e) {}
+}
 async function origFetch(p) {
-  if (!p || !p.orig || !origUrl() || !navigator.onLine) return null;
+  if (!p || !p.orig || !origUrl()) return null;
+  const kept = await origKept(p.orig);
+  if (kept) return { blob: kept.blob, ext: extOf(kept.mime, decodeURIComponent(kept.name)) };
+  if (!navigator.onLine) return null;
   try {
     const j = await origGetBg(p.orig);
+    origKeep(p.orig, j);
     return { blob: j.blob, ext: extOf(j.mime, j.name) };
   } catch (e) {
     return null;
@@ -8521,6 +8559,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) hiddenAt = Date.now();
   else {
     checkRollover();
+    if (dataReady) origWarm();
     // 回到 App 時正停在日記頁：剛剛背景收到的對方日記／照片算看過
     if (view === "quests" && db && dataReady && (partnerNew().diary.length || partnerNew().pics.length)) {
       markPartnerSeen(phWho === "other" ? "all" : "diary");
@@ -9553,6 +9592,7 @@ $("logout").onclick = () => {
       dataReady = true;
       R.classList.add("ready");
       prerenderIdle();
+      setTimeout(origWarm, 3000); // 先叫醒 Google 的程式，之後下載原圖不用等它睡醒
       updateSyncStatus();
       renderToday();
       purgeExpired();

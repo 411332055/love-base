@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=245">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=245">
+<link rel="manifest" href="manifest.webmanifest?v=246">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=246">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&text=0123456789XP%2B%2F%25&display=swap">
 <!-- 中文圓體 jf 粉圓（Huninn）：Google Fonts 會把字切成很多小份，手機只下載畫面上用到的那幾份；載入前先用系統字型（swap） -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="style.css?v=245">
+<link rel="stylesheet" href="style.css?v=246">
 </head>
 <body>
 
@@ -32,7 +32,7 @@
      網址有 #頁面 時加 no-anchor：瀏覽器打開時會自己跳到那個區塊（畫面往下跳一下再彈回來），載入完才拿掉 -->
 <script>
 if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
-(function(){try{var t=localStorage.getItem("love-base-theme"),f=localStorage.getItem("love-base-font"),r=document.documentElement,dk=new Date().toDateString();if(localStorage.getItem("love-base-splash")===dk){var sp=document.getElementById("splash");if(sp)sp.hidden=true}else{localStorage.setItem("love-base-splash",dk);r.classList.add("boot-in")}if(t==="light"||t==="dark"){r.dataset.theme=t;var c=t==="dark"?"#0d0811":"#fff5f8";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=c})}if(f)r.dataset.font=f;var d=new Date();d.setHours(0,0,0,0);var n=Math.round((d-new Date(2026,10,4))/864e5)+1,s=document.getElementById("splashNum");if(s&&n>0)s.textContent=n}catch(e){}})();
+(function(){try{var t=localStorage.getItem("love-base-theme"),f=localStorage.getItem("love-base-font"),r=document.documentElement,dk=new Date().toDateString();if(localStorage.getItem("love-base-splash-mode")!=="always"&&localStorage.getItem("love-base-splash")===dk){var sp=document.getElementById("splash");if(sp)sp.hidden=true}else{localStorage.setItem("love-base-splash",dk);r.classList.add("boot-in")}if(t==="light"||t==="dark"){r.dataset.theme=t;var c=t==="dark"?"#0d0811":"#fff5f8";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=c})}if(f)r.dataset.font=f;var d=new Date();d.setHours(0,0,0,0);var n=Math.round((d-new Date(2026,10,4))/864e5)+1,s=document.getElementById("splashNum");if(s&&n>0)s.textContent=n}catch(e){}})();
 (function(){var v="";try{v=localStorage.getItem("love-base-side")||""}catch(e){}document.documentElement.dataset.side=matchMedia("(max-width:859px)").matches?"mini":(v||"open")})();
 </script>
 <aside class="side" id="side">
@@ -288,6 +288,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div class="custom">
         <div class="field">顏色<div class="filter" id="segTheme" role="group" aria-label="顏色"><button type="button" data-v="system">跟著系統</button><button type="button" data-v="light">淺色</button><button type="button" data-v="dark">深色</button></div></div>
         <div class="field">字體大小<div class="filter" id="segFont" role="group" aria-label="字體大小"><button type="button" data-v="s">小</button><button type="button" data-v="m">標準</button><button type="button" data-v="l">大</button><button type="button" data-v="xl">特大</button></div></div>
+        <div class="field">開場動畫<div class="filter" id="segSplash" role="group" aria-label="開場動畫"><button type="button" data-v="always">每次打開</button><button type="button" data-v="daily">一天一次</button></div></div>
         <div class="field">滑動與點擊震動回饋（iPhone 需要 iOS 18 以上）<div class="filter" id="segHaptic" role="group" aria-label="震動回饋"><button type="button" data-v="on">開啟</button><button type="button" data-v="off">關閉</button></div></div>
         <div class="field">震動強度（只有 Android 有差別）<div class="filter" id="segHapticLv" role="group" aria-label="震動強度"><button type="button" data-v="light">輕</button><button type="button" data-v="mid">中</button><button type="button" data-v="strong">強</button></div></div>
         <div class="row"><button class="btn ghost" type="button" id="hapticTest"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1z"/><path d="M4 8l-1 2l2 2l-1 2"/><path d="M20 8l1 2l-2 2l1 2"/></svg>測試震動</button><span class="sub" id="hapticInfo"></span></div>
@@ -506,7 +507,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=245" alt="" width="76" height="76">
+    <img class="gate-logo" src="icon-192.png?v=246" alt="" width="76" height="76">
     <h2>進入你們的基地</h2>
     <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
@@ -532,6 +533,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=245"></script>
+<script src="app.js?v=246"></script>
 </body>
 </html>
