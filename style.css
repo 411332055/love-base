@@ -18,7 +18,7 @@
   --glass-blur:blur(16px) saturate(180%);
   /* 數字用 Fredoka 圓體（兩支手機一樣；只下載數字和 XP 幾個字，很小） */
   --f-display:"Fredoka",ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
-  --f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-body:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
   --r:22px; --side-w:216px; --rail-w:64px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -1035,3 +1035,5 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .cap-letter footer{font-size:12.5px;color:var(--muted);text-align:right}
 .cap-sealed .del,.cap-letter .del{font-size:12px;padding:4px 10px}
 .cap-chips .chip{font-size:13px;padding:6px 11px}
+/* 小數字不用 Fredoka（縮小後又粗又擠），改用內文字型：iPhone 會是 SF Pro Rounded 圓體 */
+.bdays b.num,.todo .row.between .num,.rung .need.num,.xpchip.num{font-family:var(--f-body);font-weight:800;letter-spacing:0}
