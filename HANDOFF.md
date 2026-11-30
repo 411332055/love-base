@@ -102,7 +102,7 @@
 | 備份、補回、更換暗號 | `exportBackup`、`backupHtml`、`prepRestore`、`applyRestore`、`moveRoomBtn`；整月照片壓縮檔 `fillZipMonths`、`makeZip`（瀏覽器裡打包不壓縮的 zip，檔名 UTF-8） |
 | 選單、區塊順序、外觀 | `CATS`、`SEC_META`（區塊名稱）、`SEC_IC`（設定裡區塊順序的圖示）、`renderNav`、`applyLayout`、`setView` |
 | 換頁與捲動位置 | `setView` 換頁時依前後順序設 `data-dir`（f／b），新頁從右或左滑進來；把舊頁的捲動位置存進 `scrollPos`，`restoreScroll` 切回來時捲回去；`openFor("calendar:日期")` 會捲到那天的日記並閃一下（`#calDetail.flash`，通知連結用）；網站裡的「看這一天」都用 `openDay` 浮出卡片，不跳頁 |
-| 開場與打開網站 | `index.html` 開頭的小程式：開場動畫（`#splash`＋`boot-in`）一天只播一次（`love-base-splash` 記日期）；網址有 `#區塊` 時加 `no-anchor`（CSS 把 scroll-margin 拉很大），擋住瀏覽器打開時自己跳到那個區塊，`load` 後或 `openFor` 要捲到中間區塊時拿掉 |
+| 開場與打開網站 | `index.html` 開頭的小程式：開場動畫（`#splash`＋`boot-in`）一天只播一次（`love-base-splash` 記日期，設定選「每次打開」就每次播）；開場和卡片進場動畫先暫停，等畫面真的出現（兩次 requestAnimationFrame 後加 `sp-go`）才開始播，`app.js` 從 `sp-go` 起算 1.35 秒收掉，慢的手機才不會在畫面出來前就播掉；網址有 `#區塊` 時加 `no-anchor`（CSS 把 scroll-margin 拉很大），擋住瀏覽器打開時自己跳到那個區塊，`load` 後或 `openFor` 要捲到中間區塊時拿掉 |
 | 對方新東西提醒 | 今天頁 `#newNudge`（`renderNewNudge`）：對方今天的日記（`NEW_SEEN_KEY`）或照片（`PH_SEEN_KEY`）我還沒看過就提醒；進日記頁（`setView`）或停在日記頁時對方寫新的（`renderDiaryToday`）算看過 |
 | 照片原圖 | 網站上存壓小的版本（`pics`，最長邊 1280）；設定「照片原圖」後（`x~orig~cfg` 存 Apps Script 網址），`savePhoto` 會 `origEnqueue` 把原圖放進 IndexedDB（`love-base-orig`），`origFlush` 在背景 POST 到 Apps Script（`GAS_BACKUP_CODE` 的 `doPost`，用暗號 SHA-256 驗證）存進雲端硬碟「戀愛基地原圖」，成功後照片紀錄加 `orig`（檔案 id）；下載／長按／打包用 `origFetch` 拿原圖，失敗就用壓小的版本；Apps Script 沒填暗號時，第一次 ping 會記住暗號的 SHA-256（Script Properties `ROOM_HASH`），之後只認它 |
 | 寫完日記的回饋 | 送出時記下 `justIn`，新卡片畫出來時（`diaryCard`／`renderDiaryToday`）加 `.just-in` 彈一下、`popFloat` 飄出線條愛心，只播一次；提示訊息看對方今天寫了沒 |

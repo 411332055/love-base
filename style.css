@@ -469,6 +469,8 @@ mark.hl{background:color-mix(in srgb,var(--gold) 42%,transparent);color:inherit;
 .splash-days{font-size:24px;font-weight:800;color:var(--fg);line-height:1.2;display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap}
 .splash-days .num{font-size:58px;font-weight:600;line-height:1;filter:drop-shadow(0 4px 12px rgba(235,69,126,.25))}
 .splash-sub{font-size:13.5px;font-weight:700;color:var(--pink);background:var(--pink-soft);padding:4px 16px;border-radius:99px;box-shadow:var(--glass-rim)}
+/* 開場動畫和卡片進場都等畫面真的出現（sp-go，index.html 開頭用兩次 requestAnimationFrame 加上）才開始，不然慢的手機在畫面出來前就播掉一大半（愛心畫線完全看不到） */
+:root.boot-in:not(.sp-go) :is(.splash,.splash *,.hud,.subnav,.wrap>section.current>*,.tabbar){animation-play-state:paused!important}
 :root.boot-in .hud{animation:bootCard .38s cubic-bezier(.22,1.22,.36,1) 0.88s both}
 :root.boot-in .subnav{animation:bootCard .36s cubic-bezier(.22,1.22,.36,1) 0.92s both}
 :root.boot-in .wrap>section.current>*{animation:bootCard .38s cubic-bezier(.22,1.22,.36,1) 0.94s both}

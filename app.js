@@ -9675,10 +9675,14 @@ addEventListener(
 booted = true;
 // 網路很慢、遲遲等不到 load 時，最多 3 秒就拿掉 no-anchor，不擋住之後的捲動
 setTimeout(() => document.documentElement.classList.remove("no-anchor"), 3000);
-setTimeout(() => {
-  document.documentElement.classList.remove("boot-in");
-  if ($("splash")) $("splash").hidden = true;
-}, 1550);
+// 開場和卡片進場是從畫面真的出現（sp-go）才開始播的，所以從那時候起算 1.35 秒再收掉
+(function endBoot() {
+  if (!document.documentElement.classList.contains("sp-go")) return requestAnimationFrame(endBoot);
+  setTimeout(() => {
+    document.documentElement.classList.remove("boot-in");
+    if ($("splash")) $("splash").hidden = true;
+  }, 1350);
+})();
 
 /* ===== 伺服器連線（Firebase） ===== */
 const ROOM_KEY = "love-base-room";
