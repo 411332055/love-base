@@ -2891,6 +2891,34 @@ const mdw = (k) => {
   return `${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`;
 };
 let wishDoneOpen = false;
+// 想做的事的分類（cat 欄位，舊資料沒有就算「其他」）：線條圖示＋顏色
+const WCAT = {
+  eat: ["想吃", "food", "#ff9500"],
+  go: ["想去", "pin", "#0a84ff"],
+  do: ["想做", "sparkles", "#bf5af2"],
+  "": ["其他", "heart", "#ff2d78"],
+};
+const catOf = (w) => WCAT[w.cat || ""] || WCAT[""];
+const catIco = (w) => `<span class="idea-ic" style="--ic:${catOf(w)[2]}">${ico(catOf(w)[1])}</span>`;
+let wCat = "";
+function renderWCatPick() {
+  $("wCatPick").innerHTML = Object.entries(WCAT)
+    .map(
+      ([k, [l, i, c]]) =>
+        `<button type="button" data-wc="${k}" aria-pressed="${wCat === k}" style="--ic:${c}">${ico(i)}${l}</button>`,
+    )
+    .join("");
+  $("wCatPick")
+    .querySelectorAll("button")
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          wCat = wCat === b.dataset.wc ? "" : b.dataset.wc;
+          renderWCatPick();
+        }),
+    );
+}
+renderWCatPick();
 // 想一起做的事（以前叫願望，資料還是 x~wishes~）：很簡單的一張清單，排約會時從這裡挑；
 // 約會「變成回憶」時排進去的那幾件會自動標成去過了
 function renderWishes() {
@@ -2905,7 +2933,7 @@ function renderWishes() {
   const wishes = store.wishes.filter(
     (w) =>
       !q ||
-      [w.text, w.by, w.doneDate].some((v) =>
+      [w.text, w.by, w.doneDate, catOf(w)[0]].some((v) =>
         String(v || "")
           .toLowerCase()
           .includes(q),
@@ -2938,7 +2966,9 @@ function renderWishes() {
       )
       .join("") + `<button type="button" class="plan-pill" data-todate="${esc(w.id)}">＋ 排進約會</button>`;
   const item = (w) =>
-    `<div class="wish${w.done ? " done" : wishDates(w.id).length ? " planned" : ""}"><div class="t"><b>${escLink(w.text)}</b></div>` +
+    `<div class="wish${w.done ? " done" : wishDates(w.id).length ? " planned" : ""}"><div class="t">` +
+    `<button type="button" class="idea-cat" data-cat="${esc(w.id)}" aria-label="分類：${catOf(w)[0]}，點一下換分類">${catIco(w)}</button>` +
+    `<b>${escLink(w.text)}</b></div>` +
     `<div class="wish-extra"><span class="wish-by">${esc(w.by || "")}${
       w.done ? ` · <span class="nw">${esc(shortDone(w.doneDate))} ${w.doneBy ? "約會去過了" : "完成"}</span>` : ""
     }</span>${
@@ -2975,6 +3005,15 @@ function renderWishes() {
         scrollToDate(a.dataset.gotodate);
       }),
   );
+  box.querySelectorAll("[data-cat]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const w = store.wishes.find((x) => x.id === b.dataset.cat);
+        if (!w) return;
+        const ks = Object.keys(WCAT);
+        updDoc("wishes", w.id, { cat: ks[(ks.indexOf(w.cat || "") + 1) % ks.length] });
+      }),
+  );
   if (q) markHits(box, q, ".wish .t b");
   armDelete(box, "wishes");
 }
@@ -2983,11 +3022,13 @@ bindForm(
   "wSave",
   () => {
     const text = $("wText").value.trim();
-    return text && { c: "wishes", doc: { text, done: false, doneDate: null, by: myName(), at: nowIso() } };
+    return text && { c: "wishes", doc: { text, cat: wCat, done: false, doneDate: null, by: myName(), at: nowIso() } };
   },
   () => {
     const text = $("wText").value.trim();
     $("wText").value = "";
+    wCat = "";
+    renderWCatPick();
     saveToast("記下來了 💡");
     notifyPartner(
       "💡 想一起做的事",
@@ -3241,7 +3282,10 @@ function renderDates() {
       (pick.length
         ? `<div class="dc-ideas" aria-label="從想做的事挑">${pick
             .slice(0, 12)
-            .map((w) => `<button type="button" data-pw="${esc(w.id)}">＋ ${esc(String(w.text).slice(0, 18))}</button>`)
+            .map(
+              (w) =>
+                `<button type="button" data-pw="${esc(w.id)}">${catIco(w)}${esc(String(w.text).slice(0, 18))}</button>`,
+            )
             .join("")}</div>`
         : "") +
       (routeBtn(d) || d.date <= tk
