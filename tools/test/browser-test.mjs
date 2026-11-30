@@ -347,7 +347,9 @@ for (const [theme, width] of [
       (id) => !document.querySelector(`#wishList button.check`) && !!document.querySelector(`[data-todate="${id}"]`),
       wid,
     );
-    noTick ? ok("許願正常，願望要排進約會才能實現（沒有直接打勾）") : fail("願望還可以直接打勾，或沒有「排進約會」");
+    noTick
+      ? ok("記下想一起做的事正常，要排進約會才算做過（沒有直接打勾）")
+      : fail("想做的事還可以直接打勾，或沒有「排進約會」");
     // 約會計畫：開一個明天的約會 → 從願望排進去 → 自己加一站（有時間的照時間排）→ 月曆明天有圓點
     // → 改到今天 → 今天頁看得到行程 → 變成回憶：願望自動完成、月曆看得到行程
     const tmrD = new Date();
@@ -384,6 +386,34 @@ for (const [theme, width] of [
     de = await dEntry();
     const order = (de?.[1].stops || []).map((st) => st.text).join(">");
     const fromWish = (de?.[1].stops || []).some((st) => st.wish === wid);
+    // Google 地圖：每站有 📍，兩站以上有「路線」（第一站出發、最後一站到、中間經過）；貼地圖分享連結會直接用那個連結
+    await page.fill(`${card} .stop-add [name=x]`, "鼎泰豐 https://maps.app.goo.gl/AbCdEf123");
+    await page.click(`${card} .stop-add button`);
+    await page.waitForTimeout(300);
+    const maps = await page.evaluate((c) => {
+      const el = document.querySelector(c),
+        pins = [...el.querySelectorAll(".stops .stop-map")].map((a) => a.href),
+        route = [...el.querySelectorAll(".date-foot a")].find((a) => a.textContent.includes("路線"))?.href || "",
+        shown = el.querySelector(".stops li:last-child .stop-x")?.textContent || "";
+      return { pins, route, shown };
+    }, card);
+    const mapsOk =
+      maps.pins.length === 4 &&
+      maps.pins.some((u) => u.includes("query=" + encodeURIComponent("吃午餐"))) &&
+      maps.pins.includes("https://maps.app.goo.gl/AbCdEf123") &&
+      maps.route.startsWith("https://www.google.com/maps/dir/?api=1") &&
+      maps.route.includes("origin=" + encodeURIComponent("測試願望").replace(/%20/g, "+")) &&
+      maps.route.includes("waypoints=") &&
+      maps.shown.trim() === "鼎泰豐";
+    mapsOk
+      ? ok("Google 地圖：每一站有 📍、整天有路線、貼地圖連結只顯示店名")
+      : fail("Google 地圖連結不對：" + JSON.stringify(maps));
+    await page.evaluate((c) => {
+      const b = document.querySelector(`${c} .stops li:last-child [data-rm]`);
+      b.click();
+      b.click();
+    }, card);
+    await page.waitForTimeout(300);
     await go(page, "calendar");
     if (tmrK.slice(0, 7) !== tdK.slice(0, 7)) await page.click("#calNext");
     await page.waitForTimeout(200);

@@ -2776,7 +2776,6 @@ $("ansForm").addEventListener("submit", async (ev) => {
 // 願望清單
 /* ===== 願望清單 ===== */
 // 願望分類：存在願望的 cat 欄位，舊願望沒有這個欄位就算「其他」
-const WCATS = { eat: "🍜 想吃", go: "📍 想去", do: "🎯 想做", "": "✨ 其他" };
 // 約會計畫（done/x~dates~id）：哪一天、行程一站一站（stops），結束後按「變成回憶」done=true
 const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
 const datesOn = (k) => store.dates.filter((d) => d.date === k);
@@ -2786,93 +2785,38 @@ const mdw = (k) => {
   const d = fromKey(k);
   return `${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`;
 };
-let wFilter = "all",
-  wCat = "",
-  wishDoneOpen = false;
-function syncWCat() {
-  $("wCatPick")
-    .querySelectorAll("button")
-    .forEach((b) => b.setAttribute("aria-pressed", b.dataset.wc === wCat));
-}
-$("wCatPick")
-  .querySelectorAll("button")
-  .forEach(
-    (b) =>
-      (b.onclick = () => {
-        wCat = b.dataset.wc;
-        syncWCat();
-      }),
-  );
-syncWCat();
+let wishDoneOpen = false;
+// 想一起做的事（以前叫願望，資料還是 x~wishes~）：很簡單的一張清單，排約會時從這裡挑；
+// 約會「變成回憶」時排進去的那幾件會自動標成去過了
 function renderWishes() {
   const box = $("wishList"),
     q = $("wSearch").value.trim().toLowerCase();
-  $("wSearch").parentNode.hidden = !store.wishes.length;
+  $("wSearch").parentNode.hidden = store.wishes.length < 10 && !q;
   if (!store.wishes.length) {
-    $("wCatFilter").innerHTML = "";
     $("wSearchN").textContent = "";
-    box.innerHTML = '<div class="empty">還沒有願望。寫下第一件想一起完成的事。</div>';
+    box.innerHTML = '<div class="empty">想到想去的地方、想吃的店、想一起做的事，就記在這裡。</div>';
     return;
   }
-  const cnt = (c) => store.wishes.filter((w) => (w.cat || "") === c && !w.done).length;
-  const cats = [
-    ["all", "全部", store.wishes.filter((w) => !w.done).length],
-    ...Object.entries(WCATS).map(([c, l]) => [c, l, cnt(c)]),
-  ];
-  const wf = $("wCatFilter");
-  if (wf.children.length !== cats.length) {
-    wf.innerHTML = cats.map(([c]) => `<button type="button" data-wc="${c}"></button>`).join("");
-    wf.querySelectorAll("button").forEach(
-      (b) =>
-        (b.onclick = () => {
-          wFilter = b.dataset.wc;
-          renderWishes();
-        }),
-    );
-  }
-  cats.forEach(([c, l, n], i) => {
-    const b = wf.children[i];
-    const txt = `${l} ${n}`;
-    if (b.dataset.t !== txt) {
-      const sp = l.indexOf(" ");
-      b.dataset.t = txt;
-      b.innerHTML =
-        (sp > 0 ? `<span class="wc-e">${l.slice(0, sp)}</span>${l.slice(sp + 1)}` : l) +
-        `<span class="wc-n">${n}</span>`;
-      b.setAttribute("aria-label", `${sp > 0 ? l.slice(sp + 1) : l} ${n} 個`);
-    }
-    b.setAttribute("aria-pressed", String(wFilter === c));
-  });
   const wishes = store.wishes.filter(
     (w) =>
-      (wFilter === "all" || (w.cat || "") === wFilter) &&
-      (!q ||
-        [w.text, w.by, w.doneDate, dayOf(w.at), w.done ? "已完成" : "未完成", WCATS[w.cat || ""]].some((v) =>
-          String(v || "")
-            .toLowerCase()
-            .includes(q),
-        )),
+      !q ||
+      [w.text, w.by, w.doneDate].some((v) =>
+        String(v || "")
+          .toLowerCase()
+          .includes(q),
+      ),
   );
-  $("wSearchN").textContent = q ? `找到 ${wishes.length} 個（完成 ${wishes.filter((w) => w.done).length} 個）` : "";
+  $("wSearchN").textContent = q ? `找到 ${wishes.length} 件` : "";
   if (!wishes.length) {
-    box.innerHTML = `<div class="empty">${q ? `找不到「${esc(q)}」的願望。` : "這一類還沒有願望。"}</div>`;
+    box.innerHTML = `<div class="empty">找不到「${esc(q)}」。</div>`;
     return;
   }
+  const inDate = (w) => wishDates(w.id)[0]?.date || "";
   const open = wishes
     .filter((w) => !w.done)
-    .sort((a, b) => {
-      const da = wishDates(a.id)[0]?.date || "",
-        dbb = wishDates(b.id)[0]?.date || "";
-      return da && dbb ? da.localeCompare(dbb) : da ? -1 : dbb ? 1 : byAt(b, a);
-    });
-  // 排進約會：願望變成約會行程的一站；已經排進去的顯示是哪一天
-  const planPill = (w) =>
-    wishDates(w.id)
-      .map(
-        (d) =>
-          `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(d.id)}">🗓️ ${esc(mdw(d.date))}${d.date === key(today()) ? " 就是今天" : ""}</a>`,
-      )
-      .join("") + `<button type="button" class="plan-pill" data-todate="${esc(w.id)}">＋ 排進約會</button>`;
+    .sort((a, b) =>
+      inDate(a) && inDate(b) ? inDate(a).localeCompare(inDate(b)) : inDate(a) ? -1 : inDate(b) ? 1 : byAt(b, a),
+    );
   const closed = wishes.filter((w) => w.done).sort((a, b) => String(b.doneDate).localeCompare(String(a.doneDate)));
   const shortDone = (d) => {
     const v = String(d || "");
@@ -2880,56 +2824,37 @@ function renderWishes() {
       ? `${+v.slice(5, 7)}/${+v.slice(8, 10)}`
       : v;
   };
-  // 願望不能自己打勾：要排進約會，約會結束按「變成回憶」才會實現
-  const renderWishItem = (w) => {
-    const ds = w.done ? [] : wishDates(w.id),
-      st = w.done ? "✓" : ds.length ? "🗓️" : "🌠",
-      stLabel = w.done ? "已經實現" : ds.length ? "排進約會了" : "還沒排進約會";
-    return (
-      `<div class="wish ${w.done ? "done" : ds.length ? "planned" : ""}"><span class="check" role="img" aria-label="${stLabel}">${st}</span>` +
-      `<div class="t"><b>${escLink(w.text)}</b><div><button type="button" class="cat" data-cat="${esc(w.id)}` +
-      `" aria-label="分類：${WCATS[w.cat || ""]}，點一下換分類">${WCATS[w.cat || ""]}</button>${esc(w.by || "")}` +
-      ` 許的${w.done ? ` · <span class="nw">${esc(shortDone(w.doneDate))} ${w.doneBy ? "約會實現" : "完成"}</span>` : ""}</div>` +
-      (w.done
-        ? /^\d{4}-\d{2}-\d{2}$/.test(String(w.doneDate || ""))
-          ? `<div class="wish-extra"><button type="button" class="btn ghost small" data-wday="${esc(w.doneDate)}">看那天 ›</button></div>`
+  // 排進去的約會用膠囊顯示，點一下跳到那個約會
+  const planPill = (w) =>
+    wishDates(w.id)
+      .map(
+        (d) =>
+          `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(d.id)}">🗓️ ${esc(mdw(d.date))}${d.date === key(today()) ? " 就是今天" : ""}</a>`,
+      )
+      .join("") + `<button type="button" class="plan-pill" data-todate="${esc(w.id)}">＋ 排進約會</button>`;
+  const item = (w) =>
+    `<div class="wish${w.done ? " done" : wishDates(w.id).length ? " planned" : ""}"><div class="t"><b>${escLink(w.text)}</b></div>` +
+    `<div class="wish-extra"><span class="wish-by">${esc(w.by || "")}${
+      w.done ? ` · <span class="nw">${esc(shortDone(w.doneDate))} ${w.doneBy ? "約會去過了" : "完成"}</span>` : ""
+    }</span>${
+      w.done
+        ? isDay(w.doneDate)
+          ? `<button type="button" class="btn ghost small" data-wday="${esc(w.doneDate)}">看那天 ›</button>`
           : ""
-        : `<div class="wish-extra">${planPill(w)}</div>`) +
-      `</div>` +
-      `<button class="btn ghost del" type="button" data-id="${esc(w.id)}">刪除</button></div>`
-    );
-  };
-  const planned = open.filter((w) => wishDates(w.id).length),
-    waiting = open.filter((w) => !wishDates(w.id).length);
+        : planPill(w)
+    }<button class="btn ghost del" type="button" data-id="${esc(w.id)}">刪除</button></div></div>`;
   box.innerHTML =
-    (planned.length ? `<div class="wish-grp">🗓️ 排進約會了 <span>${planned.length}</span></div>` : "") +
-    planned.map(renderWishItem).join("") +
-    (waiting.length
-      ? `<div class="wish-grp">🌠 等著排進約會 <span>${waiting.length}</span></div>` +
-        (!planned.length && !upcomingDates().length
-          ? `<div class="sub wish-how">按「＋ 排進約會」放進約會行程，約會結束變成回憶，願望就實現了</div>`
-          : "")
-      : "") +
-    waiting.map(renderWishItem).join("") +
+    open.map(item).join("") +
     (closed.length
       ? `<details class="month" id="wishDoneBox" ${wishDoneOpen || q || !open.length ? "open" : ""}>` +
-        `<summary>✅ 實現的願望<span>${closed.length} 個</span></summary>` +
-        `<div class="month-body">${closed.map(renderWishItem).join("")}</div></details>`
+        `<summary>✅ 一起做過了<span>${closed.length} 件</span></summary>` +
+        `<div class="month-body">${closed.map(item).join("")}</div></details>`
       : "");
   const doneBox = $("wishDoneBox");
   if (doneBox)
     doneBox.addEventListener("toggle", () => {
       if (!q && open.length) wishDoneOpen = doneBox.open;
     });
-  box.querySelectorAll("[data-cat]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const w = store.wishes.find((x) => x.id === b.dataset.cat);
-        if (!w) return;
-        const ks = Object.keys(WCATS);
-        updDoc("wishes", w.id, { cat: ks[(ks.indexOf(w.cat || "") + 1) % ks.length] });
-      }),
-  );
   box.querySelectorAll("[data-wday]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -2953,13 +2878,18 @@ bindForm(
   "wSave",
   () => {
     const text = $("wText").value.trim();
-    return text && { c: "wishes", doc: { text, cat: wCat, done: false, doneDate: null, by: myName(), at: nowIso() } };
+    return text && { c: "wishes", doc: { text, done: false, doneDate: null, by: myName(), at: nowIso() } };
   },
   () => {
     const text = $("wText").value.trim();
     $("wText").value = "";
-    saveToast("許願成功 🌠");
-    notifyPartner("🌠 新願望", `${myName()}許了一個願望：「${text.slice(0, 28)}」`, "#wishes", "wish-new");
+    saveToast("記下來了 💡");
+    notifyPartner(
+      "💡 想一起做的事",
+      `${myName()}記了一件想一起做的事：「${text.slice(0, 28)}」`,
+      "#wishes",
+      "wish-new",
+    );
   },
 );
 
@@ -2967,6 +2897,36 @@ bindForm(
 // 一次約會 = 一個日期 + 一站一站的行程（時間可不填）。行程可以自己打，也可以從願望清單挑；
 // 約會結束按「變成回憶」，排進去的願望會自動完成（完成日就是約會那天），月曆那天也看得到行程。
 const newStopId = () => Math.random().toString(36).slice(2, 8);
+// Google 地圖：每一站可以直接開地圖搜尋；貼 Google 地圖的分享連結也認得（直接開那個地點）。
+// 整個約會可以開「路線」：第一站到最後一站，中間的當經過點。不用金鑰，手機會直接開 Google 地圖 App。
+const MAPS_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.[a-z.]+\/maps)\S*/i;
+const placeOf = (st) =>
+  String(st.text || "")
+    .replace(/https?:\/\/\S+/g, "")
+    .trim();
+function mapOf(st) {
+  const m = String(st.text || "").match(MAPS_RE);
+  if (m) return m[0];
+  const p = placeOf(st);
+  return p ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p) : "";
+}
+function routeOf(stops) {
+  const ps = (stops || []).map(placeOf).filter(Boolean).slice(0, 10);
+  if (ps.length < 2) return "";
+  const u = new URLSearchParams({ api: "1", origin: ps[0], destination: ps[ps.length - 1] });
+  if (ps.length > 2) u.set("waypoints", ps.slice(1, -1).join("|"));
+  return "https://www.google.com/maps/dir/?" + u.toString();
+}
+// 顯示的時候把地圖連結藏起來（用 📍 按鈕開），只留店名
+const stopName = (st) => (MAPS_RE.test(String(st.text || "")) ? placeOf(st) || "地圖上的地點" : String(st.text || ""));
+const mapBtn = (st) =>
+  mapOf(st)
+    ? `<a class="stop-map" href="${esc(mapOf(st))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖打開「${esc(stopName(st))}」">📍</a>`
+    : "";
+const routeBtn = (d) =>
+  routeOf(d.stops)
+    ? `<a class="btn ghost small" href="${esc(routeOf(d.stops))}" target="_blank" rel="noopener noreferrer">🗺️ 路線</a>`
+    : "";
 const wishDates = (wid) => upcomingDates().filter((d) => (d.stops || []).some((st) => st.wish === wid));
 let pendingWish = null; // 按「排進約會」但還沒有約會時，先記著，開好約會就自動放進去
 function dateWhen(k) {
@@ -3084,10 +3044,10 @@ function dateMemory(d) {
     .map((st) => st.wish && store.wishes.find((w) => w.id === st.wish && !w.done))
     .filter(Boolean);
   ws.forEach((w) => updDoc("wishes", w.id, { done: true, doneDate: day, doneBy: d.id }));
-  toast(`💞 變成回憶了${ws.length ? `，實現了 ${ws.length} 個願望 🌠` : ""}，月曆 ${mdw(day)} 看得到`);
+  toast(`💞 變成回憶了，月曆 ${mdw(day)} 看得到`);
   notifyPartner(
     "💞 約會變成回憶了",
-    `${mdw(day)} 的約會${d.title ? "「" + String(d.title).slice(0, 16) + "」" : ""}${ws.length ? `，實現了 ${ws.length} 個願望 🌠` : ""}`,
+    `${mdw(day)} 的約會${d.title ? "「" + String(d.title).slice(0, 16) + "」" : ""}`,
     "#calendar:" + day,
     "date-done-" + d.id,
   );
@@ -3097,8 +3057,7 @@ const stopsHtml = (d) =>
     ? `<ol class="stops">${d.stops
         .map(
           (st) =>
-            `<li>${st.t ? `<span class="stop-t">${esc(st.t)}</span>` : ""}<span class="stop-x">${escLink(st.text)}` +
-            `${st.wish ? ' <small aria-label="來自願望">🌠</small>' : ""}</span></li>`,
+            `<li>${st.t ? `<span class="stop-t">${esc(st.t)}</span>` : ""}<span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}</li>`,
         )
         .join("")}</ol>`
     : "";
@@ -3135,18 +3094,18 @@ function renderDates() {
               (st, i) =>
                 `<li data-sid="${esc(st.id)}"><label class="stop-t pick${st.t ? "" : " empty-t"}">${st.t ? esc(st.t) : "＋時間"}` +
                 `<input type="time" value="${esc(st.t || "")}" aria-label="第 ${i + 1} 站的時間"></label>` +
-                `<span class="stop-x">${escLink(st.text)}${st.wish ? ' <small aria-label="來自願望">🌠</small>' : ""}</span>` +
+                `<span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}` +
                 `<span class="stop-acts"><button type="button" data-mv="-1" aria-label="往前移" ${i ? "" : "disabled"}>↑</button>` +
                 `<button type="button" data-mv="1" aria-label="往後移" ${i < stops.length - 1 ? "" : "disabled"}>↓</button>` +
                 `<button type="button" data-rm aria-label="拿掉這一站">✕</button></span></li>`,
             )
             .join("")}</ol>`
-        : `<div class="empty">還沒有行程，從下面加第一站，或從願望挑。</div>`) +
+        : `<div class="sub">還沒有行程：打一個地點或要做的事，也可以貼 Google 地圖的分享連結。</div>`) +
       `<form class="stop-add" data-did="${esc(d.id)}" autocomplete="off">` +
-      `<label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label><input name="x" maxlength="80" required placeholder="下一站：去哪／做什麼" aria-label="下一站">` +
+      `<label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label><input name="x" maxlength="80" required placeholder="下一站：地點或要做的事" aria-label="下一站（可以貼 Google 地圖連結）">` +
       `<button class="btn small" type="submit">加入</button></form>` +
       (pick.length
-        ? `<details class="date-pick"><summary>🌠 從願望挑</summary><div>${pick
+        ? `<details class="date-pick"><summary>💡 從想做的事挑</summary><div>${pick
             .slice(0, 30)
             .map(
               (w) =>
@@ -3154,11 +3113,12 @@ function renderDates() {
             )
             .join("")}</div></details>`
         : "") +
-      `<div class="date-foot">${d.date <= tk ? `<button type="button" class="btn small" data-memo>💞 約會結束，變成回憶</button>` : ""}` +
+      `<div class="date-foot">${routeBtn(d)}${d.date <= tk ? `<button type="button" class="btn small" data-memo>💞 變成回憶</button>` : ""}` +
       `<span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除</button></div></article>`
     );
   };
   box.innerHTML =
+    (open.length ? "" : `<div class="empty">還沒有約會。選一天，開始排行程吧 💞</div>`) +
     open.map(card).join("") +
     (past.length
       ? `<details class="month" id="dateDoneBox" ${datesDoneOpen ? "open" : ""}><summary>💞 變成回憶的約會<span>${past.length} 次</span></summary>` +
@@ -3166,7 +3126,7 @@ function renderDates() {
           .map(
             (d) =>
               `<article class="date-card done" data-did="${esc(d.id)}"><header><b>${esc(mdw(d.date))} ${esc(d.title || "約會")}</b></header>${stopsHtml(d)}` +
-              `<div class="date-foot"><button type="button" class="btn ghost small" data-cal="${esc(d.date)}">看那天 ›</button>` +
+              `<div class="date-foot">${routeBtn(d)}<button type="button" class="btn ghost small" data-cal="${esc(d.date)}">看那天 ›</button>` +
               `<button type="button" class="btn ghost small" data-undo>還沒結束</button></div></article>`,
           )
           .join("")}</div></details>`
@@ -3268,7 +3228,7 @@ function renderDates() {
     (b) =>
       (b.onclick = () => {
         const d = dOf(b);
-        if (d && confirmTap(b, "再按一次確認", "💞 約會結束，變成回憶")) dateMemory(d);
+        if (d && confirmTap(b, "再按一次確認", "💞 變成回憶")) dateMemory(d);
       }),
   );
   box.querySelectorAll("[data-undo]").forEach(
@@ -3302,7 +3262,7 @@ function renderDateToday() {
     .map(
       (d) =>
         `<div class="date-today-h"><b>🗓️ 今天要約會${d.title ? "：" + esc(d.title) : ""}</b>` +
-        `<a class="btn ghost small" href="#wishes" data-gotodate="${esc(d.id)}">看行程 ›</a></div>` +
+        `<span class="row">${routeBtn(d)}<a class="btn ghost small" href="#wishes" data-gotodate="${esc(d.id)}">看行程 ›</a></span></div>` +
         (stopsHtml(d) || `<div class="sub">行程還沒排，一起排一下吧</div>`),
     )
     .join("");
@@ -5021,7 +4981,7 @@ const CATS = [
 ];
 const SEC_META = {
   draw: ["抽題", "🎲"],
-  wishes: ["願望", "🌠"],
+  wishes: ["約會", "🗓️"],
   calendar: ["月曆", "📅"],
   photos: ["照片", "📷"],
   memories: ["回顧", "🕰️"],
