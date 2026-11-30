@@ -222,8 +222,6 @@ textarea{resize:none;min-height:44px;overflow:hidden;line-height:1.55}
 .by{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;background:var(--sunk);color:var(--muted);box-shadow:var(--soft-rim)}
 .by.me{background:var(--pink-soft);color:var(--pink)}
 .by.them{background:var(--gold-soft);color:var(--gold)}
-.entry.me{box-shadow:inset 3.5px 0 0 var(--pink),var(--card-shadow)}
-.entry.them{box-shadow:inset 3.5px 0 0 var(--gold),var(--card-shadow)}
 
 /* iOS 26 Liquid Glass Segmented Control (.filter) — 支援點擊與手指拖曳滑塊 */
 .filter{position:relative;display:flex;align-items:center;gap:0;width:100%;background:var(--seg-bg);border:1px solid var(--line);box-shadow:var(--seg-shadow);padding:4px;border-radius:99px;touch-action:none;user-select:none;-webkit-user-select:none;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
