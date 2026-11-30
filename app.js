@@ -59,6 +59,13 @@ const NOSAVE = "沒存到，請再試一次";
 
 // 線條圖示（Tabler Icons，MIT）
 const ICONS = {
+  alert:
+    '<path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/>',
+  database:
+    '<path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0"/><path d="M4 6v6a8 3 0 0 0 16 0v-6"/><path d="M4 12v6a8 3 0 0 0 16 0v-6"/>',
+  lock: '<path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/>',
+  trash:
+    '<path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/>',
   egg: '<path d="M19 14.083c0 4.154 -2.966 6.74 -7 6.917c-4.2 0 -7 -2.763 -7 -6.917c0 -5.538 3.5 -11.09 7 -11.083c3.5 .007 7 5.545 7 11.083z"/>',
   link: '<path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/>',
   wink: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10h.01"/><path d="M14 10h2"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>',
@@ -127,18 +134,62 @@ const ICONS = {
 };
 const EMO_IC = {
   "💌": "notebook",
-  "📷": "photo",
-  "🎲": "sparkles",
-  "🌠": "heart",
+  "📷": "camera",
+  "📸": "camera",
+  "🎲": "dice",
+  "🌠": "sparkles",
   "⏳": "hourglass",
   "💬": "message",
-  "📝": "notebook",
+  "📝": "pencil",
   "🤗": "heart",
   "💞": "heart",
+  "💕": "heart",
+  "💝": "heart",
+  "❤": "heart",
+  "💗": "heart",
+  "✏": "pencil",
+  "💡": "bulb",
+  "🗓": "calendar",
+  "📅": "calendar",
+  "🎉": "sparkles",
+  "🎊": "sparkles",
+  "🎂": "gift",
+  "🎁": "gift",
+  "🎋": "sparkles",
+  "🎫": "ticket",
+  "📱": "mobile",
+  "💾": "cloud",
+  "📦": "cloud",
+  "♻": "refresh",
+  "🔄": "refresh",
+  "📋": "copy",
+  "🗜": "database",
+  "🔐": "lock",
+  "🔒": "lock",
+  "🔔": "bell",
+  "🔕": "bell",
+  "📨": "send",
+  "✅": "check",
+  "📌": "pin",
+  "📖": "book",
+  "🏆": "trophy",
+  "⭐": "star",
+  "⚠": "alert",
+  "🔥": "flame",
+  "🌈": "sparkles",
+  "👑": "crown",
+  "✨": "sparkles",
+  "🕰": "history",
+  "🗑": "trash",
 };
-// 清單文字最前面的表情符號換成同一套線條圖示（沒對應的就拿掉）
-const leadIco = (t) =>
-  String(t).replace(/^((?:\p{Extended_Pictographic}\uFE0F?\u200d?)+)\s*/u, (m, e) => (EMO_IC[e] ? ico(EMO_IC[e]) : ""));
+// 介面上的表情符號一律換成同一套線條圖示（沒對應的就拿掉）；推播通知、日記內容、回應不經過這裡
+const EMO_RE = /\p{Extended_Pictographic}\uFE0F?(?:\u200d\p{Extended_Pictographic}\uFE0F?)*\s*/gu;
+const emoIco = (h) =>
+  String(h).replace(EMO_RE, (e) => {
+    const n = EMO_IC[e.trim().replace(/\uFE0F/g, "")];
+    return n ? ico(n) : "";
+  });
+const leadIco = emoIco;
 const ico = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 const $ = (id) => document.getElementById(id);
 let entries = []; // diary docs
@@ -231,7 +282,7 @@ function markHits(root, q, sel) {
 // action：{ label, fn }，例如刪除後的「復原」按鈕
 function toast(msg, ms = 2200, action) {
   const t = $("toast");
-  t.textContent = msg;
+  t.innerHTML = emoIco(esc(msg));
   t.classList.toggle("has-act", !!action);
   if (action) {
     const b = document.createElement("button");
@@ -335,7 +386,7 @@ function popFloat(el, ic = "💞") {
   for (let i = 0; i < 6; i++) {
     const s = document.createElement("span");
     s.className = "float-pop";
-    s.textContent = ic;
+    s.innerHTML = ico(EMO_IC[String(ic).replace(/\uFE0F/g, "")] || "heart");
     s.style.left = x0 + (Math.random() * 44 - 22) + "px";
     s.style.top = y0 + (Math.random() * 16 - 8) + "px";
     s.style.setProperty("--dx", (Math.random() * 70 - 35).toFixed(1) + "px");
@@ -710,9 +761,9 @@ function renderAnniv() {
   const isMile = special.includes(n) || (n >= 100 && n % 100 === 0);
   $("anniv").innerHTML =
     (isDay
-      ? `🎉 今天是我們的 ${t.getFullYear() - LOVE_START.getFullYear()} 週年！`
+      ? `${ico("sparkles")}今天是我們的 ${t.getFullYear() - LOVE_START.getFullYear()} 週年！`
       : isMile
-        ? `🎉 今天是在一起第<span class="num">${n}</span>天紀念日！`
+        ? `${ico("sparkles")}今天是在一起第<span class="num">${n}</span>天紀念日！`
         : `在一起第<span class="num">${n}</span>天`) +
     `<span class="left">距離 ${LOVE_START.getMonth() + 1}/${LOVE_START.getDate()} 週年還有 ${left} 天</span>`;
 }
@@ -956,12 +1007,12 @@ function renderTodayPhotos() {
   $("photoCapForm").hidden = !db || !!photoErr || !capEditing;
   if (!db) {
     todayPhSig = "";
-    box.innerHTML = '<div class="ph-note">📸 要連上伺服器才能上傳照片。</div>';
+    box.innerHTML = `<div class="ph-note">${ico("camera")}要連上伺服器才能上傳照片。</div>`;
     return;
   }
   if (photoErr === "rules") {
     todayPhSig = "";
-    box.innerHTML = '<div class="ph-note">📸 照片功能還沒開通：要先到 Firebase 更新一次「規則」。</div>';
+    box.innerHTML = `<div class="ph-note">${ico("camera")}照片功能還沒開通：要先到 Firebase 更新一次「規則」。</div>`;
     return;
   }
   const others = photosOn(k).filter((p) => p.by !== myName()),
@@ -1562,7 +1613,7 @@ function openPhoto(id, list) {
   $("lbCap").textContent = `${sd ? sd + " · " : ""}${p.by}${mine ? "（我）" : ""}${p.cap ? "\n「" + p.cap + "」" : ""}`;
   $("lbCapForm").hidden = true;
   $("lbCapEdit").hidden = !mine;
-  $("lbCapEdit").textContent = p.cap ? "✏️ 改這句話" : "✏️ 寫一句話";
+  $("lbCapEdit").innerHTML = ico("pencil") + (p.cap ? "改這句話" : "寫一句話");
   const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""));
   $("lbDay").hidden = !hasDate || (view === "calendar" && calDay === p.date);
   const del = $("lbDel");
@@ -2251,7 +2302,7 @@ function startEdit(id) {
   renderHearts();
   growAll();
   $("editBar").hidden = false;
-  $("editText").textContent = `✏️ 正在編輯 ${e.date || ""} 的日記`;
+  $("editText").innerHTML = `${ico("pencil")}正在編輯 ${esc(e.date || "")} 的日記`;
   delete $("editCancel").dataset.confirm;
   $("editCancel").textContent = "取消編輯";
   $("diaryForm").classList.add("editing");
@@ -2383,10 +2434,10 @@ const DIARY_PROMPTS = [
 let promptIdx = -1;
 $("dPromptBtn").onclick = () => {
   promptIdx = (promptIdx + 1) % DIARY_PROMPTS.length;
-  const tip = "💡 " + DIARY_PROMPTS[promptIdx];
+  const tip = DIARY_PROMPTS[promptIdx];
   $("dSay").placeholder = tip;
   if ($("dPromptHint")) {
-    $("dPromptHint").textContent = tip;
+    $("dPromptHint").innerHTML = ico("bulb") + esc(tip);
     $("dPromptHint").hidden = false;
   }
   $("dSay").focus();
@@ -2622,7 +2673,7 @@ function renderDraw() {
         : `今天輪到 ${turn} 抽題`
     : "";
   if (!r) {
-    c.textContent = db && !myTurn() ? `今天輪到 ${turn} 抽題 🎲` : "按下面的按鈕抽今天的題目";
+    c.innerHTML = db && !myTurn() ? `${ico("dice")}今天輪到 ${esc(turn)} 抽題` : "按下面的按鈕抽今天的題目";
     $("ansForm").hidden = true;
     $("reveal").hidden = true;
     $("drawWho").hidden = true;
@@ -2896,7 +2947,6 @@ const WCAT = {
   eat: ["想吃", "food", "#ff9500"],
   go: ["想去", "pin", "#0a84ff"],
   do: ["想做", "sparkles", "#bf5af2"],
-  other: ["其他", "heart", "#ff2d78"],
 };
 // 記下來時不用選分類：一開始是「未分類」，之後在清單上點左邊的圖示慢慢分（舊資料的空分類也算未分類）
 const catOf = (w) => WCAT[w.cat] || null;
@@ -3546,7 +3596,7 @@ function renderCustom() {
   box.innerHTML = items
     .map(
       (c) =>
-        `<div class="citem"><span>💬 ${esc(c.text)}</span>` +
+        `<div class="citem"><span>${ico("message")}${esc(c.text)}</span>` +
         `<button class="btn ghost del" type="button" data-id="${esc(c.id)}">刪除</button></div>`,
     )
     .join("");
@@ -3869,7 +3919,7 @@ $("gachaBtn").onclick = () => {
         k: "w:" + w.id,
         html:
           `<article class="entry"><header><b>${esc(d)} 達成的願望</b>` +
-          `<span>${esc(w.by || "")} 許的</span></header><div>✅ ${esc(w.text)}</div>${jumpBtn(d)}</article>`,
+          `<span>${esc(w.by || "")} 許的</span></header><div>${ico("check")}${esc(w.text)}</div>${jumpBtn(d)}</article>`,
       });
     });
   [...new Set(store.reviews.map((r) => r.date))].forEach((d) => {
@@ -4061,7 +4111,7 @@ function renderCalendar() {
       ` aria-label="${isToday ? "今天，" : ""}${m} 月 ${d} 日${halfText}${sp ? "，" + esc(sp.text) : ""}` +
       `${marks.length ? "，有" + marks.map((x) => x[2]).join("、") : ""}" ${sp ? `title="${esc(sp.text)}"` : ""}` +
       ` ${k > tk && !datesOn(k).length ? "disabled" : ""}>` +
-      `${sp ? `<span class="cal-sp" aria-hidden="true">${sp.emo}</span>` : ""}${d}` +
+      `${sp ? `<span class="cal-sp" aria-hidden="true">${emoIco(sp.emo)}</span>` : ""}${d}` +
       `<span class="dots">${marks.map((x) => `<i class="d-${x[1]}"></i>`).join("")}</span>` +
       `</button>`;
   }
@@ -4104,8 +4154,8 @@ function renderCalDetail() {
   box.innerHTML =
     `<article class="entry"><header><b>${label}</b></header>` +
     `${pls.map((d) => `<div class="cal-date"><b>${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
-    `${ws.map((w) => `<div>🌠 達成願望：${esc(w.text)}</div>`).join("")}` +
-    `${caps.map((c) => `<div>💌 打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</div>`).join("")}` +
+    `${ws.map((w) => `<div>${ico("check")}一起做到了：${esc(w.text)}</div>`).join("")}` +
+    `${caps.map((c) => `<div>${ico("hourglass")}打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</div>`).join("")}` +
     `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>` +
     rs
       .map(
@@ -4639,14 +4689,16 @@ const trashDaysLeft = (x) =>
   Math.max(1, Math.ceil((new Date(x.trashed.at).getTime() + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
 function trashLabel(c, x) {
   if (c === "diary")
-    return `💌 ${esc(x.date)} 的日記：${esc(String(x.mood || x.say || x.funny || x.food || x.s1 || x.s2 || "").slice(0, 40))}`;
+    return `${ico("notebook")}${esc(x.date)} 的日記：${esc(String(x.mood || x.say || x.funny || x.food || x.s1 || x.s2 || "").slice(0, 40))}`;
   if (c === "photos")
-    return `<img src="${esc(x.th)}" alt="" loading="lazy" decoding="async">📷 ${esc(x.date)} ${esc(x.by)} 的照片${x.replaced ? "（被換掉的）" : ""}`;
-  if (c === "wishes") return `🌠 ${esc(x.text)}`;
-  if (c === "dates") return `🗓️ ${esc(x.date)} 的約會${x.title ? "：" + esc(x.title) : ""}`;
+    return `<img src="${esc(x.th)}" alt="" loading="lazy" decoding="async">${esc(x.date)} ${esc(x.by)} 的照片${x.replaced ? "（被換掉的）" : ""}`;
+  if (c === "wishes") return `${ico("bulb")}${esc(x.text)}`;
+  if (c === "dates") return `${ico("calendar")}${esc(x.date)} 的約會${x.title ? "：" + esc(x.title) : ""}`;
   if (c === "capsules")
-    return x.openDate > key(today()) ? `🔒 封存中的膠囊（${esc(x.openDate)} 打開）` : `⏳ ${esc(x.text)}`;
-  return x.kind === "q" ? `💬 ${esc(x.text)}` : `📌 ${esc(x.name)}：${esc(x.text)}`;
+    return x.openDate > key(today())
+      ? `${ico("lock")}封存中的膠囊（${esc(x.openDate)} 打開）`
+      : `${ico("hourglass")}${esc(x.text)}`;
+  return x.kind === "q" ? `${ico("message")}${esc(x.text)}` : `${ico("pin")}${esc(x.name)}：${esc(x.text)}`;
 }
 function renderTrash() {
   const box = $("trashList"),
@@ -5109,7 +5161,7 @@ function renderTodo() {
   const n = items.filter((x) => x[0]).length,
     all = n === items.length;
   $("todoCard").innerHTML =
-    `<div class="row between"><h3>${all ? "今天都完成了 🎉" : "今天還差什麼"}</h3><span class="num">${n} / ${items.length}</span>` +
+    `<div class="row between"><h3>${all ? `今天都完成了${ico("sparkles")}` : "今天還差什麼"}</h3><span class="num">${n} / ${items.length}</span>` +
     `</div>${items.map(([ok, label, id]) => `<a class="todo-i ${ok ? "ok" : ""}" href="#${id}"><span class="tick" aria-hidden="true">✓</span>${leadIco(label)}${ok ? '<span class="sr-only">（已完成）</span>' : ""}</a>`).join("")}`;
 }
 const NOTICE_IDS = ["newNudge", "remindNudge", "planNudge", "iosNudge", "capNudge", "bkNudge", "picNudge", "awayCard"];
@@ -5985,7 +6037,7 @@ function renderDiaryToday() {
   const draft = !!lsGet(DRAFT_KEY);
   $("diaryForm").hidden = !(!mine || diaryFormOpen || editId || draft);
   $("dNew").hidden = !mine || !!editId || draft;
-  $("dNew").textContent = diaryFormOpen ? "收起" : "✏️ 再寫一篇";
+  $("dNew").innerHTML = diaryFormOpen ? "收起" : ico("pencil") + "再寫一篇";
   $("diaryN").textContent = `${entries.length} 篇`;
   const box = $("diaryToday");
   box.innerHTML = list.map((e) => diaryCard(e, "today")).join("");
@@ -6330,7 +6382,7 @@ function setNudge(id, show, text, href, goLabel, laterLabel, onLater, onGo) {
     bkNudge: "cloud",
     picNudge: "photo",
   };
-  const body = String(text).replace(/^(?:\p{Extended_Pictographic}\uFE0F?\u200d?)+\s*/u, "");
+  const body = emoIco(String(text).replace(/^(?:\p{Extended_Pictographic}\uFE0F?\u200d?)+\s*/u, ""));
   box.innerHTML =
     `<div class="row between"><span class="nudge-t">${NUDGE_IC[id] ? ico(NUDGE_IC[id]) : ""}${body}</span><div class="row">` +
     `<a class="btn" href="#${href}">${goLabel}</a>` +
@@ -6442,7 +6494,7 @@ $("capsule").addEventListener("toggle", () => {
       pull = Math.min(dy, 140);
       ind.classList.add("on");
       ind.classList.toggle("go", pull >= 80);
-      ind.textContent = pull >= 80 ? "放開更新 🔄" : "下拉更新 ↓";
+      ind.innerHTML = pull >= 80 ? ico("refresh") + "放開更新" : "下拉更新 ↓";
       ind.style.transform = `translate3d(-50%,${pull * 0.6}px,0)`;
     },
     { passive: true },
@@ -7171,7 +7223,7 @@ function renderOrigState() {
   const url = origUrl();
   el.textContent = !url
     ? "還沒設定：照片只有網站上壓小的版本（原圖在上傳的人自己的手機相簿裡）。"
-    : "✅ 已設定：新傳的照片原圖會存到 Google 雲端「戀愛基地原圖」資料夾。" +
+    : "已設定：新傳的照片原圖會存到 Google 雲端「戀愛基地原圖」資料夾。" +
       (origPending ? `還有 ${origPending} 張原圖等著上傳（App 開著、有網路就會自動傳）。` : "");
   if ($("origN")) $("origN").textContent = url ? (origPending ? `上傳中 ${origPending}` : "已設定") : "";
   if ($("origUrlIn") && url && !$("origUrlIn").value) $("origUrlIn").value = url;
@@ -7201,7 +7253,7 @@ if ($("origSave"))
       const doc = { url, by: myName(), at: nowIso() };
       await commit(xRef("orig", "cfg").set(doc));
       store.orig = store.orig.filter((x) => x.id !== "cfg").concat([{ id: "cfg", ...doc }]);
-      msg("連上了 🎉 之後兩個人新傳的照片，原圖都會存到你的 Google 雲端。");
+      msg("連上了！之後兩個人新傳的照片，原圖都會存到你的 Google 雲端。");
       renderOrigState();
       origFlush();
     } catch (e) {
@@ -7404,7 +7456,9 @@ function renderBookShell(title, sub, range, summary, bodyHtml) {
   const { tiles, best, doneWishes } = summary;
   const wishesHtml = doneWishes.length
     ? `<article class="entry book-m"><header><b>達成的願望</b><span>${doneWishes.length} 個</span></header>` +
-      doneWishes.map((w) => `<div>✅ ${esc(w.text)} <small>(${esc(w.doneDate || "")})</small></div>`).join("") +
+      doneWishes
+        .map((w) => `<div>${ico("check")}${esc(w.text)} <small>(${esc(w.doneDate || "")})</small></div>`)
+        .join("") +
       `</article>`
     : "";
   $("bookBody").innerHTML =
@@ -7579,7 +7633,8 @@ function updateSyncStatus() {
     return;
   }
   if (hasActiveUpload()) {
-    $("status").textContent = pendingWrites > 1 ? `⏳ 正在傳上雲端（${pendingWrites} 筆）…` : "⏳ 正在傳上雲端…";
+    $("status").innerHTML =
+      ico("hourglass") + (pendingWrites > 1 ? `正在傳上雲端（${pendingWrites} 筆）…` : "正在傳上雲端…");
     return;
   }
   if (dataReady) $("status").textContent = "● 兩人同步中 ✓";
@@ -7604,7 +7659,7 @@ function reconnect(force) {
   const fs = firebase.firestore();
   if (typeof fs.disableNetwork !== "function") return;
   reconnecting = true;
-  $("status").textContent = "🔄 正在更新…";
+  $("status").innerHTML = ico("refresh") + "正在更新…";
   fs.disableNetwork()
     .then(() => fs.enableNetwork())
     .catch(() => {})
@@ -8276,7 +8331,7 @@ $("pushToggle").onclick = async () => {
       .catch(() => {});
     pushMsg(
       cfg.url
-        ? "這台裝置的通知開啟了！可以按「📨 發測試通知」試試看。"
+        ? "這台裝置的通知開啟了！可以按「發測試通知」試試看。"
         : "這台裝置已開啟通知！接著展開下方「設定推播小郵差」貼上網址就能跨手機推播。",
     );
     toast("這台裝置的通知開啟了 🔔");

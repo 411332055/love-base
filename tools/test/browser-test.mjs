@@ -201,6 +201,22 @@ for (const [theme, width] of [
       /<svg|viewBox=/.test(document.querySelector(".wrap>section.current").innerText),
     );
     if (rawSvg) bad.push(`${sec}：圖示的程式碼被當成字顯示出來`);
+    // 介面上不能有表情符號（全部換成線條圖示）；回應和使用者自己寫的內容不算
+    const emo = await page.evaluate(() => {
+      const re = /\p{Extended_Pictographic}/u,
+        skip =
+          ".react-btn,dd,.wish .t b,.stop-x,.reply,.dc-ideas,blockquote,.cap,.ph-cap,.q,.card,.entry p,.entry div,.rev-row span,#mBest p,.note,.recap-i";
+      const w = document.createTreeWalker(document.querySelector(".wrap>section.current"), NodeFilter.SHOW_TEXT),
+        out = [];
+      let n;
+      while ((n = w.nextNode())) {
+        const e = n.parentElement;
+        if (!re.test(n.textContent) || !e.getClientRects().length || e.closest(skip)) continue;
+        out.push(n.textContent.trim().slice(0, 16));
+      }
+      return out.slice(0, 3);
+    });
+    if (emo.length) bad.push(`${sec}：還有表情符號沒換成線條圖示「${emo.join("」「")}」`);
   }
   if (errors.length) fail(`${theme} ${width}px 有程式錯誤：${errors.join(" | ")}`);
   else if (bad.length) fail(`${theme} ${width}px：${bad.join("、")}`);
