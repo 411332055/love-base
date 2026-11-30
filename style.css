@@ -958,3 +958,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .notices>.away:has(>.nudge-swipe){padding:2px 0}
 .swipe.open>.swipe-card,.swipe>.swipe-card[style*="translate"]{background:var(--surface);padding-left:10px;padding-right:10px}
 .entry header .dc-more{position:relative;top:2px}
+/* 深色模式：照片稍微壓暗一點（大約 6%），比較不刺眼；點開大圖時恢復原本的亮度 */
+:root[data-theme="dark"] :is(.wall,#todayPhotos,.wall-grid,#gachaBox,#dayPopBody,#otdBody) img{filter:brightness(.94)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.wall,#todayPhotos,.wall-grid,#gachaBox,#dayPopBody,#otdBody) img{filter:brightness(.94)}}
