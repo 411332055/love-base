@@ -61,19 +61,19 @@ const NOSAVE = "沒存到，請再試一次";
 const ICONS = {
   plus: '<path d="M12 5l0 14"/><path d="M5 12l14 0"/>',
   laughcry:
-    '<path d="M5.5 9.5l2 -2l2 2"/><path d="M14.5 9.5l2 -2l2 2"/><path d="M7 13.5h10a5 5 0 0 1 -10 0z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M4 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M20 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/>',
-  cry: '<path d="M6 11.2a2.2 2.2 0 0 1 4 0"/><path d="M14 11.2a2.2 2.2 0 0 1 4 0"/><path d="M9 18.6a4.2 4.2 0 0 1 6 0"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M5.2 13c-0.88 1.21 -1.38 2.09 -1.38 2.86a1.38 1.38 0 0 0 2.75 0c0 -0.77 -0.50 -1.65 -1.38 -2.86z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M18.8 13c-0.88 1.21 -1.38 2.09 -1.38 2.86a1.38 1.38 0 0 0 2.75 0c0 -0.77 -0.50 -1.65 -1.38 -2.86z"/>',
+    '<path d="M6.5 9.6l1.7 -1.7l1.7 1.7"/><path d="M14.1 9.6l1.7 -1.7l1.7 1.7"/><path d="M8.2 13.6h7.6a3.8 3.8 0 0 1 -7.6 0z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M3.6 12.6c-.7 .95 -1.1 1.65 -1.1 2.25a1.1 1.1 0 0 0 2.2 0c0 -.6 -.4 -1.3 -1.1 -2.25z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M20.4 12.6c-.7 .95 -1.1 1.65 -1.1 2.25a1.1 1.1 0 0 0 2.2 0c0 -.6 -.4 -1.3 -1.1 -2.25z"/>',
+  cry: '<path d="M7.2 10.2a1.9 1.9 0 0 1 3.4 0"/><path d="M13.4 10.2a1.9 1.9 0 0 1 3.4 0"/><path d="M9.4 18.2a3.8 3.8 0 0 1 5.2 0"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M4.2 12.4c-.75 1 -1.15 1.75 -1.15 2.35a1.15 1.15 0 0 0 2.3 0c0 -.6 -.4 -1.35 -1.15 -2.35z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M19.8 12.4c-.75 1 -1.15 1.75 -1.15 2.35a1.15 1.15 0 0 0 2.3 0c0 -.6 -.4 -1.35 -1.15 -2.35z"/>',
   "r-drop": '<path d="M12 4c-2.6 3.4 -4.2 6 -4.2 8.3a4.2 4.2 0 0 0 8.4 0c0 -2.3 -1.6 -4.9 -4.2 -8.3z"/>',
   "r-love":
     '<path d="M7.5 11l-2.3 -2.3a1.4 1.4 0 0 1 2.3 -1.6a1.4 1.4 0 0 1 2.3 1.6z"/><path d="M16.5 11l-2.3 -2.3a1.4 1.4 0 0 1 2.3 -1.6a1.4 1.4 0 0 1 2.3 1.6z"/><path d="M7 14.5h10a5 5 0 0 1 -10 0z"/>',
   "r-hug":
-    '<path d="M12 15.6l-3.1 -3.1a2 2 0 0 1 3.1 -2.5a2 2 0 0 1 3.1 2.5z"/><path d="M3.5 8.5c-1.2 6 2.6 11.5 8.5 11.5s9.7 -5.5 8.5 -11.5"/><path d="M3.5 8.5l2.4 4"/><path d="M20.5 8.5l-2.4 4"/>',
+    '<path d="M12 15l-2.7 -2.7a1.75 1.75 0 0 1 2.7 -2.2a1.75 1.75 0 0 1 2.7 2.2z"/><path d="M2.8 8c-1 6.4 3 12 9.2 12s10.2 -5.6 9.2 -12"/><path d="M2.8 8l2.2 3.4"/><path d="M21.2 8l-2.2 3.4"/>',
   "r-clap":
     '<path d="M4 20l3.5 -9.5l6 6z"/><path d="M13 4.5c.6 1.6 .2 3 -1 4"/><path d="M19.5 11c-1.6 -.6 -3 -.2 -4 1"/><path d="M16 4l.01 0"/><path d="M20 7.5l.01 0"/><path d="M19 15.5l.01 0"/><path d="M9 4.5l.01 0"/>',
   "r-fire":
     '<path d="M12 21a6 6 0 0 0 6 -6c0 -4 -3 -6 -4 -11c-2 2 -3 4 -3 6c-1 -.5 -1.6 -1.5 -1.8 -2.6c-1.8 1.8 -3.2 4.4 -3.2 7.6a6 6 0 0 0 6 6z"/><path d="M12 21a2.5 2.5 0 0 1 -2.5 -2.5c0 -1.6 1.3 -2.6 2.5 -4.5c1.2 1.9 2.5 2.9 2.5 4.5a2.5 2.5 0 0 1 -2.5 2.5z"/>',
   "r-star":
-    '<path d="M12 4.2l2.3 4.6l5.1 .8l-3.7 3.6l.9 5.1l-4.6 -2.4l-4.6 2.4l.9 -5.1l-3.7 -3.6l5.1 -.8z"/><path d="M20 3.5v2.4"/><path d="M18.8 4.7h2.4"/>',
+    '<path d="M11 6l2 4.05l4.47 .65l-3.23 3.15l.76 4.45l-4 -2.1l-4 2.1l.76 -4.45l-3.23 -3.15l4.47 -.65z"/><path d="M20 2.8v2.6"/><path d="M18.7 4.1h2.6"/>',
   moodheart:
     '<path d="M21 12a9 9 0 1 0 -8.012 8.946"/><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M9.5 15a3.59 3.59 0 0 0 2.774 .99"/><path d="M18.994 21.5l2.518 -2.58a1.74 1.74 0 0 0 .004 -2.413a1.627 1.627 0 0 0 -2.346 -.005l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 -.004a1.74 1.74 0 0 0 -.004 2.412l2.51 2.59z"/>',
   hug: '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/><path d="M12 6l-3.293 3.293a1 1 0 0 0 0 1.414l.543 .543c.69 .69 1.81 .69 2.5 0l1 -1a3.182 3.182 0 0 1 4.5 0l2.25 2.25"/><path d="M12.5 15.5l2 2"/><path d="M15 13l2 2"/>',
@@ -2360,6 +2360,10 @@ function clearPromptHint() {
   $("dPromptHint").textContent = "";
   $("dPromptHint").hidden = true;
 }
+// 「多寫一點」（日期、吃了什麼）平常收起來；編輯舊日記、日期不是今天或已經填了吃了什麼時自動展開
+function syncDiaryMore() {
+  $("dMore").open = !!($("dFood").value.trim() || ($("dDate").value && $("dDate").value !== key(today())));
+}
 function resetDiaryFields() {
   for (const el of Object.keys(FIELDS)) $(el).value = "";
   $("dFunny").closest("label").hidden = true;
@@ -2369,6 +2373,7 @@ function resetDiaryFields() {
   clearPromptHint();
   renderHearts();
   growAll();
+  syncDiaryMore();
 }
 function startEdit(id) {
   const e = entries.find((x) => x.id === id);
@@ -2383,6 +2388,7 @@ function startEdit(id) {
   happy = Number(e.happy) || 0;
   renderHearts();
   growAll();
+  syncDiaryMore();
   $("editBar").hidden = false;
   $("editText").innerHTML = `${ico("pencil")}正在編輯 ${esc(e.date || "")} 的日記`;
   delete $("editCancel").dataset.confirm;
@@ -3188,7 +3194,7 @@ let swipeOpen = null;
 function closeSwipe(except) {
   if (swipeOpen && swipeOpen !== except) {
     swipeOpen.classList.remove("open");
-    swipeOpen.querySelector(".wish").style.transform = "";
+    swipeOpen.querySelector(".wish,.swipe-card").style.transform = "";
   }
   if (swipeOpen !== except) swipeOpen = null;
 }
@@ -3201,7 +3207,7 @@ document.addEventListener(
 );
 function bindSwipeRows(box) {
   box.querySelectorAll(".swipe").forEach((row) => {
-    const card = row.querySelector(".wish");
+    const card = row.querySelector(".wish,.swipe-card");
     let x0 = null,
       y0 = 0,
       mode = "",
@@ -5370,6 +5376,7 @@ function restoreDraft() {
   happy = Number(d.happy) || 0;
   renderHearts();
   growAll();
+  syncDiaryMore();
   const dt = fromKey($("dDate").value);
   $("dMsg").textContent = `已恢復 ${dt.getMonth() + 1}/${dt.getDate()} 沒寫完的草稿`;
   $("dDraftClear").hidden = false;
@@ -6911,14 +6918,17 @@ function setNudge(id, show, text, href, goLabel, laterLabel, onLater, onGo) {
     picNudge: "photo",
   };
   const body = emoIco(String(text).replace(/^(?:\p{Extended_Pictographic}\uFE0F?\u200d?)+\s*/u, ""));
+  // 一則提醒一整行：點整行就前往（右邊小箭頭）；「之後再說／知道了」往左滑出來（電腦上滑鼠移過去才出現 ✕）
   box.innerHTML =
-    `<div class="row between"><span class="nudge-t">${NUDGE_IC[id] ? ico(NUDGE_IC[id]) : ""}${body}</span><div class="row">` +
-    `<a class="btn" href="#${href}">${goLabel}</a>` +
-    `<button class="btn ghost" type="button">${laterLabel}</button></div></div>`;
+    `<div class="swipe nudge-swipe"><button class="swipe-del nudge-later" type="button" tabindex="-1">${laterLabel}</button>` +
+    `<a class="nudge-row swipe-card" href="#${href}" aria-label="${esc(String(text).replace(/^(?:\p{Extended_Pictographic}\uFE0F?\u200d?)+\s*/u, ""))}，${goLabel}">` +
+    `<span class="nudge-t">${NUDGE_IC[id] ? ico(NUDGE_IC[id]) : ""}${body}</span><span class="nudge-go">${goLabel}${ico("chevR")}</span></a>` +
+    `<button class="nudge-x" type="button" aria-label="${laterLabel}">${ico("x")}</button></div>`;
   box.hidden = false;
   syncNotices();
   if (onGo) box.querySelector("a").onclick = onGo;
-  box.querySelector("button").onclick = onLater;
+  box.querySelectorAll(".nudge-later,.nudge-x").forEach((b) => (b.onclick = onLater));
+  bindSwipeRows(box);
 }
 const CAP_SEEN_KEY = "love-base-cap-seen";
 function seenCaps() {
