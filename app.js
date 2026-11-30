@@ -1,4 +1,4 @@
-const SUNDAY_TASK = { day: "日", name: "回憶收集", text: "寫下這週最開心、最難忘的瞬間。", xp: 10 };
+const SUNDAY_TASK = { day: "日", name: "回憶收集", xp: 10 };
 const TITLES = [
   [50, "戀愛新手村", "egg", "#f5b400"],
   [100, "黏踢踢小情侶", "link", "#ff9f0a"],
@@ -479,6 +479,12 @@ function shortDate(k) {
   if (!y || !m || !d) return "";
   return y === today().getFullYear() ? `${m}/${d}` : `${y}/${m}/${d}`;
 }
+// 摘要裡的一行字：網址換成「網站 的連結」，不然一長串網址會把一行撐成好幾行
+const briefText = (t) =>
+  String(t || "")
+    .replace(/https?:\/\/(?:www\.)?([^/\s]+)\S*/g, "$1 的連結")
+    .replace(/\s+/g, " ")
+    .trim();
 // 回憶書的日期範圍：一律寫年份，印出來以後看也知道是哪一年
 function fullDate(k) {
   const [y, m, d] = String(k || "")
@@ -909,9 +915,11 @@ function renderSundayReview() {
   if (ti === 6) renderWeekRecap(t);
   $("todayCard").innerHTML =
     `<div class="tag">今天 · 星期${task.day}</div><h3>${esc(task.name)}` +
-    ` <span class="xpchip num" style="font-size:16px">+${task.xp} XP</span></h3><p>${esc(task.text)}` +
-    `</p>
-  <div class="done-line">${both ? ico("check") + "兩個人都寫好了" : myRev ? "你寫好了，等對方" : `兩個人都寫好 +${task.xp} XP`}</div>`;
+    ` <span class="xpchip num" style="font-size:16px">+${task.xp} XP</span></h3>` +
+    // 狀態只說現在輪到誰；XP 已經寫在標題旁邊，說明也跟輸入框的提示重複，所以都不再寫一次
+    (both || revs.length
+      ? `<div class="done-line">${both ? ico("check") + "兩個人都寫好了" : myRev ? "你寫好了，等對方" : "對方寫好了，換你"}</div>`
+      : "");
   $("reviewList").innerHTML = revs
     .map(
       (r) =>
@@ -8112,8 +8120,12 @@ function bookMonths() {
   return list.reverse();
 }
 function bookSay(e) {
-  return (
-    e.say || (e.s1 || e.s2 ? `今天雖然${e.s1 || "＿＿"}，但因為有你${e.s2 || "＿＿"}。` : "") || e.mood || e.funny || ""
+  return briefText(
+    e.say ||
+      (e.s1 || e.s2 ? `今天雖然${e.s1 || "＿＿"}，但因為有你${e.s2 || "＿＿"}。` : "") ||
+      e.mood ||
+      e.funny ||
+      "",
   );
 }
 function bookSummaryData(es, ps, inR) {
@@ -8639,7 +8651,7 @@ function renderWeekRecap(t) {
         : ""
     }` +
     `${best ? `<div class="recap-i">${ico("star")}最幸福的一天：${label(best.date)} ${esc(best.by || "")} ${esc(best.happy)}/10</div>` : ""}` +
-    `${es.map((e) => `<div class="recap-i"><b>${label(e.date)}</b>${esc(e.by || "")}：${esc(String(say(e)).slice(0, 60))}</div>`).join("")}`;
+    `${es.map((e) => `<div class="recap-i"><b>${label(e.date)}</b>${esc(e.by || "")}：${esc(briefText(say(e)).slice(0, 60))}</div>`).join("")}`;
 }
 $("reviewText").addEventListener("input", () => {
   if (reviewEditing) return;
