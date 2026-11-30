@@ -1040,6 +1040,47 @@ for (const [theme, width] of [
   await ctx.close();
 }
 
+// 12. 電腦用滑鼠點分段切換鈕（深淺色、幸福指數的時間長短）要有反應
+//    （之前一按下就抓住滑鼠準備拖曳，放開時的點擊算在整排切換列上，按鈕收不到，電腦上點了沒反應）
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: "block" });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route(/gstatic\.com/, (r) =>
+    r.fulfill({ contentType: "text/javascript", body: r.request().url().includes("app-compat") ? FAKE : "" }),
+  );
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: "" }));
+  await page.addInitScript(
+    ([sd, room]) => {
+      if (location.protocol === "about:") return;
+      window.__SEED = sd;
+      localStorage.setItem("love-base-room", room);
+      localStorage.setItem("love-base-name", "寒冰");
+      localStorage.setItem("love-base-seen", "9999");
+      localStorage.setItem("love-base-splash", new Date().toDateString());
+    },
+    [seed(), ROOM],
+  );
+  await page.goto(`${BASE}#tools`);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => (document.getElementById("prefs").open = true));
+  await page.click('#segTheme [data-v="dark"]');
+  await page.waitForTimeout(300);
+  const theme = await page.evaluate(() => document.documentElement.dataset.theme);
+  await page.evaluate(() => (location.hash = "memories"));
+  await page.waitForTimeout(600);
+  await page.click('#hRange [data-v="7"]');
+  await page.waitForTimeout(300);
+  const range = await page.evaluate(() => document.querySelector('#hRange [data-v="7"]').getAttribute("aria-pressed"));
+  if (errors.length) fail("電腦滑鼠測試有程式錯誤：" + errors.join(" | "));
+  else
+    theme === "dark" && range === "true"
+      ? ok("電腦用滑鼠點分段切換鈕有反應")
+      : fail(`電腦用滑鼠點分段切換鈕沒反應（主題 ${theme}、7 天 ${range}）`);
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failed) {

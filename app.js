@@ -6098,20 +6098,37 @@ function syncFilterBar(el) {
     );
     el.addEventListener("touchend", onEnd, { passive: true });
     el.addEventListener("touchcancel", onEnd, { passive: true });
+    // 滑鼠：真的拖動超過 4px 才抓住滑鼠開始拖曳；只是點一下就照一般按鈕處理
+    // （一按下就抓住的話，放開時的 click 會算在整排切換列上，按鈕收不到，電腦上點了沒反應）
+    let mouseX0 = null,
+      captured = false;
     el.addEventListener("pointerdown", (ev) => {
       if (ev.pointerType === "mouse" && ev.button === 0) {
-        beginDrag();
-        el.setPointerCapture?.(ev.pointerId);
+        mouseX0 = ev.clientX;
+        captured = false;
       }
     });
     el.addEventListener("pointermove", (ev) => {
-      if (ev.pointerType === "mouse" && active) onMove(ev.clientX);
+      if (ev.pointerType !== "mouse" || mouseX0 === null) return;
+      if (!captured) {
+        if (Math.abs(ev.clientX - mouseX0) < 4) return;
+        captured = true;
+        beginDrag();
+        el.setPointerCapture?.(ev.pointerId);
+      }
+      onMove(ev.clientX);
     });
     el.addEventListener("pointerup", (ev) => {
-      if (ev.pointerType === "mouse") onEnd();
+      if (ev.pointerType !== "mouse") return;
+      mouseX0 = null;
+      if (captured) onEnd();
+      captured = false;
     });
     el.addEventListener("pointercancel", (ev) => {
-      if (ev.pointerType === "mouse") onEnd();
+      if (ev.pointerType !== "mouse") return;
+      mouseX0 = null;
+      if (captured) onEnd();
+      captured = false;
     });
   });
 })();
