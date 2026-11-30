@@ -349,7 +349,7 @@ a.plan-pill{text-decoration:none}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .stat{background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 65%,var(--sunk)),var(--sunk));border:1px solid var(--line);box-shadow:var(--soft-rim);border-radius:16px;padding:10px 8px 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;min-width:0}
 .stat span{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.stat small{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;font-size:12px;font-weight:600;margin-left:2px;-webkit-text-fill-color:var(--muted);color:var(--muted)}
+.stat small{font-family:var(--f-body);font-size:12px;font-weight:600;margin-left:2px;-webkit-text-fill-color:var(--muted);color:var(--muted)}
 .stat b{font-family:var(--f-display);font-weight:600;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .best{font-size:14px;overflow-wrap:anywhere}
 .best p{margin:0}
@@ -1055,3 +1055,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .cap-chips .chip{font-size:13px;padding:6px 11px}
 /* 小數字不用 Fredoka（縮小後又粗又擠），改用內文字型：iPhone 會是 SF Pro Rounded 圓體 */
 .bdays b.num,.todo .row.between .num,.rung .need.num,.xpchip.num{font-family:var(--f-body);font-weight:800;letter-spacing:0}
+/* 按鈕在忙（準備下載／分享的照片）：圖示轉圈，按第二次沒反應 */
+.btn.busy{pointer-events:none}
+.btn.busy svg.ic{animation:tiSpin .8s linear infinite}

@@ -2047,8 +2047,26 @@ $("lbCapForm").addEventListener("submit", async (ev) => {
 function lbFile() {
   return photoFile(lbId);
 }
+// 下載／分享用的照片檔先記著（最多 4 張）：先按下載再按分享、或連按兩下，都不用再跟伺服器抓一次
+const photoFiles = new Map();
+function photoFile(id) {
+  if (photoFiles.has(id)) return photoFiles.get(id);
+  const job = loadPhotoFile(id).then(
+    (f) => {
+      if (!f) photoFiles.delete(id);
+      return f;
+    },
+    (e) => {
+      photoFiles.delete(id);
+      throw e;
+    },
+  );
+  if (photoFiles.size >= 4) photoFiles.delete(photoFiles.keys().next().value);
+  photoFiles.set(id, job);
+  return job;
+}
 // 拿一張照片的原圖檔（大圖已經載好就直接用，不然去伺服器抓；抓不到就用縮圖）
-async function photoFile(id) {
+async function loadPhotoFile(id) {
   const p = calAllPhotos().find((x) => x.id === id);
   if (!p) return null;
   // 有存原圖就拿原圖（Google 雲端），拿不到再用網站上壓小的版本
@@ -2082,36 +2100,52 @@ const canShareFiles = () => {
     return false;
   }
 };
-$("lbSave").onclick = async () => {
-  const b = $("lbSave");
-  b.disabled = true;
+// 按鈕在忙的時候：圖示換成轉圈、文字換成「準備中…」，一下就好的話不換（免得閃一下）；按第二次不會重複做
+async function busyBtn(b, fn) {
+  if (b.classList.contains("busy")) return;
+  const html = b.innerHTML;
+  b.classList.add("busy");
+  const t = setTimeout(() => (b.innerHTML = ico("refresh") + "準備中…"), 150);
   try {
-    const f = await lbFile();
-    if (!f) return;
-    downloadBlob(f.name, f.blob);
-    toast("下載好了 ⬇️");
-  } catch (e) {
-    toast("下載不了，可以長按照片再選「儲存」");
+    return await fn();
   } finally {
-    b.disabled = false;
+    clearTimeout(t);
+    b.innerHTML = html; // esc-ok: 放回按鈕原本的內容
+    b.classList.remove("busy");
   }
-};
-$("lbShare").onclick = async () => {
-  const b = $("lbShare");
-  b.disabled = true;
-  try {
-    const f = await lbFile();
-    if (!f) return;
-    const sd = shortDate(f.p.date),
-      text = `${sd ? sd + " " : ""}${f.p.by}${f.p.cap ? "：「" + f.p.cap + "」" : ""}`;
-    const data = { files: [f.file], title: "我們的戀愛遊戲基地", text };
-    await navigator.share(navigator.canShare(data) ? data : { files: [f.file] });
-  } catch (e) {
-    if (!e || e.name !== "AbortError") toast("分享不了，可以先下載再分享");
-  } finally {
-    b.disabled = false;
-  }
-};
+}
+function sharePhoto(f) {
+  const sd = shortDate(f.p.date),
+    text = `${sd ? sd + " " : ""}${f.p.by}${f.p.cap ? "：「" + f.p.cap + "」" : ""}`;
+  const data = { files: [f.file], title: "我們的戀愛遊戲基地", text };
+  return navigator.share(navigator.canShare(data) ? data : { files: [f.file] });
+}
+$("lbSave").onclick = () =>
+  busyBtn($("lbSave"), async () => {
+    try {
+      const f = await lbFile();
+      if (!f) return;
+      downloadBlob(f.name, f.blob);
+      toast("下載好了 ⬇️");
+    } catch (e) {
+      toast("下載不了，可以長按照片再選「儲存」");
+    }
+  });
+$("lbShare").onclick = () =>
+  busyBtn($("lbShare"), async () => {
+    let f;
+    try {
+      f = await lbFile();
+      if (!f) return;
+      await sharePhoto(f);
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      // iPhone 規定按下去後要馬上叫出分享選單；原圖抓比較久就會被擋，這時候給一個按鈕再點一次（照片已經準備好了）
+      if (f && e && e.name === "NotAllowedError")
+        toast("照片準備好了", 8000, { label: "分享", icon: "send", fn: () => sharePhoto(f).catch(() => {}) });
+      else toast("分享不了，可以先下載再分享");
+    }
+  });
 function closePhoto() {
   clearTimeout(lbSlowTimer);
   lbResetZoom();
@@ -7771,12 +7805,6 @@ function blobToB64(blob) {
     r.readAsDataURL(blob);
   });
 }
-function b64ToBytes(b64) {
-  const bin = atob(b64),
-    out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
 const extOf = (type, name) =>
   (/\.([a-z0-9]{2,5})$/i.exec(name || "") || [])[1]?.toLowerCase() ||
   { "image/png": "png", "image/heic": "heic", "image/heif": "heif", "image/webp": "webp" }[type] ||
@@ -7899,12 +7927,55 @@ window.addEventListener("online", () => {
   origFlush();
 });
 // 下載原圖：成功回傳 { blob, bytes, ext }，失敗回傳 null（呼叫的地方改用壓小的版本）
+// 抓原圖整件事（等雲端回應、讀幾 MB 的回應、把文字編碼轉回圖片）放到背景執行緒做，畫面完全不會卡；
+// 不支援背景執行緒的瀏覽器才在畫面這邊做
+const ORIG_WORKER = `onmessage = async (e) => {
+  try {
+    const r = await fetch(e.data.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: e.data.body });
+    const j = await r.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || "失敗");
+    const blob = await (await fetch("data:" + (j.mime || "image/jpeg") + ";base64," + j.data)).blob();
+    postMessage({ ok: true, blob, mime: j.mime, name: j.name });
+  } catch (err) {
+    postMessage({ ok: false, error: String((err && err.message) || err) });
+  }
+};`;
+async function origGetBg(fid) {
+  const url = origUrl(),
+    body = JSON.stringify({ k: await roomHash(), a: "get", fid });
+  if (typeof Worker !== "function") {
+    const j = await origPost({ a: "get", fid });
+    return {
+      blob: await (await fetch(`data:${j.mime || "image/jpeg"};base64,${j.data}`)).blob(),
+      mime: j.mime,
+      name: j.name,
+    };
+  }
+  const src = URL.createObjectURL(new Blob([ORIG_WORKER], { type: "text/javascript" })),
+    w = new Worker(src);
+  try {
+    return await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error("逾時")), 180000);
+      w.onmessage = (e) => {
+        clearTimeout(t);
+        e.data.ok ? res(e.data) : rej(new Error(e.data.error));
+      };
+      w.onerror = (e) => {
+        clearTimeout(t);
+        rej(new Error(e.message || "背景執行緒錯誤"));
+      };
+      w.postMessage({ url, body });
+    });
+  } finally {
+    w.terminate();
+    URL.revokeObjectURL(src);
+  }
+}
 async function origFetch(p) {
   if (!p || !p.orig || !origUrl() || !navigator.onLine) return null;
   try {
-    const j = await origPost({ a: "get", fid: p.orig });
-    const bytes = b64ToBytes(j.data);
-    return { blob: new Blob([bytes], { type: j.mime || "image/jpeg" }), bytes, ext: extOf(j.mime, j.name) };
+    const j = await origGetBg(p.orig);
+    return { blob: j.blob, ext: extOf(j.mime, j.name) };
   } catch (e) {
     return null;
   }

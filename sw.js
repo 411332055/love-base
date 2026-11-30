@@ -1,6 +1,8 @@
 // 讓網站沒網路也打得開：帶版本號的程式和樣式直接用快取秒開，網頁本體優先拿新版、超過 1 秒改用快取
-const CACHE = "love-base-v242";
+const CACHE = "love-base-v243";
 const VER = CACHE.split("-").pop().slice(1);
+// 字型（Google Fonts）另外放一個不跟版本號走的快取：中文圓體比較大，更新網站時不用重新下載
+const FONT_CACHE = "love-base-fonts-1";
 // 狀態列小圖示（白色線條愛心，Android 只看透明度）
 const BADGE_ICON = "./icons/badge.png";
 // 通知標題不能放圖示，所以把標題前面的表情符號拿掉，改用對應的線條圖示當通知的圖片（跟網站同一套）
@@ -42,7 +44,7 @@ self.addEventListener("install", ev => {
 
 self.addEventListener("activate", ev => {
   ev.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE && k !== FONT_CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -89,9 +91,10 @@ self.addEventListener("fetch", ev => {
     })());
     return;
   }
-  if (url.pathname.startsWith("/firebasejs/") || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+  const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
+  if (url.pathname.startsWith("/firebasejs/") || isFont) {
     ev.respondWith((async () => {
-      const c = await caches.open(CACHE);
+      const c = await caches.open(isFont ? FONT_CACHE : CACHE);
       const hit = await c.match(ev.request);
       if (hit) return hit;
       try {
