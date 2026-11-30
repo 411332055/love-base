@@ -56,6 +56,8 @@ const NOSAVE = "沒存到，請再試一次";
 
 // 線條圖示（Tabler Icons，MIT）
 const ICONS = {
+  cube: '<path d="M21 16.008v-8.018a1.98 1.98 0 0 0 -1 -1.717l-7 -4.008a2.016 2.016 0 0 0 -2 0l-7 4.008c-.619 .355 -1 1.01 -1 1.718v8.018c0 .709 .381 1.363 1 1.717l7 4.008a2.016 2.016 0 0 0 2 0l7 -4.008c.619 -.355 1 -1.01 1 -1.718z"/><path d="M12 22v-10"/><path d="M12 12l8.73 -5.04"/><path d="M3.27 6.96l8.73 5.04"/>',
+  leaf: '<path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z"/>',
   more: '<path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M8 12l0 .01"/><path d="M12 12l0 .01"/><path d="M16 12l0 .01"/>',
   camera:
     '<path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>',
@@ -2028,9 +2030,13 @@ function subPhotos() {
 
 const NAME_KEY = "love-base-name",
   NAMES = ["寒冰", "夏夏"];
-// 名字前面的小頭像（iOS 聯絡人那種圓形，裡面是名字第一個字）
+// 兩個人的身分圖示：寒冰是冰塊（冰藍色）、夏夏是葉子（綠色），線條風格跟其他圖示一樣
 const avatar = (n) =>
-  `<i class="av${n === NAMES[1] ? " av2" : ""}" aria-hidden="true">${esc(String(n || "?").slice(0, 1))}</i>`;
+  n === NAMES[1]
+    ? `<svg class="ic who who2" viewBox="0 0 24 24" aria-hidden="true">${ICONS.leaf}</svg>`
+    : n === NAMES[0]
+      ? `<svg class="ic who" viewBox="0 0 24 24" aria-hidden="true">${ICONS.cube}</svg>`
+      : "";
 function myName() {
   return lsGet(NAME_KEY);
 }

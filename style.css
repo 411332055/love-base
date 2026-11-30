@@ -323,6 +323,9 @@ details.month summary::after,details.rules summary:has(>span)::after{margin-left
 .trash-acts{display:flex;flex-direction:column;gap:6px}
 .trash-acts .btn{white-space:nowrap}
 .search-wrap{position:relative;display:flex;align-items:center}
+/* 搜尋框左邊的放大鏡（線條圖示，提示文字裡不放表情符號） */
+.search-ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;margin:0;color:var(--muted);pointer-events:none}
+.search-wrap input[type="search"]{padding-left:40px}
 .search-wrap[hidden]{display:none}
 .search-wrap input[type="search"]{width:100%;padding-right:42px;-webkit-appearance:none;appearance:none}
 .search-wrap input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
@@ -623,10 +626,10 @@ svg.ic{margin-right:.3em}
 /* 設定列：iOS 設定 App 那種彩色小方塊＋白色圖示 */
 .set-ic{flex:none;width:30px;height:30px;border-radius:8px;background:var(--ic);display:grid;place-items:center;margin:-4px 4px -4px -2px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
 .set-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* 名字前面的圓形頭像（像 iOS 聯絡人）：寒冰藍、夏夏綠 */
-.av{display:inline-grid;place-items:center;width:1.45em;height:1.45em;border-radius:50%;background:#5ac8fa;color:#fff;font-style:normal;font-size:.78em;font-weight:800;line-height:1;margin-right:.35em;vertical-align:-.25em;flex:none}
-.av2{background:#34c759}
-.react-btn small .av{margin:0 0 0 -.3em;box-shadow:0 0 0 1.5px var(--surface)}
+/* 兩個人的身分圖示：寒冰冰塊（冰藍）、夏夏葉子（綠） */
+svg.who{color:#38b4ea!important;stroke-width:2;margin-right:.25em}
+svg.who2{color:#2fbf5b!important}
+.react-btn small svg.who{margin:0 0 0 1px;width:1em;height:1em}
 .nudge-t svg.ic{margin-right:6px;color:var(--pink)}
 #streak svg.ic,.hug-msg b svg.ic,.anniv svg.ic,.bdays svg.ic{margin-right:4px;color:var(--pink)}
 .nm svg.ic{margin:0 0 0 3px}
