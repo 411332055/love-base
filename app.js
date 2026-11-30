@@ -3940,7 +3940,11 @@ function renderTodayFlashback() {
   if (!btn) return;
   const hits = onThisDayHits();
   btn.hidden = !hits.length;
-  if (hits.length) btn.innerHTML = ico("history") + esc(hits[0][0]);
+  // 跟「討抱抱」「抽一個回憶」排在同一行：字縮成「一個月前」，完整的名稱留給讀螢幕軟體
+  if (hits.length) {
+    btn.innerHTML = ico("history") + esc(hits[0][0].replace(/的今天$/, ""));
+    btn.setAttribute("aria-label", hits[0][0]);
+  }
 }
 // 幸福指數曲線：可切換 7 天／30 天／90 天／全部；超過 60 天改成每週平均，線條用平滑曲線
 let hRange = lsGet("love-base-hrange") || "30";
@@ -4140,7 +4144,33 @@ function renderMemories() {
   renderMonth();
 }
 let lastGachaKey = "";
+// 回憶扭蛋機：今天頁「抽一個回憶」按下去，畫面正中間跳出一張卡，可以再抽或跳到那一天
+function openGacha() {
+  const pop = $("gachaPop");
+  pop.hidden = false;
+  requestAnimationFrame(() => pop.classList.add("show"));
+  document.documentElement.classList.add("pop-lock");
+}
+function closeGacha() {
+  const pop = $("gachaPop");
+  if (pop.hidden) return;
+  pop.classList.remove("show");
+  document.documentElement.classList.remove("pop-lock");
+  setTimeout(() => (pop.hidden = true), 200);
+}
 $("gachaBtn").onclick = () => {
+  openGacha();
+  drawGacha();
+};
+$("gachaAgain").onclick = drawGacha;
+$("gachaClose").onclick = closeGacha;
+$("gachaPop").addEventListener("click", (ev) => {
+  if (ev.target === $("gachaPop")) closeGacha();
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") closeGacha();
+});
+function drawGacha() {
   sliderTick();
   const pool = [],
     tk = key(today()),
@@ -4226,6 +4256,7 @@ $("gachaBtn").onclick = () => {
     (b) =>
       (b.onclick = () => {
         const d = b.dataset.gachaday;
+        closeGacha();
         openFor("calendar:" + d);
         history.pushState(null, "", "#calendar:" + d);
       }),
@@ -4233,8 +4264,7 @@ $("gachaBtn").onclick = () => {
   gBox.classList.remove("gacha-pop");
   void gBox.offsetWidth;
   gBox.classList.add("gacha-pop");
-  $("gachaBtn").innerHTML = ico("dice") + "再抽一個";
-};
+}
 
 // 月曆：照片牆只載入最近幾十張，所以看哪個月就另外抓那個月的照片
 let calMonth = key(today()).slice(0, 7),
@@ -5441,7 +5471,6 @@ const NOTICE_IDS = [
   "iosNudge",
   "pushNudge",
   "capNudge",
-  "gachaNudge",
   "bkNudge",
   "picNudge",
   "awayCard",
@@ -5521,7 +5550,6 @@ function renderToday() {
   renderIosNudge();
   renderCapNudge();
   renderBackupNudge();
-  renderGachaNudge();
   renderPushNudge();
   autoLinkPush();
   renderPicNudge();
@@ -6707,7 +6735,6 @@ function setNudge(id, show, text, href, goLabel, laterLabel, onLater, onGo) {
     iosNudge: "mobile",
     pushNudge: "bell",
     capNudge: "hourglass",
-    gachaNudge: "dice",
     bkNudge: "cloud",
     picNudge: "photo",
   };
@@ -6729,7 +6756,6 @@ function markCapsSeen(ids) {
   if (!ids.length) return;
   lsSet(CAP_SEEN_KEY, JSON.stringify([...new Set([...seenCaps(), ...ids])]));
 }
-const CAP_SOON_KEY = "love-base-cap-soon";
 function renderCapNudge() {
   const tk = key(today()),
     seen = new Set(seenCaps()),
@@ -6739,38 +6765,16 @@ function renderCapNudge() {
       markCapsSeen(ready.map((c) => c.id));
       renderCapNudge();
     };
-  // 還沒到期、但 3 天內就能打開的膠囊：先預告一下（按「知道了」到打開那天前都不再提醒）
-  const soonSeen = new Set(JSON.parse(lsGet(CAP_SOON_KEY) || "[]")),
-    soon = store.capsules
-      .filter((c) => c.openDate > tk && c.openDate <= key(addDays(today(), 3)) && !soonSeen.has(c.id))
-      .sort((x, y) => x.openDate.localeCompare(y.openDate)),
-    soonDays = soon.length ? Math.round((fromKey(soon[0].openDate) - today()) / 864e5) : 0,
-    ackSoon = () => {
-      lsSet(CAP_SOON_KEY, JSON.stringify([...soonSeen, ...soon.map((c) => c.id)].slice(-50)));
-      renderCapNudge();
-    };
-  if (show || !soon.length || !db || !dataReady || layout.hidden.includes("memories"))
-    setNudge(
-      "capNudge",
-      show,
-      `💌 有 ${ready.length} 顆時光膠囊到時間打開了！`,
-      "capsule",
-      "去看膠囊",
-      "知道了",
-      ack,
-      ack,
-    );
-  else
-    setNudge(
-      "capNudge",
-      true,
-      `再 ${soonDays} 天就能打開時光膠囊了${soon.length > 1 ? `（${soon.length} 顆）` : ""}，是${soon[0].by === myName() ? "你" : soon[0].by || "你們"}寫的`,
-      "capsule",
-      "去看看",
-      "知道了",
-      ackSoon,
-      ackSoon,
-    );
+  setNudge(
+    "capNudge",
+    show,
+    `💌 有 ${ready.length} 顆時光膠囊到時間打開了！`,
+    "capsule",
+    "去看膠囊",
+    "知道了",
+    ack,
+    ack,
+  );
   if (!db || !dataReady) return;
   renderCapNudge.sent = renderCapNudge.sent || new Set();
   const unsent = store.capsules.filter(
@@ -6943,21 +6947,6 @@ function renderIosNudge() {
       renderIosNudge();
     },
   );
-}
-// 回憶扭蛋機：每 3 天在今天頁出現一次，點了直接去抽一個以前的回憶
-const GACHA_NUDGE_KEY = "love-base-gacha-nudge";
-function renderGachaNudge() {
-  const next = +lsGet(GACHA_NUDGE_KEY) || 0,
-    show = !!(db && dataReady && entries.length >= 7 && !layout.hidden.includes("memories") && Date.now() >= next),
-    later = () => {
-      lsSet(GACHA_NUDGE_KEY, String(+addDays(today(), 3)));
-      renderGachaNudge();
-    };
-  setNudge("gachaNudge", show, "回憶扭蛋機：抽一個你們以前的回憶？", "gachaPanel", "抽一個", "之後再說", later, () => {
-    later();
-    // 換到回顧頁後直接幫忙抽一次
-    setTimeout(() => $("gachaBtn")?.click(), 350);
-  });
 }
 // 備份提醒：任何一人備份過都算，超過 30 天才提醒，按「之後再說」隔 7 天
 const BK_SNOOZE = "love-base-backup-snooze";

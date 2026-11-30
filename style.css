@@ -275,7 +275,7 @@ form.diary.editing{border:1.5px solid var(--pink)}
 span.idea-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--ic) var(--ic-tint),transparent);color:var(--ic)}
 span.idea-ic svg.ic{margin:0;width:16px;height:16px}
 span.idea-ic.none{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
-.dc-ideas span.idea-ic{width:20px;height:20px;border-radius:6px;margin-right:6px;vertical-align:-5px;background:none}
+.dc-ideas span.idea-ic{width:20px;height:20px;border-radius:6px;margin-right:4px;background:none}
 .dc-ideas span.idea-ic svg.ic{width:15px;height:15px}
 .empty svg.ic{margin:0 0 0 .3em;color:var(--pink)}
 .cal-sp svg.ic{width:11px;height:11px;margin:0;color:var(--pink)}
@@ -287,7 +287,7 @@ form.wishform{display:flex;gap:8px}
 .wishes{display:flex;flex-direction:column;gap:8px}
 .wish{display:grid;grid-template-columns:1fr;gap:6px;align-items:center;background:var(--glass-bg);border:.5px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--card-shadow)}
 .wish .t{display:flex;align-items:flex-start;gap:10px;min-width:0;overflow-wrap:anywhere}
-.wish .t b{font-size:14px}
+.wish .t b{font-size:14px;padding-top:4px}
 .wish.planned{border-color:color-mix(in srgb,var(--plan) 40%,var(--line))}
 a.plan-pill{text-decoration:none}
 .wish.done{background:linear-gradient(135deg,var(--ok-soft),color-mix(in srgb,var(--ok-soft) 55%,var(--surface)));border-color:color-mix(in srgb,var(--ok) 32%,var(--line))}
@@ -584,7 +584,7 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .done-line{color:var(--ok);font-weight:700}
 
 .hug.mini{background:none;border:0;box-shadow:none;padding:0;flex-direction:row;align-items:center;justify-content:space-between}
-#hugOpen,#otdBtn{align-self:flex-start;font-size:13px;padding:6px 14px}
+#hugOpen,#otdBtn,#gachaBtn{align-self:flex-start}
 #hugClose{padding:0 14px}
 .btn.ghost.small{font-size:12px;padding:5px 11px}
 
@@ -765,8 +765,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 #streak svg.ic,.hug-msg b svg.ic,.anniv svg.ic,.bdays svg.ic{margin-right:4px;color:var(--pink)}
 .nm svg.ic{margin:0 0 0 3px}
 .todo-i .tick svg.ic{width:14px;height:14px;margin:0;stroke-width:2.6;color:inherit}
-.sync-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
-#status svg.ic{margin:0 0 0 3px;width:1em;height:1em}
+.sync-dot{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
+#status{display:inline-flex;align-items:center}
+#status svg.ic{margin:0 0 0 3px;width:1em;height:1em;vertical-align:0}
 .reply-del svg.ic,#hugClose svg.ic,#photoCapClose svg.ic,#replyClose svg.ic,.search-x svg.ic{margin:0;width:16px;height:16px}
 #calPrev svg.ic,#calNext svg.ic{margin:0;width:18px;height:18px}
 .lb .nav svg.ic,.stage .nav svg.ic{margin:0;width:26px;height:26px}
@@ -836,7 +837,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 /* 想做的事：一排小膠囊，點一下就排進來 */
 .dc-ideas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px -16px 0;padding:0 16px}
 .dc-ideas::-webkit-scrollbar{display:none}
-.dc-ideas button{flex:none;border:1px dashed color-mix(in srgb,var(--plan) 40%,var(--line));background:transparent;color:var(--fg);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.dc-ideas button{flex:none;display:inline-flex;align-items:center;border:1px dashed color-mix(in srgb,var(--plan) 40%,var(--line));background:transparent;color:var(--fg);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
 .date-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .date-foot [data-memo]{margin-left:auto}
 .date-today{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:10px}
@@ -847,3 +848,17 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 #status .st-re{display:inline-flex;margin-left:2px;padding-left:6px;border-left:.5px solid var(--line);opacity:.75}
 #status .st-re svg.ic{width:13px;height:13px;margin:0}
 #status:active .st-re svg.ic{transform:rotate(-180deg);transition:transform .3s}
+/* 回憶扭蛋機：畫面正中間的浮動卡片 */
+.gacha-pop-wrap{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(10,5,10,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
+.gacha-pop-wrap.show{opacity:1}
+.gacha-card{width:min(420px,100%);max-height:min(78vh,640px);overflow:auto;display:flex;flex-direction:column;gap:12px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:24px;padding:16px 16px 18px;box-shadow:var(--card-shadow),0 24px 60px -20px rgba(0,0,0,.5);transform:translateY(14px) scale(.96);transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
+.gacha-pop-wrap.show .gacha-card{transform:none}
+.gacha-card h3{margin:0}
+.gacha-card #gachaAgain{align-self:center}
+.gacha-card #gachaClose{padding:6px 8px}
+:root.pop-lock body{overflow:hidden}
+/* 今天頁抱抱卡下面那排：討抱抱、一個月前、抽一個回憶排在同一行 */
+.hug>.row{flex-wrap:nowrap;gap:clamp(4px,1.4vw,6px)}
+.hug>.row>.btn{flex:none;font-size:clamp(12px,3.4vw,13px);padding:6px clamp(8px,2.6vw,13px);white-space:nowrap}
+.hug>.row>.btn svg.ic{width:15px;height:15px}
+.hug>.row>.btn:has(>svg.ic){gap:4px}
