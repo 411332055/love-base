@@ -218,7 +218,7 @@
 - 連續簽到 0 天時數字和火焰是淡灰色（`.stk-n.zero`），不要用亮色強調斷掉了。
 - 中文換行：短提示（`.nudge-t`）和空白狀態（`.empty`）用 `text-wrap:balance` 加 `word-break:keep-all`，只在標點和空格換行，不會剩一個字掉到下一行，也不會把「日記」拆成兩半。
 - 360 寬的手機（三星多數是這個寬度）也要一排放得下：月度回顧維持四格（330 以下才兩格）、想做的事的分類按鈕在 380 以下縮小內距。
-- 照片下載／分享：`photoFile()` 會把最近 4 張的檔案記著（`photoFiles`），先下載再分享不用重抓；抓 Google 雲端原圖在背景執行緒做（`origGetBg`，Web Worker），畫面不會卡；按鈕忙的時候用 `busyBtn()` 顯示轉圈和「準備中…」。iPhone 按下去太久才叫分享選單會被擋（NotAllowedError），這時跳出提示附「分享」按鈕再點一次。
+- 照片下載／分享：`photoFile()` 會把最近 4 張的檔案記著（`photoFiles`），先下載再分享不用重抓；抓 Google 雲端原圖在背景執行緒做（`origGetBg`，Web Worker），畫面不會卡；按鈕忙的時候用 `busyBtn()` 顯示轉圈和「準備中…」。打開大圖時 `scheduleOrigPrefetch()` 先 ping 叫醒 Google 的程式（4 分鐘一次），停在同一張 1.5 秒就在背景先抓原圖（省數據或行動網路不先抓；雲端沒抓到原圖就不記著壓小版）。iPhone 按下去太久才叫分享選單會被擋（NotAllowedError），這時跳出提示附「分享」按鈕再點一次。
 - Google Fonts 的字型放在 Service Worker 的 `love-base-fonts-1` 快取，不跟版本號走，更新網站時不用重新下載。
 - 摘要（每週回顧的「這週的你們」、回憶書的引言）裡的文字先過 `briefText()`：網址換成「instagram.com 的連結」，不然一長串網址會撐成好幾行。
 - 提示訊息的按鈕可以帶圖示：`toast(文字, 毫秒, { label, icon, fn })`，例如刪除後的「復原」用 `undo` 圖示。

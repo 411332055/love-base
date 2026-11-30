@@ -1693,6 +1693,7 @@ function openPhoto(id, list) {
   if (!p) return;
   clearTimeout(lbSlowTimer);
   lbId = id;
+  scheduleOrigPrefetch(p);
   const cached = picCache.get(id) || "";
   lbFull = cached;
   if (list) lbList = list.filter((i) => calAllPhotos().some((x) => x.id === i));
@@ -2047,11 +2048,36 @@ $("lbCapForm").addEventListener("submit", async (ev) => {
 function lbFile() {
   return photoFile(lbId);
 }
+// 讓下載原圖快一點：
+// 1. 打開大圖就先送一個很小的請求叫醒 Google 的程式（閒置一陣子後第一次叫要多等 1～3 秒），4 分鐘內只叫一次
+// 2. 在同一張大圖停 1.5 秒，就先在背景把原圖抓好，按下載／分享時直接用；手機開了省數據或確定在用行動網路就不先抓
+let origPreT = 0;
+function origWarm() {
+  if (!origUrl() || !navigator.onLine || Date.now() - (origWarm.at || 0) < 240000) return;
+  origWarm.at = Date.now();
+  origPost({ a: "ping" }, origUrl(), 20000).catch(() => {});
+}
+function scheduleOrigPrefetch(p) {
+  clearTimeout(origPreT);
+  if (!p || !p.orig || !origUrl()) return;
+  origWarm();
+  const c = navigator.connection;
+  if ((c && (c.saveData || c.type === "cellular")) || photoFiles.has(p.id)) return;
+  origPreT = setTimeout(() => {
+    if (lbId !== p.id) return;
+    photoFile(p.id, true)
+      .then((f) => {
+        // 原圖沒抓到（雲端掛了）就不要記著壓小的版本，按下載時再試一次原圖
+        if (f && !f.orig) photoFiles.delete(p.id);
+      })
+      .catch(() => {});
+  }, 1500);
+}
 // 下載／分享用的照片檔先記著（最多 4 張）：先按下載再按分享、或連按兩下，都不用再跟伺服器抓一次
 const photoFiles = new Map();
-function photoFile(id) {
+function photoFile(id, quiet) {
   if (photoFiles.has(id)) return photoFiles.get(id);
-  const job = loadPhotoFile(id).then(
+  const job = loadPhotoFile(id, quiet).then(
     (f) => {
       if (!f) photoFiles.delete(id);
       return f;
@@ -2066,12 +2092,12 @@ function photoFile(id) {
   return job;
 }
 // 拿一張照片的原圖檔（大圖已經載好就直接用，不然去伺服器抓；抓不到就用縮圖）
-async function loadPhotoFile(id) {
+async function loadPhotoFile(id, quiet) {
   const p = calAllPhotos().find((x) => x.id === id);
   if (!p) return null;
   // 有存原圖就拿原圖（Google 雲端），拿不到再用網站上壓小的版本
   if (p.orig && origUrl()) {
-    toast("下載原圖中…", 2500);
+    if (!quiet) toast("下載原圖中…", 2500);
     const o = await origFetch(p);
     if (o) {
       const name = `love-base-${p.date}-${p.by}.${o.ext}`;
@@ -2148,6 +2174,7 @@ $("lbShare").onclick = () =>
   });
 function closePhoto() {
   clearTimeout(lbSlowTimer);
+  clearTimeout(origPreT);
   lbResetZoom();
   $("lightbox").hidden = true;
   $("lbRetry").hidden = true;
