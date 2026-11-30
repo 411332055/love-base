@@ -887,6 +887,11 @@ function renderQuests() {
     myRev = revs.find((r) => r.by === myName()),
     both = new Set(revs.map((r) => r.by)).size >= need();
   $("todayBox").hidden = ti !== 6;
+  // 星期日一進月曆就看得到寫這週回顧的地方（一天只自動展開一次，之後照使用者的開關）
+  if (ti === 6 && renderQuests.opened !== tk) {
+    renderQuests.opened = tk;
+    $("reviewBox").open = true;
+  }
   if (ti === 6) renderWeekRecap(t);
   $("todayCard").innerHTML =
     `<div class="tag">今天 · 星期${task.day}</div><h3>${esc(task.name)}` +
@@ -4332,13 +4337,7 @@ function openCapsule() {
   }
 }
 $("capBtn").onclick = openCapsule;
-// 每週回顧：以前每週寫的回顧，收在功能表裡
-function openReviews() {
-  safeRun(renderQuests); // 星期日卡片最上面是「寫這週回顧」
-  renderReviewsPast();
-  openPop("reviewPop");
-}
-$("reviewBtn").onclick = openReviews;
+
 function drawGacha() {
   sliderTick();
   const pool = [],
@@ -5511,11 +5510,13 @@ function renderAway() {
       !layout.hidden.includes(
         g[2] === "diary"
           ? "quests"
-          : ["capsule", "reviewBox", "todayBox"].includes(g[2])
-            ? "memories"
-            : g[2] === "diaryMore"
-              ? "calendar"
-              : g[2],
+          : ["reviewBox", "todayBox"].includes(g[2])
+            ? "calendar"
+            : g[2] === "capsule"
+              ? "memories"
+              : g[2] === "diaryMore"
+                ? "calendar"
+                : g[2],
       ),
   );
   setBadge(groups.reduce((n, g) => n + g[0].length, 0));
@@ -5651,7 +5652,7 @@ function renderTodo() {
   else if (myTurn()) items.push([false, "🎲 今天輪到你抽題", "draw"]);
   for (let i = items.length - 1; i >= 0; i--)
     if (
-      layout.hidden.includes(items[i][2] === "diary" ? "quests" : items[i][2] === "todayBox" ? "memories" : items[i][2])
+      layout.hidden.includes(items[i][2] === "diary" ? "quests" : items[i][2] === "todayBox" ? "calendar" : items[i][2])
     )
       items.splice(i, 1);
   const n = items.filter((x) => x[0]).length,
@@ -6021,9 +6022,9 @@ function restoreScroll(id) {
 function openFor(id, noScroll) {
   closePop(undefined, true);
   // 時光膠囊現在是今天頁上的浮動卡片（通知、提醒連過來時也一樣）
-  if (id === "capsule" || id === "reviewBox" || id === "todayBox") {
+  if (id === "capsule") {
     setView("today");
-    id === "capsule" ? openCapsule() : openReviews();
+    openCapsule();
     return;
   }
   let calTarget = "";
@@ -9059,6 +9060,9 @@ function renderOpen() {
   if (needRender("photos")) safeRun(renderWall);
   if (needRender("calendar")) {
     safeRun(renderCalendar);
+    // 每週回顧在月曆頁（星期日最上面是寫這週回顧）
+    safeRun(renderQuests);
+    safeRun(renderReviewsPast);
     if ($("diaryMore").open) safeRun(renderEntries);
   }
   if (needRender("wishes")) {
@@ -9075,10 +9079,7 @@ function renderOpen() {
   if (!$("capPop").hidden) safeRun(renderCapsules);
   if (!$("dayPop").hidden) safeRun(renderDayPop);
   if (!$("otdPop").hidden) safeRun(renderOnThisDay);
-  if (!$("reviewPop").hidden) {
-    safeRun(renderQuests);
-    safeRun(renderReviewsPast);
-  }
+
   if (needRender("tools")) {
     safeRun(renderTrash);
     safeRun(renderPush);
