@@ -914,6 +914,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .stk-d.on b{background:linear-gradient(145deg,var(--pink),color-mix(in srgb,var(--pink) 70%,var(--gold)));border-color:transparent;box-shadow:0 2px 6px -1px color-mix(in srgb,var(--pink) 50%,transparent)}
 .stk-d.half b{background:linear-gradient(90deg,var(--pink) 50%,transparent 50%);border-color:var(--pink)}
 .stk-d.now b{outline:2px solid color-mix(in srgb,var(--pink) 30%,transparent);outline-offset:2px}
+.stk-d.later{opacity:.4}
 .stk-d small{font-size:10.5px;color:var(--muted);font-weight:600}
 .stk-d.now small{color:var(--pink)}
 .stk-sub{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);padding-top:10px;border-top:.5px solid var(--line)}

@@ -62,7 +62,7 @@ const ICONS = {
   plus: '<path d="M12 5l0 14"/><path d="M5 12l14 0"/>',
   laughcry:
     '<path d="M5.5 9.5l2 -2l2 2"/><path d="M14.5 9.5l2 -2l2 2"/><path d="M7 13.5h10a5 5 0 0 1 -10 0z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M4 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M20 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/>',
-  cry: '<path d="M5.5 9.6l3.5 -1.6"/><path d="M18.5 9.6l-3.5 -1.6"/><path d="M8.5 18.2a4.2 4.2 0 0 1 7 0"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M7.5 11.8c-.9 1.2 -1.4 2.1 -1.4 2.9a1.4 1.4 0 0 0 2.8 0c0 -.8 -.5 -1.7 -1.4 -2.9z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M16.5 11.8c-.9 1.2 -1.4 2.1 -1.4 2.9a1.4 1.4 0 0 0 2.8 0c0 -.8 -.5 -1.7 -1.4 -2.9z"/>',
+  cry: '<path d="M6 11.2a2.2 2.2 0 0 1 4 0"/><path d="M14 11.2a2.2 2.2 0 0 1 4 0"/><path d="M9 18.6a4.2 4.2 0 0 1 6 0"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M5.2 13c-0.88 1.21 -1.38 2.09 -1.38 2.86a1.38 1.38 0 0 0 2.75 0c0 -0.77 -0.50 -1.65 -1.38 -2.86z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M18.8 13c-0.88 1.21 -1.38 2.09 -1.38 2.86a1.38 1.38 0 0 0 2.75 0c0 -0.77 -0.50 -1.65 -1.38 -2.86z"/>',
   "r-drop": '<path d="M12 4c-2.6 3.4 -4.2 6 -4.2 8.3a4.2 4.2 0 0 0 8.4 0c0 -2.3 -1.6 -4.9 -4.2 -8.3z"/>',
   "r-love":
     '<path d="M7.5 11l-2.3 -2.3a1.4 1.4 0 0 1 2.3 -1.6a1.4 1.4 0 0 1 2.3 1.6z"/><path d="M16.5 11l-2.3 -2.3a1.4 1.4 0 0 1 2.3 -1.6a1.4 1.4 0 0 1 2.3 1.6z"/><path d="M7 14.5h10a5 5 0 0 1 -10 0z"/>',
@@ -676,17 +676,19 @@ function renderStreak() {
         .map((p) => p.by)
         .filter(Boolean),
     ]);
-  // 左邊大大的連續天數，右邊最近 7 天的小圓點（兩個人都打卡＝填滿，今天只有一個人＝半滿），其他資訊縮小放下面
+  // 左邊大大的連續天數，右邊這週一到週日的小圓點（兩個人都打卡＝填滿，今天只有一個人＝半滿），其他資訊縮小放下面
+  // 這週一到週日：還沒到的日子顯示淡淡的空圈
+  const mon = addDays(t, -((t.getDay() + 6) % 7));
   const week = [...Array(7)].map((_, i) => {
-    const day = addDays(t, i - 6),
+    const day = addDays(mon, i),
       k = key(day),
       full = a.has(k),
       half = !full && k === tk && todayWho.size > 0;
-    return `<i class="stk-d${full ? " on" : half ? " half" : ""}${k === tk ? " now" : ""}" title="${md(day)}"><b></b><small>${"日一二三四五六"[day.getDay()]}</small></i>`;
+    return `<i class="stk-d${full ? " on" : half ? " half" : ""}${k === tk ? " now" : ""}${k > tk ? " later" : ""}" title="${md(day)}"><b></b><small>${"日一二三四五六"[day.getDay()]}</small></i>`;
   });
   $("streak").innerHTML =
     `<div class="stk-top"><div class="stk-n">${ico("flame")}<span>連續</span><b class="num">${n}</b><span>天</span></div>` +
-    `<div class="stk-week" aria-label="最近 7 天">${week.join("")}</div></div>` +
+    `<div class="stk-week" aria-label="這週的簽到">${week.join("")}</div></div>` +
     `<div class="stk-sub"><span>再 ${STREAK_STEP - (n % STREAK_STEP)} 天 +${STREAK_BONUS} XP</span><span>${ico("ticket")}補簽卡 ${Math.max(0, cards)} 張</span>` +
     `<span class="stk-who">今天：${NAMES.map((nm) => `${avatar(nm)}${nm}${todayWho.has(nm) ? ico("check") : "還沒"}`).join("　")}</span></div>` +
     `${repair ? `<button class="btn" type="button" id="fixBtn">補上 ${gap.length > 1 ? `${md(gap[gap.length - 1])}～${md(gap[0])}（用 ${gap.length} 張）` : md(c)}</button>` : ""}`;
