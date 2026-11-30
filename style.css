@@ -366,6 +366,9 @@ details.month summary::after,details.rules summary:has(>span)::after{margin-left
 .month-body{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .month-body ol{margin:0;padding-left:1.4em}
 .month-body a{color:var(--pink)}
+/* 設定步驟裡的外部連結：用主色、不要瀏覽器預設的藍色底線 */
+a[target="_blank"]{color:var(--pink);font-weight:700;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--pink) 35%,transparent)}
+a[target="_blank"]:active{opacity:.65}
 
 /* calendar, search */
 .cal,.cal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -692,6 +695,8 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 
 .react-pick{position:fixed;z-index:40;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:min(320px,calc(100vw - 16px));padding:10px;border-radius:20px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:.5px solid var(--line);box-shadow:var(--card-shadow);animation:gachaPop .22s ease-out}
 .react-pick .react-btn{font-size:20px;padding:6px 9px}
+/* 8 個表情排成 4×2，兩排一樣長（原本 6＋2 第二排很空） */
+.react-pick{display:grid;grid-template-columns:repeat(4,auto)}
 .react-more{color:var(--muted);font-weight:700;min-width:34px;justify-content:center}
 .ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) - 30px);z-index:45;padding:6px 14px;border-radius:99px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:.5px solid var(--line);box-shadow:var(--card-shadow);color:var(--muted);font-size:13px;font-weight:600;opacity:0;pointer-events:none;transform:translate3d(-50%,0,0);transition:opacity .15s ease}
 .ptr.on{opacity:1}
