@@ -2126,12 +2126,12 @@ const canShareFiles = () => {
     return false;
   }
 };
-// 按鈕在忙的時候：圖示換成轉圈、文字換成「準備中…」，一下就好的話不換（免得閃一下）；按第二次不會重複做
+// 按鈕在忙的時候：只把圖示換成轉圈，文字不變（換字會讓按鈕變寬、整排跳位置），一下就好的話不換（免得閃一下）；按第二次不會重複做
 async function busyBtn(b, fn) {
   if (b.classList.contains("busy")) return;
   const html = b.innerHTML;
   b.classList.add("busy");
-  const t = setTimeout(() => (b.innerHTML = ico("refresh") + "準備中…"), 150);
+  const t = setTimeout(() => (b.innerHTML = ico("refresh") + esc(b.textContent.trim())), 150);
   try {
     return await fn();
   } finally {
@@ -7920,14 +7920,17 @@ async function origFlush() {
     for (const it of all) {
       if ((origFails.get(it.id) || 0) >= 5) continue;
       try {
-        const ext = extOf(it.type, it.name);
+        const ext = extOf(it.type, it.name),
+          blob = it.buf ? new Blob([it.buf], { type: it.type }) : it.blob;
         const j = await origPost({
           a: "put",
           id: it.id,
           name: `${it.id}.${ext}`,
           mime: it.type,
-          data: await blobToB64(it.buf ? new Blob([it.buf], { type: it.type }) : it.blob),
+          data: await blobToB64(blob),
         });
+        // 自己傳的原圖也在手機裡留一份：之後下載、分享自己的照片不用再跟 Google 要，馬上就好
+        origKeep(j.fid, { blob, mime: it.type, name: `${it.id}.${ext}` });
         // 照片紀錄加上 orig（雲端檔案 id）；包在 commit 裡避免斷網卡死佇列
         await commit(db.collection("photos").doc(it.id).update({ orig: j.fid }), 5000).catch(() => {});
         [photos, calPhotos].forEach((arr) => arr.forEach((p) => p.id === it.id && (p.orig = j.fid)));
@@ -8005,9 +8008,9 @@ async function origGetBg(fid) {
     URL.revokeObjectURL(src);
   }
 }
-// 下載過的原圖存在手機裡（最多 12 張），同一張再下載或分享就算重開網站也是馬上好
+// 下載過的原圖和自己傳的原圖存在手機裡（最多 30 張，大約 75MB），同一張再下載或分享就算重開網站也是馬上好
 const ORIG_KEEP = "love-base-orig-1",
-  ORIG_KEEP_N = 12;
+  ORIG_KEEP_N = 30;
 async function origKept(fid) {
   try {
     const c = await caches.open(ORIG_KEEP),
