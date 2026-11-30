@@ -59,6 +59,15 @@ const NOSAVE = "沒存到，請再試一次";
 
 // 線條圖示（Tabler Icons，MIT）
 const ICONS = {
+  plus: '<path d="M12 5l0 14"/><path d="M5 12l14 0"/>',
+  laughcry:
+    '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M7.4 9.9l1.5 -1.5l1.5 1.5"/><path d="M13.6 9.9l1.5 -1.5l1.5 1.5"/><path d="M8.7 14h6.6a3.3 3.3 0 0 1 -6.6 0z"/><path d="M6.3 11.1c-.7 .9 -1.1 1.6 -1.1 2.2a1.1 1.1 0 0 0 2.2 0c0 -.6 -.4 -1.3 -1.1 -2.2z"/><path d="M17.7 11.1c-.7 .9 -1.1 1.6 -1.1 2.2a1.1 1.1 0 0 0 2.2 0c0 -.6 -.4 -1.3 -1.1 -2.2z"/>',
+  cry: '<path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15.25a3.5 3.5 0 0 1 5 0"/><path d="M17.566 17.606a2 2 0 1 0 2.897 .03l-1.463 -1.636l-1.434 1.606z"/><path d="M20.865 13.517a8.937 8.937 0 0 0 .135 -1.517a9 9 0 1 0 -9 9c.69 0 1.36 -.076 2 -.222"/>',
+  moodheart:
+    '<path d="M21 12a9 9 0 1 0 -8.012 8.946"/><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M9.5 15a3.59 3.59 0 0 0 2.774 .99"/><path d="M18.994 21.5l2.518 -2.58a1.74 1.74 0 0 0 .004 -2.413a1.627 1.627 0 0 0 -2.346 -.005l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 -.004a1.74 1.74 0 0 0 -.004 2.412l2.51 2.59z"/>',
+  hug: '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/><path d="M12 6l-3.293 3.293a1 1 0 0 0 0 1.414l.543 .543c.69 .69 1.81 .69 2.5 0l1 -1a3.182 3.182 0 0 1 4.5 0l2.25 2.25"/><path d="M12.5 15.5l2 2"/><path d="M15 13l2 2"/>',
+  confetti:
+    '<path d="M4 5h2"/><path d="M5 4v2"/><path d="M11.5 4l-.5 2"/><path d="M18 5h2"/><path d="M19 4v2"/><path d="M15 9l-1 1"/><path d="M18 13l2 -.5"/><path d="M18 19h2"/><path d="M19 18v2"/><path d="M14 16.518l-6.518 -6.518l-4.39 9.58a1 1 0 0 0 1.329 1.329l9.579 -4.39z"/>',
   x: '<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>',
   chevR: '<path d="M9 6l6 6l-6 6"/>',
   down: '<path d="M12 5l0 14"/><path d="M18 13l-6 6"/><path d="M6 13l6 6"/>',
@@ -130,6 +139,12 @@ const ICONS = {
     '<path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>',
 };
 const EMO_IC = {
+  "😂": "laughcry",
+  "😭": "cry",
+  "🥺": "cry",
+  "😍": "moodheart",
+  "👏": "confetti",
+  "💯": "star",
   "💌": "notebook",
   "📷": "camera",
   "📸": "camera",
@@ -6261,9 +6276,26 @@ async function uploadQueue(entryId, date, list) {
 }
 
 // 回應日記：留言和表情貼圖都存成獨立資料，不佔日記本身的欄位
-const REACTS = ["❤️", "😂", "🥺"];
+// 日記回應：資料照舊存表情符號，畫面上換成同一套線條圖示（按下去變成那個表情的顏色）
+const REACTS = ["❤️", "😂", "😭"];
+// 舊的表情併到相近的那一個（🥺 以前是第三個，現在算哭哭）
+const REACT_ALIAS = { "🥺": "😭", "🥹": "😭", "🥰": "😍", "😘": "😍", "🫶": "🤗" };
+const reN = (t) => REACT_ALIAS[t] || t;
+const REACT_IC = {
+  "❤️": ["heart", "var(--pink)", "愛心"],
+  "😂": ["laughcry", "var(--gold)", "笑哭"],
+  "😭": ["cry", "var(--ice)", "哭哭"],
+  "😍": ["moodheart", "var(--pink)", "好喜歡"],
+  "🤗": ["hug", "var(--pink)", "抱抱"],
+  "👏": ["confetti", "var(--gold)", "拍手"],
+  "🔥": ["flame", "#ff6b2c", "好棒"],
+  "💯": ["star", "var(--gold)", "滿分"],
+};
+const reactLabel = (em) => (REACT_IC[em] || [, , em])[2];
+const reactIco = (em) => (REACT_IC[em] ? ico(REACT_IC[em][0]) : esc(em));
+const reactStyle = (em) => (REACT_IC[em] ? ` style="--rc:${REACT_IC[em][1]}"` : "");
 // 按「＋」才跳出的更多表情（有人用過才會出現在那篇日記的表情列；🥰👏 是舊版常駐的，舊貼圖照樣顯示）
-const MORE_REACTS = ["🥰", "👏", "😘", "🤗", "🥹", "😭", "😍", "🔥", "🫶", "💯"];
+const MORE_REACTS = ["😍", "🤗", "👏", "🔥", "💯"];
 let replyTo = null;
 const replyFormEl = $("replyForm"),
   replyTextEl = $("replyText");
@@ -6285,20 +6317,20 @@ function entryExtras(e, where) {
   const acts =
     `<div class="acts">${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">${ico("pencil")}編輯</button>` : ""}` +
     `<button class="btn ghost del" type="button" data-id="${esc(e.id)}">刪除</button></div>`;
-  const reactBtns = [...new Set([...REACTS, ...emos.map((r) => r.text).filter((t) => MORE_REACTS.includes(t))])]
+  const reactBtns = [...new Set([...REACTS, ...emos.map((r) => reN(r.text)).filter((t) => MORE_REACTS.includes(t))])]
     .map((em) => {
       const who = [
           ...new Set(
             emos
-              .filter((r) => r.text === em)
+              .filter((r) => reN(r.text) === em)
               .map((r) => r.by)
               .filter(Boolean),
           ),
         ],
         mine = who.includes(me);
       return (
-        `<button type="button" class="react-btn ${mine ? "on" : ""}" data-react="${esc(e.id)}" data-em="${em}" ` +
-        `aria-pressed="${mine}" title="${who.length ? esc(who.join("、")) : "按表情"}">${em}` +
+        `<button type="button" class="react-btn ${mine ? "on" : ""}" data-react="${esc(e.id)}" data-em="${em}"${reactStyle(em)} ` +
+        `aria-pressed="${mine}" aria-label="${reactLabel(em)}" title="${who.length ? esc(who.join("、")) : reactLabel(em)}">${reactIco(em)}` +
         `${who.length ? `<small>${who.map((n) => avatar(n)).join("")}</small>` : ""}</button>`
       );
     })
@@ -6307,7 +6339,7 @@ function entryExtras(e, where) {
     `${phs.length ? `<div class="wall-grid">${phs.map((p) => photoBtn(p, "")).join("")}</div>` : ""}` +
     `${texts.length ? `<div class="replies">${texts.map((r) => `<div class="reply ${r.by === me ? "me" : ""}"><b>${esc(r.by)}</b> ${escLink(r.text)}` + `${r.by === me ? ` <button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">${ico("x")}</button>` : ""}` + `</div>`).join("")}` + `</div>` : ""}` +
     `<div class="reply-bar"><div class="react-bar">${reactBtns}<button type="button" class="react-btn react-more" ` +
-    `data-reactmore="${esc(e.id)}" aria-label="更多表情" aria-haspopup="menu">＋</button></div><button type="button" class="btn ghost" data-reply="${esc(e.id)}" data-where="${where}` +
+    `data-reactmore="${esc(e.id)}" aria-label="更多表情" aria-haspopup="menu">${ico("plus")}</button></div><button type="button" class="btn ghost" data-reply="${esc(e.id)}" data-where="${where}` +
     `">${ico("message")}回應</button></div><div class="entry-acts">${addBtn}${acts}</div><div data-replyslot="${where}:${esc(e.id)}"></div>`
   );
 }
@@ -6352,7 +6384,7 @@ document.addEventListener("click", (ev) => {
     const entry = rc.dataset.react,
       text = rc.dataset.em,
       me = myName(),
-      hit = store.replies.find((r) => r.entry === entry && r.kind === "emo" && r.text === text && r.by === me);
+      hit = store.replies.find((r) => r.entry === entry && r.kind === "emo" && reN(r.text) === text && r.by === me);
     if (hit) {
       dropReply(hit.id);
     } else {
@@ -6360,7 +6392,7 @@ document.addEventListener("click", (ev) => {
       const eDate = entries.find((e) => e.id === entry)?.date;
       const target = !eDate || eDate === key(today()) ? "#quests" : "#calendar:" + eDate;
       addDoc("replies", { entry, kind: "emo", text, by: me, at: nowIso() })
-        .then(() => notifyPartner("💗 日記貼圖", `${me}對日記按了 ${text}`, target, "react-" + entry))
+        .then(() => notifyPartner("💗 日記回應", `${me}對日記按了「${reactLabel(text)}」`, target, "react-" + entry))
         .catch(() => toast(NOSAVE));
     }
     return;
@@ -6400,7 +6432,10 @@ document.addEventListener("click", (ev) => {
       }
       const id = more.dataset.reactmore;
       pick.innerHTML = [...REACTS, ...MORE_REACTS]
-        .map((em) => `<button type="button" class="react-btn" data-react="${esc(id)}" data-em="${em}">${em}</button>`)
+        .map(
+          (em) =>
+            `<button type="button" class="react-btn" data-react="${esc(id)}" data-em="${em}"${reactStyle(em)} aria-label="${reactLabel(em)}">${reactIco(em)}</button>`,
+        )
         .join("");
       pick.hidden = false;
       from = more;

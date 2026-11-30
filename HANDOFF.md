@@ -89,7 +89,7 @@
 | 照片大圖（雙指與雙擊縮放、左右滑、存到手機、寫一句話） | `openPhoto`、`lbStep`、`closePhoto`、`lbResetZoom` |
 | 寫日記、編輯、草稿 | `renderDiaryToday`、`diaryCard`、`diaryDl`、`diaryQuote`、`startEdit`、`endEdit`、`resetDiaryFields`、`saveDraft`、`restoreDraft` |
 | 全部日記、搜尋（含留言與照片說明） | `renderEntries`（只畫打開的月份，搜尋一次顯示 30 篇） |
-| 日記回應與表情貼圖 | `entryExtras`、`bindEntryActs`、`attachReply`、`REACTS`、`popFloat` |
+| 日記回應與表情貼圖 | `entryExtras`、`bindEntryActs`、`attachReply`、`popFloat`；表情資料照舊存表情符號（`replies` 的 `text`），畫面用 `REACT_IC` 換成線條圖示（愛心、笑哭、哭哭，按了變那個表情的顏色），`REACT_ALIAS` 把舊表情併到相近的（🥺→哭哭）；`REACTS` 主要三個、`MORE_REACTS` 在「＋」裡 |
 | 抽題 | `monthBank`、`turnOf`、`todayRound`、`shownRound`、`drawQ`、`renderDraw`、`renderLog` |
 | 約會（「互動」→「約會」，section id 還是 `wishes`） | `renderDates`、`dateMemory`（變成回憶：排進去的想做的事自動完成，`doneBy`＝約會 id；按「還沒結束」會改回去）、`insertStop`（有時間的照時間插、沒時間的留原位）、`openStop`（點一站才展開改時間／上移／下移／刪除）、`showDateNew`（「＋ 新約會」展開表單）、`migrateWishPlans`（舊的約定日期搬進約會）、`renderDateToday`（今天頁的行程）、`renderPlanNudge`（明天要約會、過期沒變成回憶的提醒）、`datesOn`、`upcomingDates`；內容沒變就不重畫（`datesSig`），重畫時保留正在打的下一站 |
 | 加到行事曆 | `addToCalendar`：Android 開 Google 日曆新增畫面（網址帶 `ctz=Asia/Taipei`），iPhone（`isIOS`）下載 .ics 讓 Safari 直接加入行事曆（提前 2 小時提醒）；`calTimes` 有填時間就從第一站到最後一站多 1 小時，都沒填就是整天 |
@@ -180,7 +180,7 @@
 - `toast()`、提醒卡 `setNudge()`、待辦、你不在時清單會自動用 `emoIco()` 把文字裡的表情符號換成線條圖示，所以那些地方寫表情符號也可以；其他地方請直接用 `ico()`。
 - 可以展開的區塊和待辦右邊的箭頭是 CSS mask 畫的線條箭頭。上方同步狀態的圓點是 `.sync-dot`。
 - **標題、可展開區塊的名稱、欄位名稱只放文字**（使用者說分類不用圖示）。例外：「想一起做的事」標題前面的燈泡是使用者指定的；「在一起第幾天」前面不放圖示，讓數字最顯眼。
-- 保留表情符號的地方：手機推播通知的文字（手機通知只能顯示文字，`sw.js` 的 `pushLook` 會把標題頭尾的表情符號拿掉並依類型選通知圖示 `icons/n-*.png`，所以送推播時照舊在標題前寫表情符號）、日記回應 ❤️😂🥺、使用者自己寫的內容、稱號以外的備份檔和備份信。
+- 保留表情符號的地方：手機推播通知的文字（手機通知只能顯示文字，`sw.js` 的 `pushLook` 會把標題頭尾的表情符號拿掉並依類型選通知圖示 `icons/n-*.png`，所以送推播時照舊在標題前寫表情符號）、使用者自己寫的內容、稱號以外的備份檔和備份信。
 - 設定頁每一列前面是 iOS 設定那種彩色小方塊＋白色圖示（`.set-ic`，`--ic` 指定顏色，用 `<i>` 不要用 `<span>`，summary 裡的 span 會被推到右邊）。
 - 底部選單和電腦版側邊選單（`#tabBar`、`#sideNav`，兩份都要改）是線條圖示，選中時變主色、線條變粗。
 - 稱號：`TITLES` 每項 `[XP, 名稱, 圖示名, 顏色]`，`titleBadge()` 畫彩色方塊；解鎖的每個圖示有自己的小動畫（`.ti-圖示名`）再加一道光掃過，沒解鎖的是同色淡底、只把字變淡。
@@ -201,7 +201,7 @@
 
 ### 版面
 
-- 數字（`.num`、XP、在一起第幾天、開場）用系統內建的圓體（`--f-display`：iPhone 是 SF Pro Rounded，Android 用系統字），粗體 800，不再下載外部字型。
+- 數字（`.num`、XP、在一起第幾天、開場）用圓體（`--f-display`）：iPhone 用內建 SF Pro Rounded，Android 沒有內建圓體，所以從 Google Fonts 下載 Nunito 800，網址用 `text=` 只下載數字和 XP 幾個字（很小）。不要改回 Android 系統字（使用者覺得很醜）。
 - 開場動畫（`#splash`）：兩顆霓虹線條愛心（跟 App 圖示一樣）先一筆畫出來再一起跳一下，整段約 1.2 秒（`splashOut`），`boot-in` 的卡片進場延遲配合往後挪；`app.js` 在 1.55 秒拿掉開場。
 - 進度條（`.bar`，XP 那條）是 iOS 風格：6px 細、圓頭、淡淡的底、單一主色，不要漸層和反光。
 

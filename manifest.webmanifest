@@ -8,34 +8,34 @@
   "background_color": "#0d0811",
   "theme_color": "#0d0811",
   "icons": [
-    { "src": "icon-192.png?v=208", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png?v=208", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable.png?v=208", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-192.png?v=209", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png?v=209", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png?v=209", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
     {
       "name": "寫今天日記",
       "short_name": "日記",
       "url": "./#quests",
-      "icons": [{ "src": "icons/n-notebook.png?v=208", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "icons/n-notebook.png?v=209", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "今日隨機抽題",
       "short_name": "抽題",
       "url": "./#draw",
-      "icons": [{ "src": "icons/n-dice.png?v=208", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "icons/n-dice.png?v=209", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "約會",
       "short_name": "約會",
       "url": "./#wishes",
-      "icons": [{ "src": "icons/n-calendar.png?v=208", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "icons/n-calendar.png?v=209", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "生活照片牆",
       "short_name": "照片牆",
       "url": "./#photos",
-      "icons": [{ "src": "icons/n-camera.png?v=208", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "icons/n-camera.png?v=209", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
