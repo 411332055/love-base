@@ -628,7 +628,11 @@ svg.ic{margin-right:.3em}
 .set-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 兩個人的身分圖示：寒冰冰塊（冰藍）、夏夏葉子（綠） */
 svg.who{color:#38b4ea!important;stroke-width:2;margin-right:.25em}
-svg.who2{color:#2fbf5b!important}
+svg.who2{color:#2fbf5b!important;transform-origin:22% 88%;animation:leafSway 3.6s ease-in-out infinite,leafHue 7s ease-in-out infinite}
+/* 夏夏的葉子：像被風吹一樣輕輕搖擺，顏色在葉綠和湖水綠之間慢慢流動（她喜歡流動感） */
+@keyframes leafSway{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(-.6px)}}
+@keyframes leafHue{0%,100%{stroke:#2fbf5b}50%{stroke:#1fb8a6}}
+@media (prefers-reduced-motion:reduce){svg.who2{animation:none}}
 .react-btn small svg.who{margin:0 0 0 1px;width:1em;height:1em}
 .nudge-t svg.ic{margin-right:6px;color:var(--pink)}
 #streak svg.ic,.hug-msg b svg.ic,.anniv svg.ic,.bdays svg.ic{margin-right:4px;color:var(--pink)}
