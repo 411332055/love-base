@@ -3052,15 +3052,17 @@ function dateMemory(d) {
     "date-done-" + d.id,
   );
 }
+// 行程用時間軸顯示：左邊時間、中間圓點連成一條線、右邊地點，📍 開 Google 地圖
+const stopRow = (st, inner = "") =>
+  `<span class="tl-t">${esc(st.t || "")}</span><span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}${inner}`;
 const stopsHtml = (d) =>
-  (d.stops || []).length
-    ? `<ol class="stops">${d.stops
-        .map(
-          (st) =>
-            `<li>${st.t ? `<span class="stop-t">${esc(st.t)}</span>` : ""}<span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}</li>`,
-        )
-        .join("")}</ol>`
-    : "";
+  (d.stops || []).length ? `<ol class="stops tl">${d.stops.map((st) => `<li>${stopRow(st)}</li>`).join("")}</ol>` : "";
+// 約會卡左上角的日曆頁：大大的日期，下面是月份和星期
+const dayBlock = (k, input = "") => {
+  const d = fromKey(k);
+  return `<label class="dc-day"><b>${d.getDate()}</b><span>${d.getMonth() + 1} 月・${"日一二三四五六"[d.getDay()]}</span>${input}</label>`;
+};
+let openStop = null; // 點開編輯的那一站（重畫後維持打開）
 let datesSig = "",
   datesDoneOpen = false;
 function renderDates() {
@@ -3086,35 +3088,43 @@ function renderDates() {
       pick = store.wishes.filter((w) => !w.done && !used.has(w.id));
     return (
       `<article class="date-card${d.date === tk ? " is-today" : ""}" data-did="${esc(d.id)}">` +
-      `<header><label class="plan-pill on">📅 ${esc(mdw(d.date))}<input type="date" data-ddate value="${esc(d.date)}" aria-label="改約會日期"></label>` +
-      `<b>${esc(d.title || "約會")}</b><span class="date-when${late ? " late" : ""}">${dateWhen(d.date)}</span></header>` +
+      `<header class="dc-head">${dayBlock(d.date, `<input type="date" data-ddate value="${esc(d.date)}" aria-label="改約會日期">`)}` +
+      `<div class="dc-title"><b>${esc(d.title || "約會")}</b><span class="date-when${late ? " late" : ""}">${dateWhen(d.date)}` +
+      `${stops.length ? ` · ${stops.length} 站` : ""}</span></div>` +
+      `<button type="button" class="dc-more" data-more aria-label="更多" aria-expanded="false">⋯</button></header>` +
+      `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
       (stops.length
-        ? `<ol class="stops">${stops
+        ? `<ol class="stops tl edit">${stops
             .map(
               (st, i) =>
-                `<li data-sid="${esc(st.id)}"><label class="stop-t pick${st.t ? "" : " empty-t"}">${st.t ? esc(st.t) : "＋時間"}` +
-                `<input type="time" value="${esc(st.t || "")}" aria-label="第 ${i + 1} 站的時間"></label>` +
-                `<span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}` +
-                `<span class="stop-acts"><button type="button" data-mv="-1" aria-label="往前移" ${i ? "" : "disabled"}>↑</button>` +
-                `<button type="button" data-mv="1" aria-label="往後移" ${i < stops.length - 1 ? "" : "disabled"}>↓</button>` +
-                `<button type="button" data-rm aria-label="拿掉這一站">✕</button></span></li>`,
+                `<li data-sid="${esc(st.id)}"${openStop === st.id ? ' class="open"' : ""}>` +
+                `<button type="button" class="tl-hit" data-open aria-expanded="${openStop === st.id}" aria-label="編輯「${esc(stopName(st))}」"></button>` +
+                stopRow(
+                  st,
+                  `<div class="tl-edit"><label class="stop-t pick${st.t ? "" : " empty-t"}">${st.t ? "改時間" : "＋時間"}` +
+                    `<input type="time" value="${esc(st.t || "")}" aria-label="第 ${i + 1} 站的時間"></label>` +
+                    `<button type="button" class="btn ghost small" data-mv="-1" ${i ? "" : "disabled"}>上移</button>` +
+                    `<button type="button" class="btn ghost small" data-mv="1" ${i < stops.length - 1 ? "" : "disabled"}>下移</button>` +
+                    `<button type="button" class="btn ghost small" data-rm>刪除</button></div>`,
+                ) +
+                `</li>`,
             )
             .join("")}</ol>`
-        : `<div class="sub">還沒有行程：打一個地點或要做的事，也可以貼 Google 地圖的分享連結。</div>`) +
+        : `<p class="dc-empty">還沒有行程，從下面加第一站。可以打地點、要做的事，或貼 Google 地圖的分享連結。</p>`) +
       `<form class="stop-add" data-did="${esc(d.id)}" autocomplete="off">` +
-      `<label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label><input name="x" maxlength="80" required placeholder="下一站：地點或要做的事" aria-label="下一站（可以貼 Google 地圖連結）">` +
+      `<label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label>` +
+      `<input name="x" maxlength="80" required placeholder="加一站" aria-label="下一站（地點、要做的事，或 Google 地圖連結）">` +
       `<button class="btn small" type="submit">加入</button></form>` +
       (pick.length
-        ? `<details class="date-pick"><summary>從想做的事挑</summary><div>${pick
-            .slice(0, 30)
-            .map(
-              (w) =>
-                `<button type="button" class="btn ghost small" data-pw="${esc(w.id)}">${esc(String(w.text).slice(0, 24))}</button>`,
-            )
-            .join("")}</div></details>`
+        ? `<div class="dc-ideas" aria-label="從想做的事挑">${pick
+            .slice(0, 12)
+            .map((w) => `<button type="button" data-pw="${esc(w.id)}">＋ ${esc(String(w.text).slice(0, 18))}</button>`)
+            .join("")}</div>`
         : "") +
-      `<div class="date-foot">${routeBtn(d)}${d.date <= tk ? `<button type="button" class="btn small" data-memo>💞 變成回憶</button>` : ""}` +
-      `<span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除</button></div></article>`
+      (routeBtn(d) || d.date <= tk
+        ? `<div class="date-foot">${routeBtn(d)}${d.date <= tk ? `<button type="button" class="btn small" data-memo>💞 變成回憶</button>` : ""}</div>`
+        : "") +
+      `</article>`
     );
   };
   box.innerHTML =
@@ -3125,7 +3135,8 @@ function renderDates() {
         `<div class="month-body">${past
           .map(
             (d) =>
-              `<article class="date-card done" data-did="${esc(d.id)}"><header><b>${esc(mdw(d.date))} ${esc(d.title || "約會")}</b></header>${stopsHtml(d)}` +
+              `<article class="date-card done" data-did="${esc(d.id)}"><header class="dc-head">${dayBlock(d.date)}` +
+              `<div class="dc-title"><b>${esc(d.title || "約會")}</b><span class="date-when late">${(d.stops || []).length} 站</span></div></header>${stopsHtml(d)}` +
               `<div class="date-foot">${routeBtn(d)}<button type="button" class="btn ghost small" data-cal="${esc(d.date)}">看那天 ›</button>` +
               `<button type="button" class="btn ghost small" data-undo>還沒結束</button></div></article>`,
           )
@@ -3160,6 +3171,28 @@ function renderDates() {
       );
     }),
   );
+  box.querySelectorAll("[data-open]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const li = b.closest("li"),
+          on = !li.classList.contains("open");
+        li.parentNode.querySelectorAll("li.open").forEach((x) => {
+          x.classList.remove("open");
+          x.querySelector("[data-open]").setAttribute("aria-expanded", "false");
+        });
+        li.classList.toggle("open", on);
+        b.setAttribute("aria-expanded", String(on));
+        openStop = on ? li.dataset.sid : null;
+      }),
+  );
+  box.querySelectorAll("[data-more]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const m = b.closest(".date-card").querySelector(".dc-menu");
+        m.hidden = !m.hidden;
+        b.setAttribute("aria-expanded", String(!m.hidden));
+      }),
+  );
   box.querySelectorAll("[data-mv]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -3179,7 +3212,7 @@ function renderDates() {
       (b.onclick = () => {
         const d = dOf(b),
           sid = b.closest("li").dataset.sid;
-        if (d && confirmTap(b, "拿掉？", "✕"))
+        if (d && confirmTap(b, "確定刪除？", "刪除"))
           setStops(
             d,
             d.stops.filter((x) => x.id !== sid),

@@ -408,6 +408,13 @@ for (const [theme, width] of [
     mapsOk
       ? ok("Google 地圖：每一站有 📍、整天有路線、貼地圖連結只顯示店名")
       : fail("Google 地圖連結不對：" + JSON.stringify(maps));
+    // 編輯按鈕平常收起來，點那一站才出現
+    const hidden0 = await page.isHidden(`${card} .stops li:last-child .tl-edit`);
+    await page.click(`${card} .stops li:last-child [data-open]`);
+    const shown1 = await page.isVisible(`${card} .stops li:last-child .tl-edit [data-rm]`);
+    hidden0 && shown1
+      ? ok("行程的編輯按鈕平常收著，點一站才出現")
+      : fail(`點一站編輯不正常（平常藏 ${hidden0}，點了出現 ${shown1}）`);
     await page.evaluate((c) => {
       const b = document.querySelector(`${c} .stops li:last-child [data-rm]`);
       b.click();

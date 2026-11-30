@@ -613,47 +613,68 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 /* 日期選擇器透明地蓋在膠囊上，點膠囊就會跳出手機的日曆（不用 showPicker，舊 iPhone 也能用） */
 .plan-pill input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
 .d-plan{background:var(--plan)}
-/* 約會計畫：願望清單最上面，一個約會一張卡，行程一站一站往下排 */
-.dates{display:flex;flex-direction:column;gap:10px}
-.dates h3{margin:4px 0 0;font-size:16px}
+/* 約會：一個約會一張卡。左上是日曆頁（大日期），行程是時間軸：時間｜圓點連線｜地點 📍；點一站才出現編輯 */
+.dates{display:flex;flex-direction:column;gap:12px}
 .date-new{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .date-new input:not([type=date]){flex:1;min-width:110px}
 .date-new .btn{flex:none}
 .date-day{flex-direction:row;white-space:nowrap;padding:9px 14px}
-#dateList{display:flex;flex-direction:column;gap:10px}
-.date-card{background:var(--glass-bg);border:.5px solid var(--line);border-left:3px solid var(--plan);border-radius:16px;padding:12px 14px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:10px;scroll-margin-top:90px}
-.date-card.is-today{box-shadow:var(--card-shadow),0 0 0 2px color-mix(in srgb,var(--plan) 45%,transparent)}
-.date-card.done{border-left-color:var(--line)}
+#dateList{display:flex;flex-direction:column;gap:12px}
+.date-card{position:relative;background:var(--glass-bg);border:.5px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:14px;scroll-margin-top:90px}
+.date-card.is-today{border-color:color-mix(in srgb,var(--plan) 55%,var(--line));box-shadow:var(--card-shadow),0 0 0 3px color-mix(in srgb,var(--plan) 18%,transparent)}
+.date-card.done{gap:10px;padding:14px}
 .date-card.flash{animation:dateFlash 1.2s ease}
 @keyframes dateFlash{0%,40%{box-shadow:0 0 0 3px var(--plan)}100%{box-shadow:var(--card-shadow)}}
-.date-card header{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.date-card header b{font-size:15px;min-width:0}
-.date-when{margin-left:auto;font-size:12px;font-weight:700;color:var(--plan);white-space:nowrap}
-.date-when.late{color:var(--muted)}
-.stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:stop}
-.stops li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:.5px dashed var(--line);font-size:14px}
-.stops li:last-child{border-bottom:0}
-.stops li::before{counter-increment:stop;content:counter(stop);flex:none;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--plan) 18%,transparent);color:var(--plan);font-size:11px;font-weight:800;display:grid;place-items:center}
-.stop-t{flex:none;font-variant-numeric:tabular-nums;color:var(--plan);font-weight:700;font-size:13px}
-.stop-t.pick{position:relative;display:inline-block;width:auto;flex:none;min-width:0;border:1px solid color-mix(in srgb,var(--plan) 45%,var(--line));border-radius:99px;padding:4px 10px;background:color-mix(in srgb,var(--plan) 10%,transparent);cursor:pointer;white-space:nowrap}
-.stop-t.pick.empty-t{border-style:dashed;background:transparent;font-weight:600;color:color-mix(in srgb,var(--plan) 80%,var(--muted))}
-/* 時間選擇器透明地蓋在膠囊上，點膠囊就跳出手機的時間選擇（跟日期膠囊一樣） */
+.dc-head{display:flex;align-items:center;gap:14px}
+/* 日曆頁：上面一條紫色邊，像撕下來的月曆 */
+.dc-day{position:relative;flex:none;width:58px;border-radius:14px;overflow:hidden;text-align:center;background:var(--surface);border:.5px solid var(--line);box-shadow:var(--soft-rim);padding:6px 0 5px;border-top:5px solid var(--plan);cursor:pointer;display:block}
+.dc-day b{display:block;font-size:26px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.dc-day span{display:block;font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap}
+.dc-day input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
+.done .dc-day{width:50px;border-top-color:var(--muted)}
+.done .dc-day b{font-size:22px}
+.dc-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dc-title b{font-size:17px;overflow-wrap:anywhere}
+.date-when{font-size:13px;font-weight:700;color:var(--plan)}
+.date-when.late{color:var(--muted);font-weight:600}
+.dc-more{flex:none;align-self:flex-start;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+.dc-menu{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:-6px}
+.dc-menu .sub{margin:0;font-size:12px}
+.dc-menu .del{font-size:12px;padding:5px 12px}
+.dc-empty{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
+/* 時間軸 */
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tl li{position:relative;display:grid;grid-template-columns:46px 1fr auto;align-items:start;column-gap:30px;min-height:46px;padding:10px 0}
+.tl li::before{content:"";position:absolute;left:58px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--plan);box-shadow:0 0 0 3px color-mix(in srgb,var(--plan) 20%,transparent);z-index:1}
+.tl li::after{content:"";position:absolute;left:62px;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--plan) 25%,transparent)}
+.tl li:first-child::after{top:18px}
+.tl li:last-child::after{bottom:auto;height:18px}
+.tl li:only-child::after,.tl li:first-child:last-child::after{display:none}
+.tl li:only-child::after{display:none}
+.tl-t{font-size:13px;font-weight:700;color:var(--plan);font-variant-numeric:tabular-nums;text-align:right;line-height:22px}
+.stop-x{min-width:0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
+.stop-map{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;text-decoration:none;font-size:15px;opacity:.8;position:relative;z-index:1;margin:-6px 0}
+/* 點一站就展開編輯（整列都可以點，📍 在上面一層所以還是可以直接開地圖） */
+.tl-hit{position:absolute;inset:0;border:0;background:transparent;border-radius:12px;cursor:pointer;padding:0}
+.tl.edit li.open{background:var(--sunk);border-radius:12px;margin:0 -8px;padding-left:8px;padding-right:8px}
+.tl.edit li.open::before{left:66px}
+.tl.edit li.open::after{left:70px}
+.tl-edit{display:none;grid-column:2/-1;flex-wrap:wrap;gap:6px;padding:8px 0 4px;position:relative;z-index:1}
+.tl li.open .tl-edit{display:flex}
+.tl-edit .btn{font-size:12px;padding:5px 12px}
+.stop-t.pick{position:relative;display:inline-block;width:auto;flex:none;min-width:0;border:1px solid color-mix(in srgb,var(--plan) 45%,var(--line));border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--plan);background:color-mix(in srgb,var(--plan) 10%,transparent);cursor:pointer;white-space:nowrap}
+.stop-t.pick.empty-t{border-style:dashed;background:transparent}
+/* 時間選擇器透明地蓋在膠囊上，點膠囊就跳出手機的時間選擇（跟日期一樣） */
 .stop-t.pick input{position:absolute;inset:-6px 0;width:100%;height:calc(100% + 12px);opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
-.stop-x{flex:1;min-width:0}
-.stop-acts{flex:none;display:flex;gap:2px}
-.stop-acts button{width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer}
-.stop-acts button:disabled{opacity:.3;cursor:default}
-.stop-add{display:flex;gap:6px;align-items:center}
+.stop-add{display:flex;gap:8px;align-items:center;padding-top:12px;border-top:.5px dashed var(--line)}
 .stop-add input[name=x]{flex:1;min-width:0}
 .stop-add .btn{flex:none}
-.date-pick summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--plan)}
-.date-pick div,.date-choose{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
-.date-choose{flex-basis:100%;margin-top:0}
-.date-choose span{font-size:12px;color:var(--muted)}
+/* 想做的事：一排小膠囊，點一下就排進來 */
+.dc-ideas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px -16px 0;padding:0 16px}
+.dc-ideas::-webkit-scrollbar{display:none}
+.dc-ideas button{flex:none;border:1px dashed color-mix(in srgb,var(--plan) 40%,var(--line));background:transparent;color:var(--fg);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
 .date-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.date-foot .sub{margin:0 0 0 auto;font-size:12px}
-.date-foot .del{font-size:12px;padding:4px 10px}
-.date-card.done .date-foot{justify-content:flex-start}
-.date-today{background:var(--glass-bg);border:.5px solid var(--line);border-left:3px solid var(--plan);border-radius:var(--r);padding:14px 16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:8px}
+.date-foot [data-memo]{margin-left:auto}
+.date-today{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:10px}
 .date-today-h{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.cal-date .stops{margin-top:6px}
+.cal-date .tl{margin-top:6px}
