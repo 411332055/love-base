@@ -473,6 +473,13 @@ function shortDate(k) {
   if (!y || !m || !d) return "";
   return y === today().getFullYear() ? `${m}/${d}` : `${y}/${m}/${d}`;
 }
+// 回憶書的日期範圍：一律寫年份，印出來以後看也知道是哪一年
+function fullDate(k) {
+  const [y, m, d] = String(k || "")
+    .split("-")
+    .map(Number);
+  return y && m && d ? `${y}/${m}/${d}` : "";
+}
 const byAt = (a, b) => String(a.at).localeCompare(String(b.at));
 const nameOf = (n) => (n ? n + (n === myName() ? "（我）" : "") : "未署名");
 const nowIso = () => new Date().toISOString();
@@ -687,7 +694,7 @@ function renderStreak() {
     return `<i class="stk-d${full ? " on" : half ? " half" : ""}${k === tk ? " now" : ""}${k > tk ? " later" : ""}" title="${md(day)}"><b></b><small>${"日一二三四五六"[day.getDay()]}</small></i>`;
   });
   $("streak").innerHTML =
-    `<div class="stk-top"><div class="stk-n">${ico("flame")}<span>連續</span><b class="num">${n}</b><span>天</span></div>` +
+    `<div class="stk-top"><div class="stk-n${n ? "" : " zero"}">${ico("flame")}<span>連續</span><b class="num">${n}</b><span>天</span></div>` +
     `<div class="stk-week" aria-label="這週的簽到">${week.join("")}</div></div>` +
     `<div class="stk-sub"><span>再 ${STREAK_STEP - (n % STREAK_STEP)} 天 +${STREAK_BONUS} XP</span><span>${ico("ticket")}補簽卡 ${Math.max(0, cards)} 張</span>` +
     `<span class="stk-who">今天：${NAMES.map((nm) => `${avatar(nm)}${nm}${todayWho.has(nm) ? ico("check") : "還沒"}`).join("　")}</span></div>` +
@@ -2227,7 +2234,7 @@ function diaryCard(e, where, n) {
       `<div class="dc-menu entry-menu" hidden>${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">${ico("pencil")}編輯</button>` : ""}` +
       `<button class="btn ghost del" type="button" data-id="${esc(e.id)}">刪除</button></div>`;
   const head = n
-    ? `<header><b>我們的第 ${n} 篇日記</b><span class="eh-r">${esc(e.date)}${star ? " · " + star : ""}${more}</span></header><div>${byChip(e.by)}</div>`
+    ? `<header><b>我們的第 ${n} 篇日記</b><span class="eh-r">${esc(shortDate(e.date))}${star ? " · " + star : ""}${more}</span></header><div>${byChip(e.by)}</div>`
     : `<header><div>${byChip(e.by)}</div><span class="eh-r">${star}${more}</span></header>`;
   return `<article class="entry ${cls}">${head}${menu}<dl>${diaryDl(e)}</dl>${diaryQuote(e)}${entryExtras(e, where)}</article>`;
 }
@@ -2868,7 +2875,7 @@ function renderLog() {
     ? part
         .map(
           (r) =>
-            `<article class="entry"><header><b>${esc(r.q)}</b><span>${esc(roundDay(r))}</span></header>` +
+            `<article class="entry"><header><b>${esc(r.q)}</b><span>${esc(shortDate(roundDay(r)))}</span></header>` +
             `<dl>${pairOf(r.id)
               .map((a) => `<dt>${esc(nameOf(a.by))}</dt><dd>${esc(a.text)}</dd>`)
               .join("")}</dl></article>`,
@@ -3876,7 +3883,7 @@ function renderCapsules() {
         const left = Math.round((fromKey(c.openDate) - today()) / 864e5);
         return (
           `<article class="cap-sealed"><i class="set-ic" style="--ic:#30b0c7">${ico("lock")}</i>` +
-          `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開 · ${esc(nameOf(c.by))}寫於 ${esc(dayOf(c.at))}</small></div>${del(c)}</article>`
+          `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開 · ${esc(nameOf(c.by))}寫於 ${esc(ymd(dayOf(c.at)))}</small></div>${del(c)}</article>`
         );
       })
       .join("") +
@@ -3885,7 +3892,7 @@ function renderCapsules() {
       .map(
         (c) =>
           `<article class="cap-letter"><header><span>${ymd(c.openDate)} 打開</span>${del(c)}</header>` +
-          `<p class="letter">${esc(c.text)}</p><footer>— ${esc(nameOf(c.by))}，寫於 ${esc(dayOf(c.at))}</footer></article>`,
+          `<p class="letter">${esc(c.text)}</p><footer>— ${esc(nameOf(c.by))}，寫於 ${esc(ymd(dayOf(c.at)))}</footer></article>`,
       )
       .join("");
   armDelete(box, "capsules");
@@ -4206,8 +4213,9 @@ function renderMonth() {
   $("mStats").innerHTML = tiles.map(statTile).join("");
   const funny = es.filter((e) => e.funny).slice(-3);
   $("mBest").innerHTML =
-    (best ? `<p>${ico("star")}最幸福的一天：${esc(best.date)}（${esc(best.happy)}/10）${esc(bookSay(best))}</p>` : "") +
-      funny.map((e) => `<p>${ico("smile")}${esc(e.by || "")} ${esc(e.date)}：${esc(e.funny)}</p>`).join("") ||
+    (best
+      ? `<p>${ico("star")}最幸福的一天：${esc(shortDate(best.date))}（${esc(best.happy)}/10）${esc(bookSay(best))}</p>`
+      : "") + funny.map((e) => `<p>${ico("smile")}${esc(e.by || "")} ${esc(e.date)}：${esc(e.funny)}</p>`).join("") ||
     '<p class="sub">這個月還沒有日記。</p>';
 }
 $("mPick").onchange = renderMonth;
@@ -4508,7 +4516,7 @@ function drawGacha() {
           "#30b0c7",
           "時光膠囊",
           c.openDate,
-          `<p class="letter">${esc(c.text)}</p><p class="g-cap">${esc(nameOf(c.by))}寫於 ${esc(dayOf(c.at))}</p>`,
+          `<p class="letter">${esc(c.text)}</p><p class="g-cap">${esc(nameOf(c.by))}寫於 ${esc(shortDate(dayOf(c.at)))}</p>`,
         ),
       });
     });
@@ -8133,7 +8141,7 @@ function renderBookShell(title, sub, range, summary, bodyHtml) {
   $("bookBody").innerHTML =
     `<div class="book-cover"><b>${title}</b><span>${sub}</span><span>${range}</span></div>` +
     `<div class="stats">${tiles.map(statTile).join("")}</div>` +
-    `${best ? `<div class="note">${ico("star")}最幸福的一天：${esc(best.date)}（${esc(best.happy)}/10）${esc(bookSay(best))}</div>` : ""}` +
+    `${best ? `<div class="note">${ico("star")}最幸福的一天：${esc(shortDate(best.date))}（${esc(best.happy)}/10）${esc(bookSay(best))}</div>` : ""}` +
     `${bodyHtml}${wishesHtml}`;
 }
 function renderMonthBook() {
@@ -8181,7 +8189,10 @@ function renderMonthBook() {
   const quotesHtml = shownQuotes.length
     ? `<article class="entry book-m"><header><b>這個月寫給彼此的話</b></header>` +
       shownQuotes
-        .map((e) => `<blockquote>${esc(bookSay(e))}<br><small>${esc(e.by || "")} · ${esc(e.date)}</small></blockquote>`)
+        .map(
+          (e) =>
+            `<blockquote>${esc(bookSay(e))}<br><small>${esc(e.by || "")} · ${esc(shortDate(e.date))}</small></blockquote>`,
+        )
         .join("") +
       `</article>`
     : "";
@@ -8189,11 +8200,20 @@ function renderMonthBook() {
   const funsHtml = funs.length
     ? `<article class="entry book-m"><header><b>這個月好笑的事</b></header>` +
       funs
-        .map((e) => `<div>${ico("smile")}${esc(e.funny)} <small>(${esc(e.by || "")} · ${esc(e.date)})</small></div>`)
+        .map(
+          (e) =>
+            `<div>${ico("smile")}${esc(e.funny)} <small>(${esc(e.by || "")} · ${esc(shortDate(e.date))})</small></div>`,
+        )
         .join("") +
       `</article>`
     : "";
-  renderBookShell(`${yy} 年 ${mm} 月`, "月底總結", `${a} ～ ${b}`, summary, `${photosHtml}${quotesHtml}${funsHtml}`);
+  renderBookShell(
+    `${yy} 年 ${mm} 月`,
+    "月底總結",
+    `${fullDate(a)} ～ ${fullDate(b)}`,
+    summary,
+    `${photosHtml}${quotesHtml}${funsHtml}`,
+  );
 }
 function renderYearBook() {
   const pick = $("bookYear");
@@ -8246,12 +8266,12 @@ function renderYearBook() {
                 .join("")}</div>`
             : ""
         }` +
-        `${top ? `<blockquote>${esc(bookSay(top))}<br><small>${esc(top.by || "")} · ${esc(top.date)}</small></blockquote>` : ""}` +
+        `${top ? `<blockquote>${esc(bookSay(top))}<br><small>${esc(top.by || "")} · ${esc(shortDate(top.date))}</small></blockquote>` : ""}` +
         `${fun ? `<div>${ico("smile")}${esc(fun.funny)} <small>(${esc(fun.by || "")})</small></div>` : ""}</article>`
       );
     })
     .join("");
-  renderBookShell(`第 ${keep} 年`, `一起走過 ${dayN} 天`, `${a} ～ ${b}`, summary, pages);
+  renderBookShell(`第 ${keep} 年`, `一起走過 ${dayN} 天`, `${fullDate(a)} ～ ${fullDate(b)}`, summary, pages);
 }
 function renderBook() {
   if (!$("book").classList.contains("open")) return;

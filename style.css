@@ -910,6 +910,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .stk-n{display:flex;align-items:center;gap:4px;font-weight:700;font-size:14px}
 .stk-n svg.ic{width:22px;height:22px;color:#ff9f0a!important;margin-right:2px!important}
 .stk-n .num{font-size:34px;margin:0 2px;line-height:1;color:var(--pink);filter:drop-shadow(0 2px 6px rgba(235,69,126,.22))}
+/* 還沒開始連續（0 天）：數字和火焰變淡，不要用亮色強調「斷掉了」 */
+.stk-n.zero .num{background:none;-webkit-text-fill-color:currentColor;color:var(--muted);filter:none;opacity:.55}
+.stk-n.zero svg.ic{color:var(--muted)!important;opacity:.6}
 .stk-week{display:flex;gap:6px}
 .stk-d{display:flex;flex-direction:column;align-items:center;gap:4px;font-style:normal}
 .stk-d b{width:18px;height:18px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--pink) 35%,var(--line));background:transparent}
