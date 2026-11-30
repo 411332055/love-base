@@ -201,7 +201,7 @@
 
 ### 版面
 
-- 數字（`.num`、XP、在一起第幾天、開場）用圓體（`--f-display`）：iPhone 用內建 SF Pro Rounded，Android 沒有內建圓體，所以從 Google Fonts 下載 Nunito 800，網址用 `text=` 只下載數字和 XP 幾個字（很小）。不要改回 Android 系統字（使用者覺得很醜）。
+- 數字（`.num`、XP、在一起第幾天、開場）用 Fredoka 600 圓體（`--f-display`，兩支手機一樣），從 Google Fonts 只下載數字和 XP 幾個字。不要改回 Android 系統字或 Nunito（使用者覺得很醜，是從對照圖挑的 Fredoka）。
 - 開場動畫（`#splash`）：兩顆霓虹線條愛心（跟 App 圖示一樣）先一筆畫出來再一起跳一下，整段約 1.2 秒（`splashOut`），`boot-in` 的卡片進場延遲配合往後挪；`app.js` 在 1.55 秒拿掉開場。
 - 進度條（`.bar`，XP 那條）是 iOS 風格：6px 細、圓頭、淡淡的底、單一主色，不要漸層和反光。
 
