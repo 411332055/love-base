@@ -242,6 +242,9 @@ for (const [theme, width] of [
   wrote ? ok("寫日記會存進資料庫") : fail("寫日記沒有存進資料庫");
 
   // 編輯日記、表情貼圖與留言
+  // 編輯收在日記卡右上角的「⋯」裡
+  await page.click("#diaryToday article [data-emore]");
+  await page.waitForTimeout(150);
   await page.click("#diaryToday article .edit");
   await page.waitForTimeout(200);
   await page.fill("#dMood", "修改後心情");

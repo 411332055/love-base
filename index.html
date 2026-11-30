@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=225">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=225">
+<link rel="manifest" href="manifest.webmanifest?v=226">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=226">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -14,7 +14,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0811">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&text=0123456789XP%2B%2F%25&display=swap">
-<link rel="stylesheet" href="style.css?v=225">
+<link rel="stylesheet" href="style.css?v=226">
 </head>
 <body>
 
@@ -143,7 +143,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
           <div class="sub" id="dPromptHint" hidden></div>
           <textarea id="dSay" maxlength="1000" rows="3" placeholder="寫下今天發生的事，或按右上「靈感」"></textarea>
         </div>
-        <div class="full field"><span id="heartsLbl">今天的幸福指數（1～10）</span>
+        <div class="full field"><span class="h-lbl"><span id="heartsLbl">今天的幸福指數</span><span class="score" id="score" aria-live="polite"></span></span>
           <div class="hearts" id="hearts" role="radiogroup" aria-labelledby="heartsLbl"></div>
         </div>
         <div class="full summary" hidden><span class="lbl">今日小結</span>
@@ -159,20 +159,20 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="photos" class="fold">
-    <div><h2>生活照片牆</h2><p class="sub">兩個人分享的每一張照片都在這裡，點開看大圖。</p></div>
+    <div><h2>生活照片牆</h2></div>
     <div class="wall" id="wall"><div class="empty">還沒有照片。在上面的每日任務上傳第一張吧！</div></div>
     <button class="btn ghost" type="button" id="wallMore" hidden>看更早的照片</button>
   </section>
 
   <section id="ladder" class="fold">
-    <div><h2>戀愛成就解鎖</h2><p class="sub">累積積分解鎖稱號。</p></div>
+    <div><h2>戀愛成就解鎖</h2></div>
     <div class="ladder" id="ladderList"></div>
     <details class="month"><summary>其他稱號<span id="ladderN"></span></summary><div class="month-body"><div class="ladder" id="ladderRest"></div></div></details>
     <div class="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z"/><path d="M12 8l0 13"/><path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"/></svg>解鎖獎勵可以是：一次指定抱抱、一次約會、一次指定美食，或讓對方答應一個可愛的小願望。</div>
   </section>
 
   <section id="calendar" class="fold">
-    <div><h2>回憶月曆</h2><p class="sub">有紀錄的日子會亮起來，點一下看當天。</p></div>
+    <div><h2>回憶月曆</h2></div>
     <div class="panel">
       <div class="row between"><button class="btn ghost" type="button" id="calPrev" aria-label="上個月"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6"/></svg></button><div class="row"><h3 id="calTitle"></h3><button class="btn ghost small" type="button" id="calToday" hidden>今天</button></div><button class="btn ghost" type="button" id="calNext" aria-label="下個月"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button></div>
       <div class="cal-head" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
@@ -192,7 +192,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="wishes" class="fold">
-    <div><h2>約會</h2><p class="sub">選一天、一站一站排行程，每一站都能直接開 Google 地圖。</p></div>
+    <div><h2>約會</h2></div>
     <div class="dates" id="dates">
       <button type="button" class="date-open" id="dnOpen" aria-expanded="false" aria-controls="dateNew">＋ 新約會</button>
       <form class="date-new" id="dateNew" autocomplete="off" hidden>
@@ -218,7 +218,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="draw" class="fold">
-    <div><h2>今日隨機抽題</h2><p class="sub">每天輪流抽一題，每個月換一套主題題庫。兩個人都答完才會揭曉（+10 XP），答案會留在過關紀錄。</p></div>
+    <div><h2>今日隨機抽題</h2></div>
     <div class="draw">
       <div class="card" id="qCard">按下面的按鈕抽一題</div>
       <div class="hint" id="drawWho" hidden></div>
@@ -252,7 +252,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="memories" class="fold">
-    <div><h2>回顧</h2><p class="sub">從日記裡翻出來的你們。</p></div>
+    <div><h2>回顧</h2></div>
     <details class="month" id="reviewBox"><summary>每週回顧<span id="reviewN"></span></summary><div class="month-body"><div class="entries" id="reviewPast"></div></div></details>
     <div class="panel">
       <div class="chart-head"><h3><span id="hTitle">幸福指數</span><small id="hMean" class="h-mean"></small></h3><div class="filter seg-sm" id="hRange" role="group" aria-label="時間長短"><button type="button" data-v="7">7 天</button><button type="button" data-v="30">30 天</button><button type="button" data-v="90">90 天</button><button type="button" data-v="all">全部</button></div></div>
@@ -266,7 +266,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   </section>
 
   <section id="book" class="fold">
-    <div><h2>回憶書</h2><p class="sub">每月總結和年度總結都在這裡，把日記和照片整理成一本。</p></div>
+    <div><h2>回憶書</h2></div>
     <div class="filter" id="bookMode" role="group" aria-label="總結範圍"><button type="button" data-m="month" aria-pressed="true">每月總結</button><button type="button" data-m="year" aria-pressed="false">年度總結</button></div>
     <div class="row between" id="bookTools"><select id="bookMonth" aria-label="選擇月份"></select><select id="bookYear" aria-label="選擇第幾年" hidden></select><button class="btn ghost" type="button" id="bookPrint">列印／存成 PDF</button></div>
     <div class="book" id="bookBody"></div>
@@ -486,7 +486,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=225" alt="" width="76" height="76">
+    <img class="gate-logo" src="icon-192.png?v=226" alt="" width="76" height="76">
     <h2>進入你們的基地</h2>
     <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地、看到同一份進度。暗號只有你們知道，別人猜不到就進不來。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
@@ -512,6 +512,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=225"></script>
+<script src="app.js?v=226"></script>
 </body>
 </html>
