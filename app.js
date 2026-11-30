@@ -3821,7 +3821,7 @@ bindForm(
 function renderCapsules() {
   const box = $("capList"),
     tk = key(today());
-  if ($("capN")) $("capN").textContent = `${store.capsules.length} 顆`;
+  if ($("capN")) $("capN").textContent = store.capsules.length ? `${store.capsules.length} 顆` : "";
   if (!store.capsules.length) {
     box.innerHTML = '<div class="empty">還沒有膠囊。封存第一封寫給未來的信。</div>';
     return;
@@ -3940,11 +3940,7 @@ function renderTodayFlashback() {
   if (!btn) return;
   const hits = onThisDayHits();
   btn.hidden = !hits.length;
-  // 跟「討抱抱」「抽一個回憶」排在同一行：字縮成「一個月前」，完整的名稱留給讀螢幕軟體
-  if (hits.length) {
-    btn.innerHTML = ico("history") + esc(hits[0][0].replace(/的今天$/, ""));
-    btn.setAttribute("aria-label", hits[0][0]);
-  }
+  if (hits.length) btn.innerHTML = ico("history") + esc(hits[0][0]);
 }
 // 幸福指數曲線：可切換 7 天／30 天／90 天／全部；超過 60 天改成每週平均，線條用平滑曲線
 let hRange = lsGet("love-base-hrange") || "30";
@@ -4145,31 +4141,48 @@ function renderMemories() {
 }
 let lastGachaKey = "";
 // 回憶扭蛋機：今天頁「抽一個回憶」按下去，畫面正中間跳出一張卡，可以再抽或跳到那一天
-function openGacha() {
-  const pop = $("gachaPop");
+// 浮在畫面正中間的卡片（回憶扭蛋機、時光膠囊）：點外面、右上角 ✕ 或按 Esc 關掉
+function openPop(id) {
+  const pop = $(id);
   pop.hidden = false;
   requestAnimationFrame(() => pop.classList.add("show"));
   document.documentElement.classList.add("pop-lock");
 }
-function closeGacha() {
-  const pop = $("gachaPop");
-  if (pop.hidden) return;
-  pop.classList.remove("show");
-  document.documentElement.classList.remove("pop-lock");
-  setTimeout(() => (pop.hidden = true), 200);
+function closePop(id) {
+  const pops = id ? [$(id)] : [...document.querySelectorAll(".pop-wrap:not([hidden])")];
+  pops.forEach((pop) => {
+    if (!pop || pop.hidden) return;
+    pop.classList.remove("show");
+    setTimeout(() => (pop.hidden = true), 200);
+  });
+  if (!document.querySelector(".pop-wrap.show")) document.documentElement.classList.remove("pop-lock");
 }
+const closeGacha = () => closePop("gachaPop");
+document.querySelectorAll(".pop-wrap").forEach((pop) => {
+  pop.addEventListener("click", (ev) => {
+    if (ev.target === pop || ev.target.closest("[data-popclose]")) closePop(pop.id);
+  });
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") closePop();
+});
 $("gachaBtn").onclick = () => {
-  openGacha();
+  openPop("gachaPop");
   drawGacha();
 };
 $("gachaAgain").onclick = drawGacha;
-$("gachaClose").onclick = closeGacha;
-$("gachaPop").addEventListener("click", (ev) => {
-  if (ev.target === $("gachaPop")) closeGacha();
-});
-document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") closeGacha();
-});
+// 時光膠囊：打開時，已經到期的膠囊就算看過了（今天頁的提醒跟著消失）
+function openCapsule() {
+  renderCapsules();
+  openPop("capPop");
+  const tk = key(today()),
+    ids = store.capsules.filter((c) => c.openDate <= tk).map((c) => c.id);
+  if (ids.length) {
+    markCapsSeen(ids);
+    renderCapNudge();
+  }
+}
+$("capBtn").onclick = openCapsule;
 function drawGacha() {
   sliderTick();
   const pool = [],
@@ -5823,6 +5836,12 @@ function restoreScroll(id) {
   if (y) requestAnimationFrame(() => requestAnimationFrame(() => view === id && scrollTo(0, y)));
 }
 function openFor(id, noScroll) {
+  // 時光膠囊現在是今天頁上的浮動卡片（通知、提醒連過來時也一樣）
+  if (id === "capsule") {
+    setView("today");
+    openCapsule();
+    return;
+  }
   let calTarget = "";
   if (typeof id === "string" && id.startsWith("calendar:")) {
     const d = id.slice(9);
@@ -6798,16 +6817,6 @@ function renderCapNudge() {
     )
     .catch(() => {});
 }
-$("capsule").addEventListener("toggle", () => {
-  if ($("capsule").open) {
-    const tk = key(today()),
-      ids = store.capsules.filter((c) => c.openDate <= tk).map((c) => c.id);
-    if (ids.length) {
-      markCapsSeen(ids);
-      renderCapNudge();
-    }
-  }
-});
 
 // 下拉重新整理：從主畫面打開時（iPhone、Android 都）沒有瀏覽器的下拉更新，自己做一個
 (() => {
@@ -8846,6 +8855,8 @@ function renderOpen() {
     safeRun(renderCustom);
   }
   if (needRender("memories")) safeRun(renderMemories);
+  // 時光膠囊在今天頁的浮動卡片裡：卡片開著時資料有變就跟著更新
+  if (!$("capPop").hidden) safeRun(renderCapsules);
   if (needRender("tools")) {
     safeRun(renderTrash);
     safeRun(renderPush);

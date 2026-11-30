@@ -849,16 +849,18 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 #status .st-re svg.ic{width:13px;height:13px;margin:0}
 #status:active .st-re svg.ic{transform:rotate(-180deg);transition:transform .3s}
 /* 回憶扭蛋機：畫面正中間的浮動卡片 */
-.gacha-pop-wrap{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(10,5,10,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
-.gacha-pop-wrap.show{opacity:1}
-.gacha-card{width:min(420px,100%);max-height:min(78vh,640px);overflow:auto;display:flex;flex-direction:column;gap:12px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:24px;padding:16px 16px 18px;box-shadow:var(--card-shadow),0 24px 60px -20px rgba(0,0,0,.5);transform:translateY(14px) scale(.96);transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
-.gacha-pop-wrap.show .gacha-card{transform:none}
-.gacha-card h3{margin:0}
-.gacha-card #gachaAgain{align-self:center}
-.gacha-card #gachaClose{padding:6px 8px}
+.pop-wrap{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(10,5,10,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
+.pop-wrap.show{opacity:1}
+.pop-card{width:min(420px,100%);max-height:min(78vh,640px);overflow:auto;display:flex;flex-direction:column;gap:12px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:24px;padding:16px 16px 18px;box-shadow:var(--card-shadow),0 24px 60px -20px rgba(0,0,0,.5);transform:translateY(14px) scale(.96);transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
+.pop-wrap.show .pop-card{transform:none}
+.pop-card h3{margin:0}
+.pop-card #gachaAgain{align-self:center}
+.pop-card .pop-x{padding:6px 8px}
 :root.pop-lock body{overflow:hidden}
-/* 今天頁抱抱卡下面那排：討抱抱、一個月前、抽一個回憶排在同一行 */
-.hug>.row{flex-wrap:nowrap;gap:clamp(4px,1.4vw,6px)}
-.hug>.row>.btn{flex:none;font-size:clamp(12px,3.4vw,13px);padding:6px clamp(8px,2.6vw,13px);white-space:nowrap}
 .hug>.row>.btn svg.ic{width:15px;height:15px}
 .hug>.row>.btn:has(>svg.ic){gap:4px}
+.pop-n{margin-left:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.pop-card .diary{margin:0}
+/* 今天頁抱抱卡下面：兩排、每排兩顆一樣寬（討抱抱｜一個月前、抽一個回憶｜時光膠囊） */
+.hug>.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hug>.row>.btn{width:100%;justify-content:center;font-size:13px;padding:8px 10px;white-space:nowrap;min-width:0}

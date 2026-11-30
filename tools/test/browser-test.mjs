@@ -556,8 +556,9 @@ for (const [theme, width] of [
   const capD = new Date();
   capD.setDate(capD.getDate() + 30);
   const capK = keyOf(capD);
-  await page.evaluate(() => (document.getElementById("capsule").open = true));
-  await page.waitForTimeout(200);
+  // 時光膠囊在今天頁的「時光膠囊」按鈕，按了在畫面中間跳出來
+  await page.evaluate(() => openCapsule());
+  await page.waitForTimeout(300);
   await page.fill("#capText", "給未來的信");
   await page.fill("#capDate", capK);
   await page.click("#capSave");
@@ -570,6 +571,8 @@ for (const [theme, width] of [
     [room("done"), capK],
   );
   capOk ? ok("時光膠囊封存正常") : fail("時光膠囊沒有存進資料庫");
+  await page.evaluate(() => closePop());
+  await page.waitForTimeout(300);
 
   const svgBox = await (await page.$(".chart svg")).boundingBox();
   await page.tap(".chart svg", { position: { x: svgBox.width * 0.6, y: svgBox.height / 2 } });
