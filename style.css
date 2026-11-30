@@ -1,6 +1,6 @@
 /* Layout: iOS 26 Liquid Glass System UI — Crystal Specular Rims, Fluid Capsules & Spring Physics */
 :root{
-  --bg:#fff5f8; --plan:#6d4fd6; --off:.55; --off-f:grayscale(1) brightness(.72); --surface:rgba(255,255,255,.88); --sunk:rgba(250,224,236,.58); --line:rgba(235,69,126,.16);
+  --bg:#fff5f8; --plan:#6d4fd6; /* 有顏色的圖示：淺色用深一點、飽和一點，才看得清楚 */ --ice:#0b8fcc; --ice-glint:#58c8f4; --leaf:#138a40; --leaf2:#0b8a7c; --cat-eat:#d26a00; --cat-go:#0a6ad6; --cat-do:#9b3fd1; --lock-k:68%; --ic-tint:16%; --badge-depth:0 3px 8px -2px; --badge-k:38%;  --off:.55; --off-f:grayscale(1) brightness(.72); --surface:rgba(255,255,255,.88); --sunk:rgba(250,224,236,.58); --line:rgba(235,69,126,.16);
   --fg:#2c1422; --muted:#866074;
   --pink:#d23268; --pink-soft:rgba(255,214,231,.78); --gold:#c88210; --gold-soft:rgba(255,238,198,.82); --ink:#3a162c;
   --ok:#248a54; --ok-soft:rgba(214,245,228,.82);
@@ -21,7 +21,7 @@
   --r:22px; --side-w:216px; --rail-w:64px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0d0811; --plan:#b7a2ff; --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.22);
+  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --ice-glint:#c4f1ff; --leaf:#34c759; --leaf2:#22d3bd; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.22);
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
   --ok:#5cd696; --ok-soft:rgba(24,72,50,.72);
@@ -37,7 +37,7 @@
   --tab-shadow:var(--glass-rim),0 0 0 1px rgba(235,69,126,.14),0 14px 34px -6px rgba(90,20,55,.24);
   --tab-pill-shadow:var(--glass-rim); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0d0811; --plan:#b7a2ff; --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.22);
+  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --ice-glint:#c4f1ff; --leaf:#34c759; --leaf2:#22d3bd; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.22);
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
   --ok:#5cd696; --ok-soft:rgba(24,72,50,.72);
@@ -146,12 +146,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:calc(14px + env(saf
 .rung .st{font-size:12px;border-radius:99px;padding:3px 10px;background:var(--sunk);color:var(--muted);font-weight:600;box-shadow:var(--soft-rim)}
 .rung.on{background:linear-gradient(90deg,color-mix(in srgb,var(--gold-soft) 36%,transparent),transparent 75%)}
 .rung.on .st{background:linear-gradient(135deg,var(--gold-soft),color-mix(in srgb,var(--pink-soft) 45%,var(--gold-soft)));color:var(--gold);border:.5px solid color-mix(in srgb,var(--gold) 36%,var(--line));font-weight:700}
-.rung:not(.on) .name{opacity:.55}
+.rung:not(.on) .name{color:var(--muted)}
 .rung .name{display:flex;align-items:center;gap:10px}
 .title-ic{flex:none;width:30px;height:30px;border-radius:9px;background:var(--ic);display:inline-grid;place-items:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
 .title-ic svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 解鎖的稱號會動：每個圖示有自己的小動作，再加上一道光偶爾掃過；沒解鎖的不動 */
 .title-ic{position:relative;overflow:hidden}
+/* 深色：色塊發一點自己顏色的光；淺色：自己顏色的柔和陰影 */
+.rung.on .title-ic,#curTitle .title-ic,.set-ic{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08),var(--badge-depth) color-mix(in srgb,var(--ic) var(--badge-k),transparent)}
 .rung.on .title-ic::after,#curTitle .title-ic::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-130%);animation:tiShine 5s ease-in-out infinite;pointer-events:none}
 .rung.on:nth-child(2n) .title-ic::after{animation-delay:1.6s}
 .rung.on:nth-child(3n) .title-ic::after{animation-delay:3.1s}
@@ -184,8 +186,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:calc(14px + env(saf
 @keyframes tiSpin{to{transform:rotate(360deg)}}
 @keyframes tiCrown{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}50%{transform:translateY(-1.5px);filter:drop-shadow(0 0 3px rgba(255,255,255,.95))}}
 @media (prefers-reduced-motion:reduce){.title-ic svg,.title-ic::after{animation:none!important}}
-.rung:not(.on) .title-ic{background:color-mix(in srgb,var(--ic) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ic) 35%,transparent)}
-.rung:not(.on) .title-ic svg{stroke:var(--ic)}
+.rung:not(.on) .title-ic{background:color-mix(in srgb,var(--ic) var(--ic-tint),transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ic) 38%,transparent)}
+.rung:not(.on) .title-ic svg{stroke:color-mix(in srgb,var(--ic) var(--lock-k),#000)}
 #curTitle{display:flex;align-items:center;gap:8px}
 #curTitle .title-ic{width:26px;height:26px;border-radius:8px}
 #curTitle .title-ic svg{width:16px;height:16px}
@@ -269,7 +271,7 @@ form.diary.editing{border:1.5px solid var(--pink)}
 .wish .t{display:flex;align-items:flex-start;gap:10px}
 .idea-cat{flex:none;border:0;background:none;padding:0;cursor:pointer;position:relative}
 .idea-cat::before{content:"";position:absolute;inset:-8px}
-span.idea-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--ic) 14%,transparent);color:var(--ic)}
+span.idea-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--ic) var(--ic-tint),transparent);color:var(--ic)}
 span.idea-ic svg.ic{margin:0;width:16px;height:16px}
 span.idea-ic.none{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
 .dc-ideas span.idea-ic{width:20px;height:20px;border-radius:6px;margin-right:6px;vertical-align:-5px;background:none}
@@ -688,18 +690,18 @@ svg.ic{margin-right:.3em}
 .tabbar svg.ic,.side svg.ic,.stop-map svg.ic,.dc-more svg.ic,.hearts svg.ic,.set-ic svg{margin:0}
 .note svg.ic,.sub>svg.ic,#gachaBox svg.ic,.recap-i svg.ic{color:var(--pink)}
 /* 設定列：iOS 設定 App 那種彩色小方塊＋白色圖示 */
-.set-ic{flex:none;width:30px;height:30px;border-radius:8px;background:var(--ic);display:grid;place-items:center;margin:-4px 4px -4px -2px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.set-ic{flex:none;width:30px;height:30px;border-radius:8px;background:var(--ic);display:grid;place-items:center;margin:-4px 4px -4px -2px}
 .set-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 兩個人的身分圖示：寒冰冰塊（冰藍）、夏夏葉子（綠） */
-svg.who{color:#38b4ea!important;stroke-width:2;margin-right:.25em}
+svg.who{color:var(--ice)!important;stroke-width:2;margin-right:.25em}
 /* 寒冰的冰塊：輕輕浮起、微微傾斜，線條在冰藍和冰白之間閃一下，像冰塊反光 */
 svg.who:not(.who2){transform-origin:50% 60%;animation:iceFloat 4.2s ease-in-out infinite,iceGlint 3.4s ease-in-out infinite}
 @keyframes iceFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-1px) rotate(4deg)}}
-@keyframes iceGlint{0%,62%,100%{stroke:#38b4ea}72%{stroke:#bdefff}82%{stroke:#38b4ea}}
-svg.who2{color:#2fbf5b!important;transform-origin:22% 88%;animation:leafSway 3.6s ease-in-out infinite,leafHue 7s ease-in-out infinite}
+@keyframes iceGlint{0%,62%,100%{stroke:var(--ice)}72%{stroke:var(--ice-glint)}82%{stroke:var(--ice)}}
+svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway 3.6s ease-in-out infinite,leafHue 7s ease-in-out infinite}
 /* 夏夏的葉子：像被風吹一樣輕輕搖擺，顏色在葉綠和湖水綠之間慢慢流動（她喜歡流動感） */
 @keyframes leafSway{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(-.6px)}}
-@keyframes leafHue{0%,100%{stroke:#2fbf5b}50%{stroke:#1fb8a6}}
+@keyframes leafHue{0%,100%{stroke:var(--leaf)}50%{stroke:var(--leaf2)}}
 @media (prefers-reduced-motion:reduce){svg.who,svg.who2{animation:none}}
 .react-btn small svg.who{margin:0 0 0 1px;width:1em;height:1em}
 .nudge-t svg.ic{margin-right:6px;color:var(--pink)}

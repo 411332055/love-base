@@ -2944,9 +2944,9 @@ const mdw = (k) => {
 let wishDoneOpen = false;
 // 想做的事的分類（cat 欄位，舊資料沒有就算「其他」）：線條圖示＋顏色
 const WCAT = {
-  eat: ["想吃", "food", "#ff9500"],
-  go: ["想去", "pin", "#0a84ff"],
-  do: ["想做", "sparkles", "#bf5af2"],
+  eat: ["想吃", "food", "var(--cat-eat)"],
+  go: ["想去", "pin", "var(--cat-go)"],
+  do: ["想做", "sparkles", "var(--cat-do)"],
 };
 // 記下來時不用選分類：一開始是「未分類」，之後在清單上點左邊的圖示慢慢分（舊資料的空分類也算未分類）
 const catOf = (w) => WCAT[w.cat] || null;
