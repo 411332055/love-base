@@ -104,7 +104,7 @@ button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .side-head b{font-weight:800;font-size:14px;gap:2px;white-space:nowrap}
 .side-toggle{flex:none;width:34px;height:34px;border:0;background:var(--sunk);color:var(--fg);border-radius:10px;padding:0;font-size:15px;line-height:1}
 .side a{flex:none;display:flex;align-items:center;gap:10px;min-height:42px;padding:0 10px;border-radius:11px;color:var(--fg);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
-.side a .ic{flex:none;width:24px;text-align:center;font-size:17px}
+.side a .ic{flex:none;width:21px;height:21px}
 .side a:hover{background:var(--sunk)}
 .side a[aria-current="true"]{background:var(--pink-soft);color:var(--pink);font-weight:700}
 .side a:focus-visible,.side-toggle:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
@@ -406,9 +406,9 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .tabbar.dragging::before{transition:none}
 .tabbar a{position:relative;z-index:1;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0;line-height:1.25;border-radius:99px;color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:500;outline:0;transition:color .16s ease,transform .22s cubic-bezier(.34,1.56,.64,1)}
 .tabbar a:active{transform:scale(.91);transition-duration:.08s}
-.tabbar a .ic{font-size:19px;line-height:1.2;transition:transform .24s cubic-bezier(.34,1.56,.64,1)}
+.tabbar a .ic{width:24px;height:24px;stroke-width:1.7;transition:transform .24s cubic-bezier(.34,1.56,.64,1),stroke-width .2s ease}
 .tabbar a[aria-current="true"]{color:var(--pink);font-weight:700}
-.tabbar a[aria-current="true"] .ic{transform:scale(1.08)}
+.tabbar a[aria-current="true"] .ic{transform:scale(1.06);stroke-width:2.3}
 
 /* diary replies, year book */
 .replies{display:flex;flex-direction:column;gap:6px}
@@ -612,6 +612,12 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 .plan-pill:active{transform:scale(.96)}
 /* 日期選擇器透明地蓋在膠囊上，點膠囊就會跳出手機的日曆（不用 showPicker，舊 iPhone 也能用） */
 .plan-pill input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
+/* 線條圖示（Tabler Icons，MIT）：顏色跟著文字走，深淺色模式自動配 */
+svg.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.btn svg.ic{margin-right:4px}
+/* 設定列：iOS 設定 App 那種彩色小方塊＋白色圖示 */
+.set-ic{flex:none;width:30px;height:30px;border-radius:8px;background:var(--ic);display:grid;place-items:center;margin:-4px 4px -4px -2px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.set-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .d-plan{background:var(--plan)}
 /* 約會：一個約會一張卡。左上是日曆頁（大日期），行程是時間軸：時間｜圓點連線｜地點 📍；點一站才出現編輯 */
 .dates{display:flex;flex-direction:column;gap:12px}
@@ -639,7 +645,8 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 .dc-title b{font-size:17px;overflow-wrap:anywhere}
 .date-when{font-size:13px;font-weight:700;color:var(--plan)}
 .date-when.late{color:var(--muted);font-weight:600}
-.dc-more{flex:none;align-self:flex-start;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+.dc-more{flex:none;align-self:flex-start;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.dc-more svg.ic{width:22px;height:22px}
 .dc-menu{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:-6px}
 .dc-menu .sub{margin:0;font-size:12px}
 .dc-menu .del{font-size:12px;padding:5px 12px}
@@ -655,7 +662,8 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 .tl li:only-child::after{display:none}
 .tl-t{font-size:13px;font-weight:700;color:var(--plan);font-variant-numeric:tabular-nums;text-align:right;line-height:22px}
 .stop-x{min-width:0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
-.stop-map{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;text-decoration:none;font-size:15px;opacity:.8;position:relative;z-index:1;margin:-6px 0}
+.stop-map{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;text-decoration:none;color:var(--plan);position:relative;z-index:1;margin:-6px 0}
+.stop-map svg.ic{width:19px;height:19px}
 /* 點一站就展開編輯（整列都可以點，📍 在上面一層所以還是可以直接開地圖） */
 .tl-hit{position:absolute;inset:0;border:0;background:transparent;border-radius:12px;cursor:pointer;padding:0}
 .tl.edit li.open{background:var(--sunk);border-radius:12px;margin:0 -8px;padding-left:8px;padding-right:8px}

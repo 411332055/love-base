@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=188">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=188">
+<link rel="manifest" href="manifest.webmanifest?v=189">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=189">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=188">
+<link rel="stylesheet" href="style.css?v=189">
 </head>
 <body>
 
@@ -37,19 +37,19 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 <aside class="side" id="side">
   <div class="side-head"><b>戀愛基地</b><button class="side-toggle" type="button" id="sideToggle" aria-controls="sideNav"></button></div>
   <nav id="sideNav" aria-label="主選單">
-    <a href="#today" data-c="today" title="今天"><span class="ic" aria-hidden="true">🏠</span><span class="lb">今天</span></a>
-    <a href="#quests" data-c="diary" title="日記"><span class="ic" aria-hidden="true">💌</span><span class="lb">日記</span></a>
-    <a href="#draw" data-c="play" title="互動"><span class="ic" aria-hidden="true">🎲</span><span class="lb">互動</span></a>
-    <a href="#calendar" data-c="memory" title="回憶"><span class="ic" aria-hidden="true">🕰️</span><span class="lb">回憶</span></a>
-    <a href="#ladder" data-c="more" title="更多"><span class="ic" aria-hidden="true">⚙️</span><span class="lb">更多</span></a>
+    <a href="#today" data-c="today" title="今天"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></svg><span class="lb">今天</span></a>
+    <a href="#quests" data-c="diary" title="日記"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18"/><path d="M13 8l2 0"/><path d="M13 12l2 0"/></svg><span class="lb">日記</span></a>
+    <a href="#draw" data-c="play" title="互動"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/></svg><span class="lb">互動</span></a>
+    <a href="#calendar" data-c="memory" title="回憶"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></svg><span class="lb">回憶</span></a>
+    <a href="#ladder" data-c="more" title="更多"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M8 12l0 .01"/><path d="M12 12l0 .01"/><path d="M16 12l0 .01"/></svg><span class="lb">更多</span></a>
   </nav>
 </aside>
 <nav class="tabbar" id="tabBar" aria-label="主選單">
-  <a href="#today" data-c="today" title="今天"><span class="ic" aria-hidden="true">🏠</span><span class="lb">今天</span></a>
-  <a href="#quests" data-c="diary" title="日記"><span class="ic" aria-hidden="true">💌</span><span class="lb">日記</span></a>
-  <a href="#draw" data-c="play" title="互動"><span class="ic" aria-hidden="true">🎲</span><span class="lb">互動</span></a>
-  <a href="#calendar" data-c="memory" title="回憶"><span class="ic" aria-hidden="true">🕰️</span><span class="lb">回憶</span></a>
-  <a href="#ladder" data-c="more" title="更多"><span class="ic" aria-hidden="true">⚙️</span><span class="lb">更多</span></a>
+  <a href="#today" data-c="today" title="今天"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></svg><span class="lb">今天</span></a>
+  <a href="#quests" data-c="diary" title="日記"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18"/><path d="M13 8l2 0"/><path d="M13 12l2 0"/></svg><span class="lb">日記</span></a>
+  <a href="#draw" data-c="play" title="互動"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/></svg><span class="lb">互動</span></a>
+  <a href="#calendar" data-c="memory" title="回憶"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></svg><span class="lb">回憶</span></a>
+  <a href="#ladder" data-c="more" title="更多"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M8 12l0 .01"/><path d="M12 12l0 .01"/><path d="M16 12l0 .01"/></svg><span class="lb">更多</span></a>
 </nav>
 
 <div class="wrap">
@@ -92,8 +92,8 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     <div class="hug" id="hugCard" hidden>
       <div id="hugState"></div>
       <div class="row">
-        <button class="btn ghost" type="button" id="hugOpen">🤗 討抱抱</button>
-        <a class="btn ghost" id="otdBtn" href="#onThisDay" hidden>🕰️ 一週前的今天</a>
+        <button class="btn ghost" type="button" id="hugOpen">討抱抱</button>
+        <a class="btn ghost" id="otdBtn" href="#onThisDay" hidden>一週前的今天</a>
       </div>
       <form class="wishform" id="hugForm" autocomplete="off" hidden>
         <input id="hugText" maxlength="40" placeholder="今天怎麼了（可不填）" aria-label="想對對方說的話">
@@ -141,7 +141,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <label class="full">午餐／晚餐吃了什麼<input id="dFood" maxlength="100" placeholder="例：午餐咖哩飯、晚餐火鍋"></label>
         <label hidden>今天最好笑的事情<textarea id="dFunny" maxlength="200" rows="1"></textarea></label>
         <div class="full field">
-          <div class="row between"><label for="dSay">今天想記下的事</label><button class="btn ghost small" type="button" id="dPromptBtn">💡 靈感</button></div>
+          <div class="row between"><label for="dSay">今天想記下的事</label><button class="btn ghost small" type="button" id="dPromptBtn">靈感</button></div>
           <div class="sub" id="dPromptHint" hidden></div>
           <textarea id="dSay" maxlength="1000" rows="3" placeholder="寫下今天發生的事，或按右上「💡 靈感」"></textarea>
         </div>
@@ -198,7 +198,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     <div class="dates" id="dates">
       <button type="button" class="date-open" id="dnOpen" aria-expanded="false" aria-controls="dateNew">＋ 新約會</button>
       <form class="date-new" id="dateNew" autocomplete="off" hidden>
-        <label class="plan-pill on date-day">📅 <span id="dnDay">選日期</span><input type="date" id="dnDate" required aria-label="約會日期"></label>
+        <label class="plan-pill on date-day"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg><span id="dnDay">選日期</span><input type="date" id="dnDate" required aria-label="約會日期"></label>
         <input id="dnTitle" maxlength="30" placeholder="約會名稱（可不填）" aria-label="約會名稱">
         <div class="date-new-acts"><button class="btn ghost" type="button" id="dnCancel">取消</button><button class="btn" type="submit" id="dnSave">開始排行程</button></div>
       </form>
@@ -229,7 +229,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       </form>
       <div class="reveal" id="reveal" hidden></div>
       <div class="hint" id="ansHint"></div>
-      <button class="btn dark" id="drawBtn" type="button">🎲 抽一題！</button>
+      <button class="btn dark" id="drawBtn" type="button">抽一題！</button>
       <div class="hint" id="drawHint"></div>
     </div>
     <details class="rules">
@@ -275,7 +275,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div class="entries" id="capList"></div>
     </div></details>
     <div class="panel" id="gachaPanel">
-      <div class="row between"><h3>回憶扭蛋機</h3><button class="btn ghost small" type="button" id="gachaBtn">🎲 抽一個回憶</button></div>
+      <div class="row between"><h3>回憶扭蛋機</h3><button class="btn ghost small" type="button" id="gachaBtn">抽一個回憶</button></div>
       <div id="gachaBox"><div class="sub">按右上角「🎲 抽一個回憶」，隨機翻出以前的一天、一張照片或一題問答！</div></div>
     </div>
   </section>
@@ -291,27 +291,27 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     <div><h2>設定與備份</h2></div>
     <h3 class="sec-grp">個人與外觀</h3>
     <details class="rules" id="prefs">
-      <summary>外觀與版面</summary>
+      <summary><i class="set-ic" style="--ic:#8e7cf0"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25"/><path d="M8.5 10.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M16.5 10.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></i>外觀與版面</summary>
       <div class="custom">
         <div class="field">顏色<div class="filter" id="segTheme" role="group" aria-label="顏色"><button type="button" data-v="system">跟著系統</button><button type="button" data-v="light">淺色</button><button type="button" data-v="dark">深色</button></div></div>
         <div class="field">字體大小<div class="filter" id="segFont" role="group" aria-label="字體大小"><button type="button" data-v="s">小</button><button type="button" data-v="m">標準</button><button type="button" data-v="l">大</button><button type="button" data-v="xl">特大</button></div></div>
         <div class="field">滑動與點擊震動回饋（iPhone 需要 iOS 18 以上）<div class="filter" id="segHaptic" role="group" aria-label="震動回饋"><button type="button" data-v="on">開啟</button><button type="button" data-v="off">關閉</button></div></div>
         <div class="field">震動強度（只有 Android 有差別）<div class="filter" id="segHapticLv" role="group" aria-label="震動強度"><button type="button" data-v="light">輕</button><button type="button" data-v="mid">中</button><button type="button" data-v="strong">強</button></div></div>
-        <div class="row"><button class="btn ghost" type="button" id="hapticTest">📳 測試震動</button><span class="sub" id="hapticInfo"></span></div>
+        <div class="row"><button class="btn ghost" type="button" id="hapticTest">測試震動</button><span class="sub" id="hapticInfo"></span></div>
         <div class="field">區塊順序與顯示（在同一個分類裡排序）</div>
         <div class="log" id="layoutList"></div>
         <div class="row between"><span class="sub">這些設定只影響你這台裝置，對方的畫面不會變。</span><button class="btn ghost" type="button" id="layoutReset">恢復預設版面</button></div>
       </div>
     </details>
     <details class="rules" id="bdayBox">
-      <summary>生日</summary>
+      <summary><i class="set-ic" style="--ic:#ee5d93"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z"/><path d="M12 8l0 13"/><path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"/></svg></i>生日</summary>
       <div class="custom">
         <p class="sub">填好之後，首頁會顯示距離生日還有幾天。兩個人都可以填。</p>
         <div class="log" id="bdayForm"></div>
       </div>
     </details>
     <details class="rules">
-      <summary>加到手機主畫面</summary>
+      <summary><i class="set-ic" style="--ic:#34c759"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14z"/><path d="M11 4h2"/><path d="M12 17v.01"/></svg></i>加到手機主畫面</summary>
       <div class="custom">
         <p class="sub" id="installText"></p>
         <button class="btn" type="button" id="installBtn" hidden>加到主畫面</button>
@@ -319,12 +319,12 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     </details>
     <h3 class="sec-grp">通知與資料</h3>
     <details class="rules" id="pushBox">
-      <summary>手機推播通知<span id="pushState">未開啟</span></summary>
+      <summary><i class="set-ic" style="--ic:#ff3b30"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></svg></i>手機推播通知<span id="pushState">未開啟</span></summary>
       <div class="custom">
         <p class="sub">開啟後，就算沒開網站或手機鎖屏，對方寫日記、傳照片、討抱抱或回答抽題時也會跳出通知。iPhone 請先「加到主畫面」再從桌面圖示打開來開啟。</p>
         <div class="row">
-          <button class="btn" type="button" id="pushToggle">🔔 在這台裝置開啟通知</button>
-          <button class="btn ghost" type="button" id="pushTest" hidden>📨 發測試通知</button>
+          <button class="btn" type="button" id="pushToggle">在這台裝置開啟通知</button>
+          <button class="btn ghost" type="button" id="pushTest" hidden>發測試通知</button>
         </div>
         <div class="sub" id="pushDevices"></div>
         <p class="sub" id="pushMsg"></p>
@@ -339,7 +339,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
               <li>複製拿到的「網頁應用程式網址（…/exec）」貼在下面按儲存就完成了！</li>
             </ol>
             <div class="row">
-              <button class="btn ghost small" type="button" id="pushCopyCode">📋 複製郵差程式碼</button>
+              <button class="btn ghost small" type="button" id="pushCopyCode">複製郵差程式碼</button>
             </div>
             <div class="row">
               <input id="pushUrl" placeholder="貼上 https://script.google.com/macros/s/.../exec" aria-label="推播郵差網址">
@@ -350,7 +350,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       </div>
     </details>
     <details class="rules" id="bkBox">
-      <summary>資料備份</summary>
+      <summary><i class="set-ic" style="--ic:#0a84ff"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1"/><path d="M9 15l3 -3l3 3"/><path d="M12 12l0 9"/></svg></i>資料備份</summary>
       <div class="custom">
         <p class="sub">下載一份存到自己的電腦或雲端，用瀏覽器打開就能照月份看日記，誤刪時也可以用同一個檔案補回來。備份檔裡有你們的日記，別傳給別人。iPhone 請用 Safari 開網址來備份。</p>
         <div class="row"><button class="btn" type="button" id="bkText">備份文字和縮圖</button><button class="btn ghost" type="button" id="bkFull">完整備份（含原圖）</button></div>
@@ -371,14 +371,14 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
               <li>完成！系統會立刻先幫你備份一次，之後每個月 1 號自動備份。</li>
             </ol>
             <div class="row">
-              <button class="btn ghost small" type="button" id="bkAutoCopy">📋 複製自動備份程式碼</button>
+              <button class="btn ghost small" type="button" id="bkAutoCopy">複製自動備份程式碼</button>
             </div>
           </div>
         </details>
       </div>
     </details>
     <details class="rules" id="picBox">
-      <summary>照片空間</summary>
+      <summary><i class="set-ic" style="--ic:#ff9f0a"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0"/><path d="M4 6v6a8 3 0 0 0 16 0v-6"/><path d="M4 12v6a8 3 0 0 0 16 0v-6"/></svg></i>照片空間</summary>
       <div class="custom">
         <p class="sub">新上傳的照片已經會自動壓小。這裡可以檢查目前用了多少，也可以把舊照片一起壓小。</p>
         <div class="row"><button class="btn ghost" type="button" id="picScan">檢查照片空間</button><button class="btn" type="button" id="picPack" hidden></button></div>
@@ -386,7 +386,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       </div>
     </details>
     <details class="rules" id="origBox">
-      <summary>照片原圖<span id="origN"></span></summary>
+      <summary><i class="set-ic" style="--ic:#30b0c7"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></svg></i>照片原圖<span id="origN"></span></summary>
       <div class="custom">
         <p class="sub">網站上的照片會壓小，畫面才跑得快，但下載下來會比較糊。設定好之後，每張新照片的原圖也會另外存到你的 Google 雲端硬碟「戀愛基地原圖」資料夾（免費 15 GB），下載、長按存照片、打包一個月的照片時拿到的就是原圖。只要一個人設定，兩個人傳的照片都會存進去。</p>
         <p class="sub" id="origState"></p>
@@ -396,14 +396,14 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
           <li>右上角「部署」→「新增部署作業」→ 左邊齒輪選「網頁應用程式」→ 執行身分選「我」、誰可以存取選「<b>所有人</b>」→ 部署。第一次會要你允許存取 Google 雲端硬碟，按允許。</li>
           <li>複製「網頁應用程式」的網址（https://script.google.com/macros/s/…/exec），貼到下面，按「測試並儲存」。</li>
         </ol>
-        <div class="row"><button class="btn ghost small" type="button" id="origCopy">📋 複製程式碼</button></div>
+        <div class="row"><button class="btn ghost small" type="button" id="origCopy">複製程式碼</button></div>
         <div class="row"><input id="origUrlIn" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" aria-label="網頁應用程式網址"><button class="btn" type="button" id="origSave">測試並儲存</button></div>
         <p class="sub" id="origMsg"></p>
         <p class="sub">以後網站說要更新程式碼時：貼上新程式碼 → 部署 →「管理部署作業」→ 鉛筆 → 版本選「新版本」→ 部署（網址不會變）。設定之前傳的照片沒有原圖，原圖在上傳的人自己的手機相簿裡。</p>
       </div>
     </details>
     <details class="rules" id="trash">
-      <summary>垃圾桶<span id="trashN">0 項</span></summary>
+      <summary><i class="set-ic" style="--ic:#8e8e93"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg></i>垃圾桶<span id="trashN">0 項</span></summary>
       <div class="custom">
         <p class="sub">刪掉的東西會在這裡留 30 天，時間到自動清除。兩個人都可以復原。</p>
         <div class="log" id="trashList"></div>
@@ -411,7 +411,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     </details>
     <h3 class="sec-grp">基地安全</h3>
     <details class="rules" id="roomBox">
-      <summary>更換基地暗號</summary>
+      <summary><i class="set-ic" style="--ic:#5e5ce6"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></i>更換基地暗號</summary>
       <div class="custom">
         <p class="sub">想換更長、更安全的暗號時，在這裡輸入新暗號。系統會把目前所有的日記、照片、願望和分數完整複製過去（舊暗號裡的資料也會保留，不怕不見）。搬完後請告訴對方也改用新暗號登入。</p>
         <div class="row"><input id="newRoomCode" maxlength="64" placeholder="新暗號（8～64 個英數、- 或 _）" aria-label="新暗號"><button class="btn" type="button" id="moveRoomBtn">搬家到新暗號</button></div>
@@ -447,12 +447,12 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   <div class="stage"><img id="lbImg" alt="" draggable="false"><button type="button" class="nav prev" id="lbPrev" aria-label="上一張">‹</button><button type="button" class="nav next" id="lbNext" aria-label="下一張">›</button></div>
   <div class="cap" id="lbCap"></div>
   <form id="lbCapForm" hidden autocomplete="off"><input id="lbCapText" maxlength="60" placeholder="幫照片寫一句話" aria-label="照片說明"><button class="btn" type="submit">存</button><button class="btn ghost" type="button" id="lbCapClose" aria-label="取消">✕</button></form>
-  <div class="row"><button class="btn ghost" type="button" id="lbRetry" hidden>🔄 重試載入原圖</button><button class="btn ghost" type="button" id="lbCapEdit" hidden>✏️ 寫一句話</button><button class="btn ghost" type="button" id="lbDay" hidden>📅 看這一天</button><button class="btn ghost" type="button" id="lbSave">⬇️ 下載</button><button class="btn ghost" type="button" id="lbShare" hidden>📤 分享</button><button class="btn ghost" type="button" id="lbDel" hidden>刪除這張</button><button class="btn" type="button" id="lbClose">關閉</button></div>
+  <div class="row"><button class="btn ghost" type="button" id="lbRetry" hidden>重試載入原圖</button><button class="btn ghost" type="button" id="lbCapEdit" hidden>寫一句話</button><button class="btn ghost" type="button" id="lbDay" hidden>看這一天</button><button class="btn ghost" type="button" id="lbSave">⬇️ 下載</button><button class="btn ghost" type="button" id="lbShare" hidden>分享</button><button class="btn ghost" type="button" id="lbDel" hidden>刪除這張</button><button class="btn" type="button" id="lbClose">關閉</button></div>
 </div>
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=188" alt="" width="76" height="76">
+    <img class="gate-logo" src="icon-192.png?v=189" alt="" width="76" height="76">
     <h2>進入你們的基地</h2>
     <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地、看到同一份進度。暗號只有你們知道，別人猜不到就進不來。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
@@ -478,6 +478,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=188"></script>
+<script src="app.js?v=189"></script>
 </body>
 </html>

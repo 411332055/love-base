@@ -937,7 +937,7 @@ function renderTodayPhotos() {
     dotsOf(others, "other") +
     dotsOf(mineAll, "mine");
   // 看對方的照片時，如果我今天還沒傳，下面直接給上傳按鈕，不用先切到「我」
-  if (!mine) h += `<div class="row" data-pane="other">${uploadBtn("btn", "📸 上傳我的照片")}</div>`;
+  if (!mine) h += `<div class="row" data-pane="other">${uploadBtn("btn", "上傳我的照片")}</div>`;
   else
     h +=
       mineAll.length < DAY_PH_MAX
@@ -2502,10 +2502,10 @@ function renderDraw() {
   // 抽題按鈕：今天輪到的人才看得到；已經有人答了就不能換題
   if (!t) {
     b.hidden = !myTurn();
-    b.textContent = "🎲 抽今天的題目";
+    b.textContent = "抽今天的題目";
   } else {
     b.hidden = !myTurn() || pairOf(t.id).length > 0;
-    b.textContent = "🔁 換一題";
+    b.textContent = "換一題";
   }
   const turnLine = db
     ? t
@@ -2829,7 +2829,7 @@ function renderWishes() {
     wishDates(w.id)
       .map(
         (d) =>
-          `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(d.id)}">🗓️ ${esc(mdw(d.date))}${d.date === key(today()) ? " 就是今天" : ""}</a>`,
+          `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(d.id)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg>${esc(mdw(d.date))}${d.date === key(today()) ? " 就是今天" : ""}</a>`,
       )
       .join("") + `<button type="button" class="plan-pill" data-todate="${esc(w.id)}">＋ 排進約會</button>`;
   const item = (w) =>
@@ -2921,11 +2921,11 @@ function routeOf(stops) {
 const stopName = (st) => (MAPS_RE.test(String(st.text || "")) ? placeOf(st) || "地圖上的地點" : String(st.text || ""));
 const mapBtn = (st) =>
   mapOf(st)
-    ? `<a class="stop-map" href="${esc(mapOf(st))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖打開「${esc(stopName(st))}」">📍</a>`
+    ? `<a class="stop-map" href="${esc(mapOf(st))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖打開「${esc(stopName(st))}」"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"/></svg></a>`
     : "";
 const routeBtn = (d) =>
   routeOf(d.stops)
-    ? `<a class="btn ghost small" href="${esc(routeOf(d.stops))}" target="_blank" rel="noopener noreferrer">🗺️ 路線</a>`
+    ? `<a class="btn ghost small" href="${esc(routeOf(d.stops))}" target="_blank" rel="noopener noreferrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4z"/><path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"/></svg>路線</a>`
     : "";
 const wishDates = (wid) => upcomingDates().filter((d) => (d.stops || []).some((st) => st.wish === wid));
 let pendingWish = null; // 按「排進約會」但還沒有約會時，先記著，開好約會就自動放進去
@@ -3109,7 +3109,7 @@ function renderDates() {
       `<header class="dc-head">${dayBlock(d.date, `<input type="date" data-ddate value="${esc(d.date)}" aria-label="改約會日期">`)}` +
       `<div class="dc-title"><b>${esc(d.title || "約會")}</b><span class="date-when${late ? " late" : ""}">${dateWhen(d.date)}` +
       `${stops.length ? ` · ${stops.length} 站` : ""}</span></div>` +
-      `<button type="button" class="dc-more" data-more aria-label="更多" aria-expanded="false">⋯</button></header>` +
+      `<button type="button" class="dc-more" data-more aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button></header>` +
       `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
       (stops.length
         ? `<ol class="stops tl edit">${stops
@@ -3140,7 +3140,7 @@ function renderDates() {
             .join("")}</div>`
         : "") +
       (routeBtn(d) || d.date <= tk
-        ? `<div class="date-foot">${routeBtn(d)}${d.date <= tk ? `<button type="button" class="btn small" data-memo>💞 變成回憶</button>` : ""}</div>`
+        ? `<div class="date-foot">${routeBtn(d)}${d.date <= tk ? `<button type="button" class="btn small" data-memo>變成回憶</button>` : ""}</div>`
         : "") +
       `</article>`
     );
@@ -3279,7 +3279,7 @@ function renderDates() {
     (b) =>
       (b.onclick = () => {
         const d = dOf(b);
-        if (d && confirmTap(b, "再按一次確認", "💞 變成回憶")) dateMemory(d);
+        if (d && confirmTap(b, "再按一次確認", "變成回憶")) dateMemory(d);
       }),
   );
   box.querySelectorAll("[data-undo]").forEach(
@@ -3647,7 +3647,7 @@ $("gachaBtn").onclick = () => {
     tk = key(today()),
     jumpBtn = (d) =>
       d
-        ? `<div class="entry-acts"><div class="acts"><button type="button" class="btn ghost small" data-gachaday="${esc(d)}">📅 看這一天</button></div></div>`
+        ? `<div class="entry-acts"><div class="acts"><button type="button" class="btn ghost small" data-gachaday="${esc(d)}">看這一天</button></div></div>`
         : "";
   entries.forEach((e) => {
     const text = e.say || e.mood || e.funny || e.food || e.s1 || e.s2 || "",
@@ -3736,7 +3736,7 @@ $("gachaBtn").onclick = () => {
   gBox.classList.remove("gacha-pop");
   void gBox.offsetWidth;
   gBox.classList.add("gacha-pop");
-  $("gachaBtn").textContent = "🎲 再抽一個";
+  $("gachaBtn").textContent = "再抽一個";
 };
 
 // 月曆：照片牆只載入最近幾十張，所以看哪個月就另外抓那個月的照片
@@ -5968,7 +5968,7 @@ function entryExtras(e, where) {
       `>${diaryUp === e.id ? upLabel : "📷 加照片"}</button>`
     : "";
   const acts =
-    `<div class="acts">${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">✏️ 編輯</button>` : ""}` +
+    `<div class="acts">${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">編輯</button>` : ""}` +
     `<button class="btn ghost del" type="button" data-id="${esc(e.id)}">刪除</button></div>`;
   const reactBtns = [...new Set([...REACTS, ...emos.map((r) => r.text).filter((t) => MORE_REACTS.includes(t))])]
     .map((em) => {
@@ -5993,7 +5993,7 @@ function entryExtras(e, where) {
     `${texts.length ? `<div class="replies">${texts.map((r) => `<div class="reply ${r.by === me ? "me" : ""}"><b>${esc(r.by)}</b> ${escLink(r.text)}` + `${r.by === me ? ` <button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">✕</button>` : ""}` + `</div>`).join("")}` + `</div>` : ""}` +
     `<div class="reply-bar"><div class="react-bar">${reactBtns}<button type="button" class="react-btn react-more" ` +
     `data-reactmore="${esc(e.id)}" aria-label="更多表情" aria-haspopup="menu">＋</button></div><button type="button" class="btn ghost" data-reply="${esc(e.id)}" data-where="${where}` +
-    `">💬 回應</button></div><div class="entry-acts">${addBtn}${acts}</div><div data-replyslot="${where}:${esc(e.id)}"></div>`
+    `">回應</button></div><div class="entry-acts">${addBtn}${acts}</div><div data-replyslot="${where}:${esc(e.id)}"></div>`
   );
 }
 function closeReply() {
