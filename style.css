@@ -21,14 +21,14 @@
   --r:22px; --side-w:216px; --rail-w:64px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --ice-glint:#c4f1ff; --leaf:#34c759; --leaf2:#22d3bd; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.22);
+  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --ice-glint:#c4f1ff; --leaf:#34c759; --leaf2:#22d3bd; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.11);
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
   --ok:#5cd696; --ok-soft:rgba(24,72,50,.72);
-  --glass-bg:linear-gradient(135deg,rgba(102,56,90,.78) 0%,rgba(44,23,42,.62) 48%,rgba(28,14,28,.7) 78%,rgba(80,42,66,.74) 100%);
-  --glass-rim:inset 0 2px 1.5px rgba(255,242,248,.48),inset 1.5px 0 1.5px rgba(255,225,240,.28),inset 0 -1.5px 2.5px rgba(255,102,154,.36),inset -1px 0 2px rgba(247,198,84,.22);
+  --glass-bg:linear-gradient(160deg,rgba(64,37,59,.9) 0%,rgba(50,28,47,.86) 55%,rgba(56,31,50,.88) 100%);
+  --glass-rim:inset 0 1px .5px rgba(255,240,248,.16),inset 0 -1px 1px rgba(0,0,0,.22);
   --soft-rim:inset 0 1px 0 rgba(255,242,248,.16);
-  --card-shadow:var(--glass-rim),0 0 0 1px rgba(255,130,178,.14),0 14px 30px -8px rgba(0,0,0,.62),0 0 18px -8px rgba(255,102,154,.14);
+  --card-shadow:var(--glass-rim),0 0 0 .5px rgba(255,200,225,.1),0 10px 24px -12px rgba(0,0,0,.55);
   --in-shadow:inset 0 1.5px 3px rgba(0,0,0,.38),inset 0 -1px 1px rgba(255,220,240,.1);
   --bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 16%,rgba(255,85,155,.26) 0%,transparent 48%),radial-gradient(circle at 88% 20%,rgba(247,185,75,.18) 0%,transparent 46%),radial-gradient(circle at 82% 80%,rgba(165,90,235,.2) 0%,transparent 50%),radial-gradient(circle at 16% 84%,rgba(255,115,170,.16) 0%,transparent 46%);
   --top-shine:linear-gradient(90deg,transparent,rgba(255,235,245,.68) 50%,transparent);
@@ -37,14 +37,14 @@
   --tab-shadow:var(--glass-rim),0 0 0 1px rgba(235,69,126,.14),0 14px 34px -6px rgba(90,20,55,.24);
   --tab-pill-shadow:var(--glass-rim); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --ice-glint:#c4f1ff; --leaf:#34c759; --leaf2:#22d3bd; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.22);
+  --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --ice-glint:#c4f1ff; --leaf:#34c759; --leaf2:#22d3bd; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.11);
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
   --ok:#5cd696; --ok-soft:rgba(24,72,50,.72);
-  --glass-bg:linear-gradient(135deg,rgba(102,56,90,.78) 0%,rgba(44,23,42,.62) 48%,rgba(28,14,28,.7) 78%,rgba(80,42,66,.74) 100%);
-  --glass-rim:inset 0 2px 1.5px rgba(255,242,248,.48),inset 1.5px 0 1.5px rgba(255,225,240,.28),inset 0 -1.5px 2.5px rgba(255,102,154,.36),inset -1px 0 2px rgba(247,198,84,.22);
+  --glass-bg:linear-gradient(160deg,rgba(64,37,59,.9) 0%,rgba(50,28,47,.86) 55%,rgba(56,31,50,.88) 100%);
+  --glass-rim:inset 0 1px .5px rgba(255,240,248,.16),inset 0 -1px 1px rgba(0,0,0,.22);
   --soft-rim:inset 0 1px 0 rgba(255,242,248,.16);
-  --card-shadow:var(--glass-rim),0 0 0 1px rgba(255,130,178,.14),0 14px 30px -8px rgba(0,0,0,.62),0 0 18px -8px rgba(255,102,154,.14);
+  --card-shadow:var(--glass-rim),0 0 0 .5px rgba(255,200,225,.1),0 10px 24px -12px rgba(0,0,0,.55);
   --in-shadow:inset 0 1.5px 3px rgba(0,0,0,.38),inset 0 -1px 1px rgba(255,220,240,.1);
   --bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 16%,rgba(255,85,155,.26) 0%,transparent 48%),radial-gradient(circle at 88% 20%,rgba(247,185,75,.18) 0%,transparent 46%),radial-gradient(circle at 82% 80%,rgba(165,90,235,.2) 0%,transparent 50%),radial-gradient(circle at 16% 84%,rgba(255,115,170,.16) 0%,transparent 46%);
   --top-shine:linear-gradient(90deg,transparent,rgba(255,235,245,.68) 50%,transparent);
