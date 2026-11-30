@@ -3967,7 +3967,8 @@ function renderChart() {
       ? `<text class="axis" x="${x(Math.round(last / 2))}" y="${H - 5}" text-anchor="middle">${fmt(mid)}</text>`
       : "") +
     `<text class="axis" x="${W - R}" y="${H - 5}" text-anchor="end">今天</text>` +
-    `<path d="${area}" fill="url(#hGrad)"/><path class="line${busy ? " faint" : ""}" d="${line}"/>` +
+    `<path d="${area}" fill="url(#hGrad)"/>` +
+    (busy ? "" : `<path class="line" d="${line}"/>`) +
     (busy ? `<path class="line trend" d="${trend}"/>` : "") +
     pts
       .map(
