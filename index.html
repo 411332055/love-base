@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=189">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=189">
+<link rel="manifest" href="manifest.webmanifest?v=190">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=190">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -16,13 +16,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=189">
+<link rel="stylesheet" href="style.css?v=190">
 </head>
 <body>
 
 <div class="splash" id="splash" aria-hidden="true">
   <div class="splash-card">
-    <div class="splash-names">🧊 寒冰 · 🍃 夏夏</div>
+    <div class="splash-names">寒冰 · 夏夏</div>
     <div class="splash-days" id="splashDays">在一起第 <b class="num" id="splashNum">1</b> 天</div>
     <div class="splash-sub">我們的戀愛遊戲基地</div>
   </div>
@@ -53,8 +53,8 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 </nav>
 
 <div class="wrap">
-  <div class="offline-bar" id="offlineBar" role="status" hidden>📡 目前離線 · 資料會先存在手機，有網路時自動同步</div>
-  <div class="update-bar" id="updateBar" role="status" hidden><span>✨ 基地有新版了</span><button class="btn ghost small" type="button" id="updateNow">馬上更新</button></div>
+  <div class="offline-bar" id="offlineBar" role="status" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2"/><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374"/><path d="M3 3l18 18"/></svg>目前離線 · 資料會先存在手機，有網路時自動同步</div>
+  <div class="update-bar" id="updateBar" role="status" hidden><span>基地有新版了</span><button class="btn ghost small" type="button" id="updateNow">馬上更新</button></div>
   <header class="hud" id="top">
     <div class="hud-top">
       <h1>我們的戀愛遊戲基地</h1>
@@ -143,12 +143,12 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <div class="full field">
           <div class="row between"><label for="dSay">今天想記下的事</label><button class="btn ghost small" type="button" id="dPromptBtn">靈感</button></div>
           <div class="sub" id="dPromptHint" hidden></div>
-          <textarea id="dSay" maxlength="1000" rows="3" placeholder="寫下今天發生的事，或按右上「💡 靈感」"></textarea>
+          <textarea id="dSay" maxlength="1000" rows="3" placeholder="寫下今天發生的事，或按右上「靈感」"></textarea>
         </div>
         <div class="full field"><span id="heartsLbl">今天的幸福指數（1～10）</span>
           <div class="hearts" id="hearts" role="radiogroup" aria-labelledby="heartsLbl"></div>
         </div>
-        <div class="full summary" hidden><span class="lbl">📝 今日小結</span>
+        <div class="full summary" hidden><span class="lbl">今日小結</span>
           <label>今天雖然……<textarea id="dS1" maxlength="200" rows="2"></textarea></label>
           <label>但因為有你……<textarea id="dS2" maxlength="200" rows="2"></textarea></label>
         </div>
@@ -170,7 +170,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     <div><h2>戀愛成就解鎖</h2><p class="sub">累積積分解鎖稱號。</p></div>
     <div class="ladder" id="ladderList"></div>
     <details class="month"><summary>其他稱號<span id="ladderN"></span></summary><div class="month-body"><div class="ladder" id="ladderRest"></div></div></details>
-    <div class="note">🎁 解鎖獎勵可以是：一次指定抱抱、一次約會、一次指定美食，或讓對方答應一個可愛的小願望。</div>
+    <div class="note">解鎖獎勵可以是：一次指定抱抱、一次約會、一次指定美食，或讓對方答應一個可愛的小願望。</div>
   </section>
 
   <section id="calendar" class="fold">
@@ -187,7 +187,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
       <div class="month-body">
         <div class="search-wrap"><input type="search" id="dSearch" placeholder="🔍 搜尋日記，例：拉麵" aria-label="搜尋日記" autocomplete="off"><button type="button" class="search-x" hidden aria-label="清除搜尋">✕</button></div>
         <div class="sub" id="dSearchN"></div>
-        <div class="filter" id="filter" role="group" aria-label="篩選日記"><button type="button" data-w="all" aria-pressed="true">全部</button><button type="button" data-w="me" aria-pressed="false">✍️ 我寫的</button><button type="button" data-w="them" aria-pressed="false">💌 對方寫的</button></div>
+        <div class="filter" id="filter" role="group" aria-label="篩選日記"><button type="button" data-w="all" aria-pressed="true">全部</button><button type="button" data-w="me" aria-pressed="false">我寫的</button><button type="button" data-w="them" aria-pressed="false">對方寫的</button></div>
         <div class="entries" id="entries"><div class="empty">還沒有日記。寫下第一篇，就是「我們的第 1 篇日記」。</div></div>
       </div>
     </details>
@@ -276,7 +276,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     </div></details>
     <div class="panel" id="gachaPanel">
       <div class="row between"><h3>回憶扭蛋機</h3><button class="btn ghost small" type="button" id="gachaBtn">抽一個回憶</button></div>
-      <div id="gachaBox"><div class="sub">按右上角「🎲 抽一個回憶」，隨機翻出以前的一天、一張照片或一題問答！</div></div>
+      <div id="gachaBox"><div class="sub">按右上角「抽一個回憶」，隨機翻出以前的一天、一張照片或一題問答！</div></div>
     </div>
   </section>
 
@@ -334,7 +334,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
             <p class="sub">只要設定一次，兩個人就能共用（完全免費、不用綁卡）：</p>
             <ol class="sub">
               <li>打開 <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>，點左上角「新專案」。</li>
-              <li>把裡面原本的程式碼全選刪掉，點下方「📋 複製郵差程式碼」貼進去。</li>
+              <li>把裡面原本的程式碼全選刪掉，點下方「複製郵差程式碼」貼進去。</li>
               <li>點右上角「部署 → 新增部署作業」，類型選「網頁應用程式」，<b>誰可以存取選「所有人」</b>，按部署並授權。</li>
               <li>複製拿到的「網頁應用程式網址（…/exec）」貼在下面按儲存就完成了！</li>
             </ol>
@@ -366,7 +366,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
             <p class="sub">設定一次後，每個月 1 號會自動把日記和原圖存進你的 Google 雲端硬碟「戀愛基地備份」資料夾，並寄信通知空間用量（Android 和 iPhone 都通用，完全免費）：</p>
             <ol class="sub">
               <li>打開 <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>，點左上角「新專案」。</li>
-              <li>把裡面原本的程式碼全選刪掉，點下方「📋 複製自動備份程式碼」貼進去（會自動帶入目前的暗號，請勿分享給別人），按儲存。</li>
+              <li>把裡面原本的程式碼全選刪掉，點下方「複製自動備份程式碼」貼進去（會自動帶入目前的暗號，請勿分享給別人），按儲存。</li>
               <li>在上方函式選單選擇 <b>setupMonthlyTrigger</b>，點「▶ 執行」並允許存取 Google 雲端硬碟與寄信權限。</li>
               <li>完成！系統會立刻先幫你備份一次，之後每個月 1 號自動備份。</li>
             </ol>
@@ -392,7 +392,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <p class="sub" id="origState"></p>
         <ol class="sub">
           <li>用電腦打開 <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>。設定過「每月自動備份」就打開那個專案；沒有的話點左上角「新專案」。</li>
-          <li>把原本的程式碼全選刪掉，按下面「📋 複製程式碼」貼上，按儲存（會自動帶入暗號，請勿分享這個專案）。</li>
+          <li>把原本的程式碼全選刪掉，按下面「複製程式碼」貼上，按儲存（會自動帶入暗號，請勿分享這個專案）。</li>
           <li>右上角「部署」→「新增部署作業」→ 左邊齒輪選「網頁應用程式」→ 執行身分選「我」、誰可以存取選「<b>所有人</b>」→ 部署。第一次會要你允許存取 Google 雲端硬碟，按允許。</li>
           <li>複製「網頁應用程式」的網址（https://script.google.com/macros/s/…/exec），貼到下面，按「測試並儲存」。</li>
         </ol>
@@ -432,7 +432,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <li>心情不好也可以來這裡討抱抱。</li>
         <li>所有可愛、搞笑、丟臉的瞬間都值得紀錄！</li>
       </ol>
-      <p class="sub">🏁 終極目標：解鎖更多兩個人的回憶，成為彼此最好的玩伴！</p>
+      <p class="sub">終極目標：解鎖更多兩個人的回憶，成為彼此最好的玩伴！</p>
     </details>
   </section>
 </div>
@@ -452,12 +452,12 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=189" alt="" width="76" height="76">
+    <img class="gate-logo" src="icon-192.png?v=190" alt="" width="76" height="76">
     <h2>進入你們的基地</h2>
     <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地、看到同一份進度。暗號只有你們知道，別人猜不到就進不來。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
     <div class="field">你是誰？
-      <div class="pick" id="namePick"><button type="button" data-n="寒冰">🧊 我是寒冰</button><button type="button" data-n="夏夏">🍃 我是夏夏</button></div>
+      <div class="pick" id="namePick"><button type="button" data-n="寒冰"><i class="av" aria-hidden="true">寒</i>我是寒冰</button><button type="button" data-n="夏夏"><i class="av av2" aria-hidden="true">夏</i>我是夏夏</button></div>
       <input type="hidden" id="gateName">
     </div>
     <button class="btn" type="submit">進入基地</button>
@@ -478,6 +478,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=189"></script>
+<script src="app.js?v=190"></script>
 </body>
 </html>

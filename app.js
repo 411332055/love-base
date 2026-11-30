@@ -54,6 +54,50 @@ const DIARY_XP = 10,
   STREAK_STEP = 7;
 const NOSAVE = "沒存到，請再試一次";
 
+// 線條圖示（Tabler Icons，MIT）
+const ICONS = {
+  notebook:
+    '<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18"/><path d="M13 8l2 0"/><path d="M13 12l2 0"/>',
+  sparkles:
+    '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/>',
+  photo:
+    '<path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/>',
+  gift: '<path d="M3 8m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z"/><path d="M12 8l0 13"/><path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"/>',
+  mobile:
+    '<path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14z"/><path d="M11 4h2"/><path d="M12 17v.01"/>',
+  bell: '<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/>',
+  cloud:
+    '<path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1"/><path d="M9 15l3 -3l3 3"/><path d="M12 12l0 9"/>',
+  heart: '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/>',
+  calendar:
+    '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>',
+  hourglass:
+    '<path d="M6.5 7h11"/><path d="M6.5 17h11"/><path d="M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1z"/><path d="M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1z"/>',
+  flame:
+    '<path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/>',
+  ticket:
+    '<path d="M15 5l0 2"/><path d="M15 11l0 2"/><path d="M15 17l0 2"/><path d="M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-3a2 2 0 0 0 0 -4v-3a2 2 0 0 1 2 -2"/>',
+  star: '<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>',
+  message:
+    '<path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>',
+  wifioff:
+    '<path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2"/><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374"/><path d="M3 3l18 18"/>',
+};
+const EMO_IC = {
+  "💌": "notebook",
+  "📷": "photo",
+  "🎲": "sparkles",
+  "🌠": "heart",
+  "⏳": "hourglass",
+  "💬": "message",
+  "📝": "notebook",
+  "🤗": "heart",
+  "💞": "heart",
+};
+// 清單文字最前面的表情符號換成同一套線條圖示（沒對應的就拿掉）
+const leadIco = (t) =>
+  String(t).replace(/^((?:\p{Extended_Pictographic}\uFE0F?\u200d?)+)\s*/u, (m, e) => (EMO_IC[e] ? ico(EMO_IC[e]) : ""));
+const ico = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 const $ = (id) => document.getElementById(id);
 let entries = []; // diary docs
 // 新功能的資料存在 done/x~集合~id，沿用現有的 Firebase 規則，不用另外開權限
@@ -477,9 +521,9 @@ function renderStreak() {
         .filter(Boolean),
     ]);
   $("streak").innerHTML =
-    `<span>🔥 連續<span class="num">${n}</span>天</span><span class="muted">再 ${STREAK_STEP - (n % STREAK_STEP)}` +
-    ` 天 +${STREAK_BONUS} XP</span><span>🎫 補簽卡 ${Math.max(0, cards)}` +
-    ` 張</span><span class="muted">今日打卡：${NAMES.map((nm) => `${NAME_IC[nm]} ${nm} ${todayWho.has(nm) ? "✓" : "還沒"}`).join(" · ")}</span>` +
+    `<span>${ico("flame")}連續<span class="num">${n}</span>天</span><span class="muted">再 ${STREAK_STEP - (n % STREAK_STEP)}` +
+    ` 天 +${STREAK_BONUS} XP</span><span>${ico("ticket")}補簽卡 ${Math.max(0, cards)}` +
+    ` 張</span><span class="muted">今日打卡：${NAMES.map((nm) => `${avatar(nm)}${nm} ${todayWho.has(nm) ? "✓" : "還沒"}`).join(" · ")}</span>` +
     `${repair ? `<button class="btn" type="button" id="fixBtn">補上 ${gap.length > 1 ? `${md(gap[gap.length - 1])}～${md(gap[0])}（用 ${gap.length} 張）` : md(c)}</button>` : ""}`;
   if (repair)
     $("fixBtn").onclick = async () => {
@@ -571,7 +615,7 @@ function renderBdays() {
     if (nx < t) nx = new Date(t.getFullYear() + 1, b.m - 1, b.d);
     const left = Math.round((nx - t) / 864e5),
       who = n === myName() ? "我" : n;
-    return `<span>${left === 0 ? `🎂 今天是${who}的生日！` : `🎂 ${who}的生日還有 ${left} 天`}</span>`;
+    return `<span>${ico("gift")}${left === 0 ? `今天是${who}的生日！` : `${who}的生日還有 ${left} 天`}</span>`;
   }).join("");
   const f = $("bdayForm");
   if (f.contains(document.activeElement)) return;
@@ -619,7 +663,7 @@ function renderAnniv() {
       ? `🎉 今天是我們的 ${t.getFullYear() - LOVE_START.getFullYear()} 週年！`
       : isMile
         ? `🎉 今天是在一起第<span class="num">${n}</span>天紀念日！`
-        : `💝 在一起第<span class="num">${n}</span>天`) +
+        : `${ico("heart")}在一起第<span class="num">${n}</span>天`) +
     `<span class="left">距離 ${LOVE_START.getMonth() + 1}/${LOVE_START.getDate()} 週年還有 ${left} 天</span>`;
 }
 
@@ -735,7 +779,7 @@ function photoBtn(p, cls, editable = false, eager = false) {
     : "";
   return (
     `<button type="button" class="${cls}" data-open="${esc(p.id)}" aria-label="${esc(p.by)} 的照片${p.cap ? "：" + esc(p.cap) : ""}"><img src="${p.th}` +
-    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async"><span class="nm">${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? " 💬" : ""}</span>${editBadge}</button>`
+    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async"><span class="nm">${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>`
   );
 }
 // 今天的照片是大圖，縮圖（420 像素）放大會糊：先顯示縮圖，背景載網站上的清楚版本（pics，最長邊 1280）換上。
@@ -1950,17 +1994,18 @@ function subPhotos() {
 }
 
 const NAME_KEY = "love-base-name",
-  NAMES = ["寒冰", "夏夏"],
-  NAME_IC = { 寒冰: "🧊", 夏夏: "🍃" };
+  NAMES = ["寒冰", "夏夏"];
+// 名字前面的小頭像（iOS 聯絡人那種圓形，裡面是名字第一個字）
+const avatar = (n) =>
+  `<i class="av${n === NAMES[1] ? " av2" : ""}" aria-hidden="true">${esc(String(n || "?").slice(0, 1))}</i>`;
 function myName() {
   return lsGet(NAME_KEY);
 }
 let who = "all";
 function byChip(n) {
   if (!n) return '<span class="by">未署名</span>';
-  const me = n === myName(),
-    ic = NAME_IC[n] || "✍️";
-  return `<span class="by ${me ? "me" : "them"}">${ic} ${esc(n)}${me ? "（我）" : ""}</span>`;
+  const me = n === myName();
+  return `<span class="by ${me ? "me" : "them"}">${avatar(n)}${esc(n)}${me ? "（我）" : ""}</span>`;
 }
 function diaryDl(e) {
   return [
@@ -1985,7 +2030,7 @@ function diaryCard(e, where, n) {
     cls =
       (e.by ? (e.by === me ? "me" : "them") : "") +
       (justIn && !justIn.popped && justIn.id === e.id && where === "today" ? " just-in" : ""),
-    star = e.happy ? `⭐ ${esc(e.happy)}/10` : "";
+    star = e.happy ? `${ico("star")}${esc(e.happy)}/10` : "";
   const head = n
     ? `<header><b>我們的第 ${n} 篇日記</b><span>${esc(e.date)}${star ? " · " + star : ""}</span></header><div>${byChip(e.by)}</div>`
     : `<header><div>${byChip(e.by)}</div><span>${star}</span></header>`;
@@ -2187,7 +2232,10 @@ let heartDragged = false,
 (function buildHearts() {
   $("hearts").innerHTML =
     [...Array(10)]
-      .map((_, i) => `<button type="button" role="radio" aria-label="${i + 1} 分" data-v="${i + 1}">⭐</button>`)
+      .map(
+        (_, i) =>
+          `<button type="button" role="radio" aria-label="${i + 1} 分" data-v="${i + 1}">${ico("star")}</button>`,
+      )
       .join("") + '<span class="score" id="score"></span>';
   $("hearts").addEventListener("click", (ev) => {
     if (heartDragged) return;
@@ -2542,8 +2590,8 @@ function renderDraw() {
     shownAns = over ? ans : mine ? [mine] : [];
   $("drawWho").hidden = false;
   $("drawWho").textContent =
-    (r === t ? "" : over ? "✅ 今天剛揭曉的題目 · " : "📌 還沒揭曉的題目 · ") +
-    `🎲 ${r.by ? nameOf(r.by) : "有人"} 在 ${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())} 抽的`;
+    (r === t ? "" : over ? "今天剛揭曉的題目 · " : "還沒揭曉的題目 · ") +
+    `${r.by ? nameOf(r.by) : "有人"} 在 ${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())} 抽的`;
   if (over) ansEditing = false;
   $("ansForm").hidden = !!mine && (!ansEditing || over);
   if (!mine && !ansEditing && document.activeElement !== $("ansText") && !$("ansText").value) {
@@ -3481,7 +3529,7 @@ function onThisDayHits() {
 }
 function renderOnThisDay() {
   const hits = onThisDayHits(),
-    title = hits.length === 1 ? `🕰️ ${hits[0][0]}` : "🕰️ 那年的今天",
+    title = hits.length === 1 ? hits[0][0] : "那年的今天",
     n = hits.reduce((s, [, , es, ps]) => s + es.length + ps.length, 0),
     sub = !hits.length
       ? "尚無紀錄"
@@ -3497,7 +3545,7 @@ function renderOnThisDay() {
             `${es
               .map(
                 (e) =>
-                  `<div>${byChip(e.by)}${e.happy ? ` <span class="edited">⭐ ${esc(e.happy)}/10</span>` : ""}</div>` +
+                  `<div>${byChip(e.by)}${e.happy ? ` <span class="edited">${ico("star")}${esc(e.happy)}/10</span>` : ""}</div>` +
                   `<dl>${diaryDl(e)}</dl>${diaryQuote(e)}`,
               )
               .join("")}` +
@@ -3511,7 +3559,7 @@ function renderTodayFlashback() {
   if (!btn) return;
   const hits = onThisDayHits();
   btn.hidden = !hits.length;
-  if (hits.length) btn.textContent = "🕰️ " + hits[0][0];
+  if (hits.length) btn.textContent = hits[0][0];
 }
 function renderChart() {
   const box = $("hChart"),
@@ -3550,7 +3598,7 @@ function renderChart() {
     `<text class="axis" x="${L}" y="${H - 4}">${fmt(days[0])}</text><text class="axis" x="${W - R}" y="${H - 4}` +
     `" text-anchor="end">今天</text><polygon points="${areaPts}" fill="url(#hGrad)"/><polyline class="line" points="${polyPts}` +
     `"/>${pts.map((p, n) => `<circle class="dot" data-n="${n}" cx="${x(p.i)}" cy="${y(p.v)}" r="5"/>`).join("")}</svg>` +
-    `<button type="button" class="tip hint">👆 在曲線上左右滑，看每一天</button>`;
+    `<button type="button" class="tip hint">在曲線上左右滑，看每一天</button>`;
   const svg = box.querySelector("svg"),
     tip = box.querySelector(".tip");
   // 手指在曲線上左右滑（或滑鼠移過去），經過哪一天就顯示那天的分數；點提示就跳到月曆的那一天
@@ -3562,7 +3610,7 @@ function renderChart() {
     if (p === picked) return;
     if (picked) sliderTick();
     picked = p;
-    tip.textContent = `${fmt(p.d)} · ⭐ ${Math.round(p.v * 10) / 10} · 看那天 ›`;
+    tip.textContent = `${fmt(p.d)} · 幸福指數 ${Math.round(p.v * 10) / 10} · 看那天 ›`;
     tip.classList.remove("hint");
     tip.style.left = Math.min(80, Math.max(20, (x(p.i) / W) * 100)) + "%";
     svg.querySelectorAll(".dot").forEach((c) => c.classList.toggle("sel", +c.dataset.n === pts.indexOf(p)));
@@ -3604,8 +3652,8 @@ function renderMonth() {
   $("mStats").innerHTML = tiles.map(statTile).join("");
   const funny = es.filter((e) => e.funny).slice(-3);
   $("mBest").innerHTML =
-    (best ? `<p>⭐ 最幸福的一天：${esc(best.date)}（${esc(best.happy)}/10）${esc(bookSay(best))}</p>` : "") +
-      funny.map((e) => `<p>🤪 ${esc(e.by || "")} ${esc(e.date)}：${esc(e.funny)}</p>`).join("") ||
+    (best ? `<p>${ico("star")}最幸福的一天：${esc(best.date)}（${esc(best.happy)}/10）${esc(bookSay(best))}</p>` : "") +
+      funny.map((e) => `<p>${esc(e.by || "")} ${esc(e.date)}：${esc(e.funny)}</p>`).join("") ||
     '<p class="sub">這個月還沒有日記。</p>';
 }
 $("mPick").onchange = renderMonth;
@@ -3657,7 +3705,7 @@ $("gachaBtn").onclick = () => {
         k: "e:" + e.id,
         html:
           `<article class="entry"><header><b>${esc(e.date)} 的日記</b>` +
-          `<span>${esc(e.by || "")}${e.happy ? ` · ⭐ ${esc(e.happy)}/10` : ""}</span></header>` +
+          `<span>${esc(e.by || "")}${e.happy ? ` · ${ico("star")}${esc(e.happy)}/10` : ""}</span></header>` +
           `<dl>${diaryDl(e)}</dl>${diaryQuote(e)}` +
           `${phs.length ? `<div class="wall-grid">${phs.map((p) => photoBtn(p, "")).join("")}</div>` : ""}${jumpBtn(e.date)}</article>`,
       });
@@ -4068,7 +4116,7 @@ function backupHtml(b) {
     const phs = [...(first ? dailyPhotosByKey.get(e.date + "_" + e.by) || [] : []), ...(photosByEntry.get(e.id) || [])];
     return (
       `<article><h3>${esc(e.date)}（${wk[dt.getDay()]}）<span>${esc(e.by || "未署名")}` +
-      `${e.happy ? ` · ⭐ ${esc(e.happy)}/10` : ""}</span></h3>` +
+      `${e.happy ? ` · ${ico("star")}${esc(e.happy)}/10` : ""}</span></h3>` +
       `<dl>${[
         ["心情", e.mood],
         ["吃了", e.food],
@@ -4772,7 +4820,7 @@ function renderAway() {
     [freshEntries, (n) => `💌 寫了 ${n} 篇日記`, entryTarget, entryTarget === "calendar" ? entryDate : ""],
     [photos.filter(fresh), (n) => `📷 傳了 ${n} 張照片`, "photos"],
     [store.answers.filter(fresh), (n) => `🎲 回答了 ${n} 題抽題`, "draw"],
-    [store.wishes.filter(fresh), (n) => `🌠 許了 ${n} 個願望`, "wishes"],
+    [store.wishes.filter(fresh), (n) => `🌠 記了 ${n} 件想一起做的事`, "wishes"],
     [store.capsules.filter(fresh), (n) => `⏳ 封存了 ${n} 顆膠囊`, "capsule"],
     [freshReplies, (n) => `💬 回應了你的日記（${n}）`, replyTarget, replyTarget === "calendar" ? replyDate : ""],
     [store.reviews.filter(fresh), () => "📝 寫了這週回顧", dow(today()) === 6 ? "todayBox" : "reviewBox"],
@@ -4805,7 +4853,7 @@ function renderAway() {
   card.innerHTML =
     `<div class="row between"><h3>你不在時，${esc(name)}…</h3>` +
     `<button class="btn ghost" type="button" id="awayOk">知道了</button></div>` +
-    `<div class="away-list">${groups.map((g) => `<a href="#${g[2]}"${g[3] ? ` data-awayday="${esc(g[3])}"` : ""}>${g[1](g[0].length)}</a>`).join("")}</div>`;
+    `<div class="away-list">${groups.map((g) => `<a href="#${g[2]}"${g[3] ? ` data-awayday="${esc(g[3])}"` : ""}>${leadIco(g[1](g[0].length))}</a>`).join("")}</div>`;
   card.hidden = false;
   syncNotices();
   card.querySelectorAll("[data-awayday]").forEach(
@@ -4838,17 +4886,17 @@ function renderHug() {
   $("hugState").innerHTML = [
     ...incoming.map(
       (h) =>
-        `<div class="hug-msg"><div><b>🤗 ${esc(h.by)} 想要抱抱</b>${h.text ? `<p>${esc(h.text)}</p>` : ""}<small>${t(h.at)}` +
-        `</small></div><button class="btn" type="button" data-hugback="${esc(h.id)}">抱回去 💞</button></div>`,
+        `<div class="hug-msg"><div><b>${ico("heart")}${esc(h.by)} 想要抱抱</b>${h.text ? `<p>${esc(h.text)}</p>` : ""}<small>${t(h.at)}` +
+        `</small></div><button class="btn" type="button" data-hugback="${esc(h.id)}">抱回去</button></div>`,
     ),
     ...back.map(
       (h) =>
-        `<div class="hug-msg"><div><b>💞 ${esc(h.backBy)} 抱你了！</b><small>${t(h.backAt)}</small></div>` +
+        `<div class="hug-msg"><div><b>${ico("heart")}${esc(h.backBy)} 抱你了！</b><small>${t(h.backAt)}</small></div>` +
         `<button class="btn ghost" type="button" data-hugack="${esc(h.id)}">收到</button></div>`,
     ),
     ...(mine
       ? [
-          `<div class="hug-msg"><div><b>🫂 你討抱抱了，等對方回應…</b>${mine.text ? `<p>${esc(mine.text)}</p>` : ""}</div>` +
+          `<div class="hug-msg"><div><b>${ico("heart")}你討抱抱了，等對方回應…</b>${mine.text ? `<p>${esc(mine.text)}</p>` : ""}</div>` +
             `<button class="btn ghost" type="button" data-hugcancel="${esc(mine.id)}">收回</button></div>`,
         ]
       : []),
@@ -4916,9 +4964,9 @@ function renderTodo() {
     tk = key(t),
     me = myName(),
     items = [];
-  if (store.hugs.some((h) => h.by && h.by !== me && !h.backAt)) items.push([false, "🤗 抱抱對方", "hugCard"]);
+  if (store.hugs.some((h) => h.by && h.by !== me && !h.backAt)) items.push([false, "抱抱對方", "hugCard"]);
   if (dow(t) === 6) items.push([store.reviews.some((r) => r.date === tk && r.by === me), "📝 寫這週回顧", "todayBox"]);
-  if (db) items.push([!!myPhoto(tk), "📷 上傳我的照片", "diary"]);
+  if (db) items.push([!!myPhoto(tk), "上傳我的照片", "diary"]);
   const r = shownRound(),
     ans = r ? pairOf(r.id) : [],
     answered = ans.some((a) => a.by === me),
@@ -4933,7 +4981,7 @@ function renderTodo() {
     all = n === items.length;
   $("todoCard").innerHTML =
     `<div class="row between"><h3>${all ? "今天都完成了 🎉" : "今天還差什麼"}</h3><span class="num">${n} / ${items.length}</span>` +
-    `</div>${items.map(([ok, label, id]) => `<a class="todo-i ${ok ? "ok" : ""}" href="#${id}"><span class="tick" aria-hidden="true">✓</span>${label}${ok ? '<span class="sr-only">（已完成）</span>' : ""}</a>`).join("")}`;
+    `</div>${items.map(([ok, label, id]) => `<a class="todo-i ${ok ? "ok" : ""}" href="#${id}"><span class="tick" aria-hidden="true">✓</span>${leadIco(label)}${ok ? '<span class="sr-only">（已完成）</span>' : ""}</a>`).join("")}`;
 }
 const NOTICE_IDS = ["newNudge", "remindNudge", "planNudge", "iosNudge", "capNudge", "bkNudge", "picNudge", "awayCard"];
 let noticesExpanded = false;
@@ -5099,10 +5147,10 @@ function renderLayoutList() {
     last = layout.order.length - 1;
   box.innerHTML = layout.order
     .map((id, i) => {
-      const [label, ic] = SEC_META[id],
+      const [label] = SEC_META[id],
         off = layout.hidden.includes(id);
       return (
-        `<div class="citem ${off ? "off" : ""}"><span>${ic} ${label}</span><div class="layout-acts">` +
+        `<div class="citem ${off ? "off" : ""}"><span>${label}</span><div class="layout-acts">` +
         `<button class="btn ghost" type="button" data-move="-1" data-id="${id}" aria-label="${label}` +
         ` 往前" ${i ? "" : "disabled"}>↑</button><button class="btn ghost" type="button" data-move="1" data-id="${id}` +
         `" aria-label="${label} 往後" ${i < last ? "" : "disabled"}>↓</button>` +
@@ -5965,7 +6013,7 @@ function entryExtras(e, where) {
   const upLabel = diaryUpProg ? `上傳中 ${diaryUpProg}…` : "上傳中…";
   const addBtn = canAdd
     ? `<button type="button" class="btn ghost" data-addph="${esc(e.id)}" ${diaryUp === e.id ? "disabled" : ""}` +
-      `>${diaryUp === e.id ? upLabel : "📷 加照片"}</button>`
+      `>${diaryUp === e.id ? upLabel : "加照片"}</button>`
     : "";
   const acts =
     `<div class="acts">${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">編輯</button>` : ""}` +
@@ -5984,7 +6032,7 @@ function entryExtras(e, where) {
       return (
         `<button type="button" class="react-btn ${mine ? "on" : ""}" data-react="${esc(e.id)}" data-em="${em}" ` +
         `aria-pressed="${mine}" title="${who.length ? esc(who.join("、")) : "按表情"}">${em}` +
-        `${who.length ? `<small>${who.map((n) => NAME_IC[n] || esc(n)).join("")}</small>` : ""}</button>`
+        `${who.length ? `<small>${who.map((n) => avatar(n)).join("")}</small>` : ""}</button>`
       );
     })
     .join("");
@@ -6132,8 +6180,19 @@ function setNudge(id, show, text, href, goLabel, laterLabel, onLater, onGo) {
     syncNotices();
     return;
   }
+  // 每一種提醒有自己的線條圖示，文字前面的表情符號拿掉
+  const NUDGE_IC = {
+    newNudge: "heart",
+    remindNudge: "gift",
+    planNudge: "calendar",
+    iosNudge: "mobile",
+    capNudge: "hourglass",
+    bkNudge: "cloud",
+    picNudge: "photo",
+  };
+  const body = String(text).replace(/^(?:\p{Extended_Pictographic}\uFE0F?\u200d?)+\s*/u, "");
   box.innerHTML =
-    `<div class="row between"><span>${text}</span><div class="row">` +
+    `<div class="row between"><span class="nudge-t">${NUDGE_IC[id] ? ico(NUDGE_IC[id]) : ""}${body}</span><div class="row">` +
     `<a class="btn" href="#${href}">${goLabel}</a>` +
     `<button class="btn ghost" type="button">${laterLabel}</button></div></div>`;
   box.hidden = false;
@@ -7211,7 +7270,7 @@ function renderBookShell(title, sub, range, summary, bodyHtml) {
   $("bookBody").innerHTML =
     `<div class="book-cover"><b>${title}</b><span>${sub}</span><span>${range}</span></div>` +
     `<div class="stats">${tiles.map(statTile).join("")}</div>` +
-    `${best ? `<div class="note">⭐ 最幸福的一天：${esc(best.date)}（${esc(best.happy)}/10）${esc(bookSay(best))}</div>` : ""}` +
+    `${best ? `<div class="note">${ico("star")}最幸福的一天：${esc(best.date)}（${esc(best.happy)}/10）${esc(bookSay(best))}</div>` : ""}` +
     `${bodyHtml}${wishesHtml}`;
 }
 function renderMonthBook() {
@@ -7266,7 +7325,7 @@ function renderMonthBook() {
   const funs = es.filter((e) => e.funny).slice(-3);
   const funsHtml = funs.length
     ? `<article class="entry book-m"><header><b>這個月好笑的事</b></header>` +
-      funs.map((e) => `<div>🤪 ${esc(e.funny)} <small>(${esc(e.by || "")} · ${esc(e.date)})</small></div>`).join("") +
+      funs.map((e) => `<div>${esc(e.funny)} <small>(${esc(e.by || "")} · ${esc(e.date)})</small></div>`).join("") +
       `</article>`
     : "";
   renderBookShell(`${yy} 年 ${mm} 月`, "月底總結", `${a} ～ ${b}`, summary, `${photosHtml}${quotesHtml}${funsHtml}`);
@@ -7323,7 +7382,7 @@ function renderYearBook() {
             : ""
         }` +
         `${top ? `<blockquote>${esc(bookSay(top))}<br><small>${esc(top.by || "")} · ${esc(top.date)}</small></blockquote>` : ""}` +
-        `${fun ? `<div>🤪 ${esc(fun.funny)} <small>(${esc(fun.by || "")})</small></div>` : ""}</article>`
+        `${fun ? `<div>${esc(fun.funny)} <small>(${esc(fun.by || "")})</small></div>` : ""}</article>`
       );
     })
     .join("");
@@ -7656,7 +7715,7 @@ function renderWeekRecap(t) {
           `</div>${ps.length > 6 ? `<div class="hint left-hint">還有 ${ps.length - 6} 張在照片牆</div>` : ""}`
         : ""
     }` +
-    `${best ? `<div class="recap-i">⭐ 最幸福的一天：${label(best.date)} ${esc(best.by || "")} ${esc(best.happy)}/10</div>` : ""}` +
+    `${best ? `<div class="recap-i">${ico("star")}最幸福的一天：${label(best.date)} ${esc(best.by || "")} ${esc(best.happy)}/10</div>` : ""}` +
     `${es.map((e) => `<div class="recap-i"><b>${label(e.date)}</b>${esc(e.by || "")}：${esc(String(say(e)).slice(0, 60))}</div>`).join("")}`;
 }
 $("reviewText").addEventListener("input", () => {
@@ -7953,7 +8012,7 @@ async function renderPush() {
     ep = await checkLocalSub(),
     mySub = ep ? subs.find((s) => s.ep === ep && s.by === myName()) : null;
   $("pushState").textContent = mySub ? "已開啟" : "未開啟";
-  $("pushToggle").textContent = mySub ? "🔕 關閉這台裝置的通知" : "🔔 在這台裝置開啟通知";
+  $("pushToggle").textContent = mySub ? "關閉這台裝置的通知" : "在這台裝置開啟通知";
   $("pushToggle").className = mySub ? "btn ghost" : "btn";
   $("pushTest").hidden = !subs.length || !hasUrl;
   $("pushUrlSt").textContent = hasUrl ? "✓ 已設定" : "尚未設定";

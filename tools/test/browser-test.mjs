@@ -530,7 +530,7 @@ for (const [theme, width] of [
   const svgBox = await (await page.$(".chart svg")).boundingBox();
   await page.tap(".chart svg", { position: { x: svgBox.width * 0.6, y: svgBox.height / 2 } });
   await page.waitForTimeout(200);
-  const tipShown = await page.$eval(".chart .tip", (t) => !t.hidden && /⭐/.test(t.textContent));
+  const tipShown = await page.$eval(".chart .tip", (t) => !t.hidden && /幸福指數 \d/.test(t.textContent));
   if (!tipShown) fail("點幸福指數曲線沒有顯示分數");
   else {
     await page.tap(".chart .tip");
