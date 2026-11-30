@@ -8057,6 +8057,35 @@ async function origFetch(p) {
     return null;
   }
 }
+// 對方新傳的原圖先在背景抓到手機裡：打開對方的照片按下載／分享就不用等 Google（一張要好幾秒）
+// 只抓最近 7 天、最多 6 張，一張一張抓；省數據、確定是行動網路、網站在背景時不抓；10 分鐘最多跑一次
+const ORIG_PRE_DAYS = 7,
+  ORIG_PRE_N = 6;
+let origPreBusy = false;
+async function prefetchPartnerOrigs() {
+  const c = navigator.connection;
+  if (origPreBusy || !origUrl() || !navigator.onLine || document.hidden) return;
+  if (c && (c.saveData || c.type === "cellular")) return;
+  if (Date.now() - (prefetchPartnerOrigs.at || 0) < 600000) return;
+  prefetchPartnerOrigs.at = Date.now();
+  origPreBusy = true;
+  try {
+    const me = myName(),
+      since = key(addDays(today(), -ORIG_PRE_DAYS)),
+      list = calAllPhotos()
+        .filter((p) => p.orig && p.by && p.by !== me && String(p.date) >= since)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+        .slice(0, ORIG_PRE_N);
+    for (const p of list) {
+      if (document.hidden || !navigator.onLine) break;
+      if (await origKept(p.orig)) continue;
+      await origFetch(p);
+    }
+  } catch (e) {
+  } finally {
+    origPreBusy = false;
+  }
+}
 function renderOrigState() {
   const el = $("origState");
   if (!el) return;
@@ -8571,7 +8600,10 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) hiddenAt = Date.now();
   else {
     checkRollover();
-    if (dataReady) origWarm();
+    if (dataReady) {
+      origWarm();
+      setTimeout(prefetchPartnerOrigs, 8000);
+    }
     // 回到 App 時正停在日記頁：剛剛背景收到的對方日記／照片算看過
     if (view === "quests" && db && dataReady && (partnerNew().diary.length || partnerNew().pics.length)) {
       markPartnerSeen(phWho === "other" ? "all" : "diary");
@@ -9605,6 +9637,7 @@ $("logout").onclick = () => {
       R.classList.add("ready");
       prerenderIdle();
       setTimeout(origWarm, 3000); // 先叫醒 Google 的程式，之後下載原圖不用等它睡醒
+      setTimeout(prefetchPartnerOrigs, 8000);
       updateSyncStatus();
       renderToday();
       purgeExpired();
