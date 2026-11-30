@@ -720,6 +720,16 @@ details>summary:active{transform:scale(.98);opacity:.75;transition-duration:.08s
 a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;word-break:break-all;font-weight:600}
 /* 願望：約定日期膠囊、完成後「看那天」 */
 .wish-extra{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* 往左滑刪除：紅色刪除鈕藏在卡片後面右側 */
+.swipe{position:relative;border-radius:16px;overflow:hidden;isolation:isolate}
+.swipe>.wish{position:relative;z-index:1;transition:transform .28s cubic-bezier(.22,1,.36,1);touch-action:pan-y}
+.swipe-del{position:absolute;inset:0 0 0 auto;width:96px;padding-left:8px;border:0;border-radius:0 16px 16px 0;background:#ff3b30;color:#fff;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;opacity:0;transition:opacity .2s}
+.swipe-del svg.ic{width:20px;height:20px;margin:0}
+.swipe.open .swipe-del,.swipe:has(>.wish[style*="translate"]) .swipe-del{opacity:1}
+/* 手機用滑的，不顯示刪除鈕；電腦（滑鼠）沒有滑動手勢，滑鼠移到那一筆上才出現垃圾桶 */
+.wish-del{margin-left:auto;display:none;padding:4px 8px}
+.wish-del svg.ic{margin:0;width:16px;height:16px}
+@media (hover:hover) and (pointer:fine){.wish-del{display:inline-flex;opacity:0;transition:opacity .15s}.wish:hover .wish-del,.wish-del:focus-visible{opacity:1}.swipe-del{display:none}}
 .wish-by{font-size:13px;color:var(--muted)}
 .wish-extra .del{margin-left:auto}
 .ideas{display:flex;flex-direction:column;gap:10px;margin-top:10px}
@@ -832,3 +842,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .date-today{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:10px}
 .date-today-h{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .cal-date .tl{margin-top:6px}
+@media (hover:hover) and (pointer:fine){.touch-only{display:none}}
+/* 「兩人同步中」可以點來重新同步：後面放一個小小的重新整理圖示 */
+#status .st-re{display:inline-flex;margin-left:2px;padding-left:6px;border-left:.5px solid var(--line);opacity:.75}
+#status .st-re svg.ic{width:13px;height:13px;margin:0}
+#status:active .st-re svg.ic{transform:rotate(-180deg);transition:transform .3s}

@@ -3088,6 +3088,7 @@ function renderWishes() {
       )
       .join("") + `<button type="button" class="plan-pill" data-todate="${esc(w.id)}">＋ 排進約會</button>`;
   const item = (w) =>
+    `<div class="swipe"><button class="swipe-del del" type="button" data-id="${esc(w.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
     `<div class="wish${w.done ? " done" : wishDates(w.id).length ? " planned" : ""}"><div class="t">` +
     `<button type="button" class="idea-cat" data-cat="${esc(w.id)}" aria-expanded="${catOpen === w.id}" aria-label="分類：${catOf(w)?.[0] || "未分類"}，點一下選分類">${catIco(w)}</button>` +
     `<b>${escLink(w.text)}</b></div>` +
@@ -3107,7 +3108,7 @@ function renderWishes() {
           ? `<button type="button" class="btn ghost small" data-wday="${esc(w.doneDate)}">看那天${ico("chevR")}</button>`
           : ""
         : planPill(w)
-    }<button class="btn ghost del" type="button" data-id="${esc(w.id)}">刪除</button></div></div>`;
+    }<button class="btn ghost del wish-del" type="button" data-id="${esc(w.id)}" aria-label="刪除">${ico("trash")}</button></div></div></div>`;
   box.innerHTML =
     open.map(item).join("") +
     (closed.length
@@ -3153,6 +3154,83 @@ function renderWishes() {
   );
   if (q) markHits(box, q, ".wish .t b");
   armDelete(box, "wishes");
+  // 往左滑露出紅色的「刪除」，點下去就刪（刪掉的可以從設定的垃圾桶復原），跟 iPhone 一樣
+  box.querySelectorAll(".swipe-del").forEach((b) => (b.onclick = () => delDoc("wishes", b.dataset.id)));
+  bindSwipeRows(box);
+}
+// 清單往左滑出刪除鈕：一次只開一列，點別的地方就收起來
+const SWIPE_W = 88;
+let swipeOpen = null;
+function closeSwipe(except) {
+  if (swipeOpen && swipeOpen !== except) {
+    swipeOpen.classList.remove("open");
+    swipeOpen.querySelector(".wish").style.transform = "";
+  }
+  if (swipeOpen !== except) swipeOpen = null;
+}
+document.addEventListener(
+  "touchstart",
+  (ev) => {
+    if (swipeOpen && !ev.target.closest(".swipe.open")) closeSwipe();
+  },
+  { passive: true },
+);
+function bindSwipeRows(box) {
+  box.querySelectorAll(".swipe").forEach((row) => {
+    const card = row.querySelector(".wish");
+    let x0 = null,
+      y0 = 0,
+      mode = "",
+      dx = 0;
+    row.addEventListener(
+      "touchstart",
+      (ev) => {
+        if (ev.touches.length > 1 || ev.target.closest(".swipe-del")) return;
+        x0 = ev.touches[0].clientX;
+        y0 = ev.touches[0].clientY;
+        mode = "";
+        dx = 0;
+      },
+      { passive: true },
+    );
+    row.addEventListener(
+      "touchmove",
+      (ev) => {
+        if (x0 === null || mode === "v") return;
+        const mx = ev.touches[0].clientX - x0,
+          my = ev.touches[0].clientY - y0;
+        if (!mode) {
+          if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+          mode = Math.abs(mx) > Math.abs(my) * 1.2 ? "h" : "v";
+          if (mode === "v") return;
+          closeSwipe(row);
+          card.style.transition = "none";
+        }
+        ev.preventDefault();
+        const base = row.classList.contains("open") ? -SWIPE_W : 0;
+        dx = Math.min(0, base + mx);
+        // 拉超過刪除鈕的寬度時像橡皮筋一樣變慢
+        const x = dx < -SWIPE_W ? -SWIPE_W + (dx + SWIPE_W) * 0.3 : dx;
+        card.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+      },
+      { passive: false },
+    );
+    const end = () => {
+      if (x0 === null) return;
+      x0 = null;
+      if (mode !== "h") return;
+      card.style.transition = "";
+      const open = dx < -SWIPE_W * 0.45;
+      row.classList.toggle("open", open);
+      card.style.transform = open ? `translate3d(${-SWIPE_W}px,0,0)` : "";
+      if (open) {
+        swipeOpen = row;
+        haptic(12);
+      } else if (swipeOpen === row) swipeOpen = null;
+    };
+    row.addEventListener("touchend", end, { passive: true });
+    row.addEventListener("touchcancel", end, { passive: true });
+  });
 }
 bindForm(
   "wishForm",
@@ -5363,6 +5441,7 @@ const NOTICE_IDS = [
   "iosNudge",
   "pushNudge",
   "capNudge",
+  "gachaNudge",
   "bkNudge",
   "picNudge",
   "awayCard",
@@ -5442,6 +5521,7 @@ function renderToday() {
   renderIosNudge();
   renderCapNudge();
   renderBackupNudge();
+  renderGachaNudge();
   renderPushNudge();
   autoLinkPush();
   renderPicNudge();
@@ -6175,7 +6255,7 @@ function inHScroll(el) {
         ev.touches.length > 1 ||
         !$("lightbox").hidden ||
         !$("gate").hidden ||
-        ev.target.closest("select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage") ||
+        ev.target.closest("select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage,.swipe") ||
         typing() ||
         inHScroll(ev.target)
       )
@@ -6627,6 +6707,7 @@ function setNudge(id, show, text, href, goLabel, laterLabel, onLater, onGo) {
     iosNudge: "mobile",
     pushNudge: "bell",
     capNudge: "hourglass",
+    gachaNudge: "dice",
     bkNudge: "cloud",
     picNudge: "photo",
   };
@@ -6648,6 +6729,7 @@ function markCapsSeen(ids) {
   if (!ids.length) return;
   lsSet(CAP_SEEN_KEY, JSON.stringify([...new Set([...seenCaps(), ...ids])]));
 }
+const CAP_SOON_KEY = "love-base-cap-soon";
 function renderCapNudge() {
   const tk = key(today()),
     seen = new Set(seenCaps()),
@@ -6657,16 +6739,38 @@ function renderCapNudge() {
       markCapsSeen(ready.map((c) => c.id));
       renderCapNudge();
     };
-  setNudge(
-    "capNudge",
-    show,
-    `💌 有 ${ready.length} 顆時光膠囊到時間打開了！`,
-    "capsule",
-    "去看膠囊",
-    "知道了",
-    ack,
-    ack,
-  );
+  // 還沒到期、但 3 天內就能打開的膠囊：先預告一下（按「知道了」到打開那天前都不再提醒）
+  const soonSeen = new Set(JSON.parse(lsGet(CAP_SOON_KEY) || "[]")),
+    soon = store.capsules
+      .filter((c) => c.openDate > tk && c.openDate <= key(addDays(today(), 3)) && !soonSeen.has(c.id))
+      .sort((x, y) => x.openDate.localeCompare(y.openDate)),
+    soonDays = soon.length ? Math.round((fromKey(soon[0].openDate) - today()) / 864e5) : 0,
+    ackSoon = () => {
+      lsSet(CAP_SOON_KEY, JSON.stringify([...soonSeen, ...soon.map((c) => c.id)].slice(-50)));
+      renderCapNudge();
+    };
+  if (show || !soon.length || !db || !dataReady || layout.hidden.includes("memories"))
+    setNudge(
+      "capNudge",
+      show,
+      `💌 有 ${ready.length} 顆時光膠囊到時間打開了！`,
+      "capsule",
+      "去看膠囊",
+      "知道了",
+      ack,
+      ack,
+    );
+  else
+    setNudge(
+      "capNudge",
+      true,
+      `再 ${soonDays} 天就能打開時光膠囊了${soon.length > 1 ? `（${soon.length} 顆）` : ""}，是${soon[0].by === myName() ? "你" : soon[0].by || "你們"}寫的`,
+      "capsule",
+      "去看看",
+      "知道了",
+      ackSoon,
+      ackSoon,
+    );
   if (!db || !dataReady) return;
   renderCapNudge.sent = renderCapNudge.sent || new Set();
   const unsent = store.capsules.filter(
@@ -6839,6 +6943,21 @@ function renderIosNudge() {
       renderIosNudge();
     },
   );
+}
+// 回憶扭蛋機：每 3 天在今天頁出現一次，點了直接去抽一個以前的回憶
+const GACHA_NUDGE_KEY = "love-base-gacha-nudge";
+function renderGachaNudge() {
+  const next = +lsGet(GACHA_NUDGE_KEY) || 0,
+    show = !!(db && dataReady && entries.length >= 7 && !layout.hidden.includes("memories") && Date.now() >= next),
+    later = () => {
+      lsSet(GACHA_NUDGE_KEY, String(+addDays(today(), 3)));
+      renderGachaNudge();
+    };
+  setNudge("gachaNudge", show, "回憶扭蛋機：抽一個你們以前的回憶？", "gachaPanel", "抽一個", "之後再說", later, () => {
+    later();
+    // 換到回顧頁後直接幫忙抽一次
+    setTimeout(() => $("gachaBtn")?.click(), 350);
+  });
 }
 // 備份提醒：任何一人備份過都算，超過 30 天才提醒，按「之後再說」隔 7 天
 const BK_SNOOZE = "love-base-backup-snooze";
@@ -7885,7 +8004,9 @@ function updateSyncStatus() {
       ico("hourglass") + (pendingWrites > 1 ? `正在傳上雲端（${pendingWrites} 筆）…` : "正在傳上雲端…");
     return;
   }
-  if (dataReady) $("status").innerHTML = `<i class="sync-dot"></i>兩人同步中${ico("check")}`;
+  if (dataReady)
+    $("status").innerHTML =
+      `<i class="sync-dot"></i>兩人同步中${ico("check")}<span class="st-re" aria-hidden="true">${ico("refresh")}</span>`;
 }
 window.addEventListener("offline", () => {
   wasOffline = true;
