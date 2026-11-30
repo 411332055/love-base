@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=239">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=239">
+<link rel="manifest" href="manifest.webmanifest?v=240">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=240">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -14,7 +14,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0811">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&text=0123456789XP%2B%2F%25&display=swap">
-<link rel="stylesheet" href="style.css?v=239">
+<link rel="stylesheet" href="style.css?v=240">
 </head>
 <body>
 
@@ -149,7 +149,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
   <section id="photos" class="fold">
     <div><h2>生活照片牆</h2></div>
-    <div class="wall" id="wall"><div class="empty">還沒有照片。在上面的每日任務上傳第一張吧！</div></div>
+    <div class="wall" id="wall"><div class="empty">還沒有照片，到「日記」頁上傳今天的第一張吧！</div></div>
     <button class="btn ghost" type="button" id="wallMore" hidden>看更早的照片</button>
   </section>
 
@@ -212,7 +212,6 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     </div>
     <div class="ideas">
       <h3><svg class="ic idea-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/></svg>想一起做的事</h3>
-      <p class="sub">想到就記下來，排約會時從這裡挑。<span class="touch-only">往左滑可以刪除。</span></p>
       <form class="wishform" id="wishForm" autocomplete="off">
         <input id="wText" maxlength="120" required placeholder="例：去海邊看日出" aria-label="想一起做的事">
         <button class="btn" type="submit" id="wSave">記下來</button>
@@ -480,11 +479,10 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   <div class="pop-card" id="capsule">
     <div class="row between"><h3>時光膠囊<span id="capN" class="pop-n"></span></h3><button class="btn ghost small pop-x" type="button" data-popclose aria-label="關閉"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></div>
 
-      <p class="sub">寫給未來的你們，到了指定日期才打得開。</p>
       <form class="diary" id="capForm" autocomplete="off">
         <label class="full">想對未來說的話<textarea id="capText" maxlength="1000" rows="3" required placeholder="寫給未來的你們…"></textarea></label>
         <div class="full field"><span>什麼時候打開</span><div class="chips cap-chips" id="capChips"><button type="button" class="chip" data-capin="1m">一個月後</button><button type="button" class="chip" data-capin="6m">半年後</button><button type="button" class="chip" data-capin="1y">一年後</button><button type="button" class="chip" data-capin="ann">下次週年</button></div><input type="date" id="capDate" required aria-label="打開的日期"></div>
-        <div class="full row"><button class="btn" type="submit" id="capSave">封存</button><span class="sub" id="capMsg"></span></div>
+        <div class="full cap-act"><button class="btn" type="submit" id="capSave"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg>封存</button><span class="sub" id="capMsg"></span></div>
       </form>
       <div class="entries" id="capList"></div>
   </div>
@@ -501,12 +499,12 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   <div class="stage"><img id="lbImg" alt="" draggable="false"><button type="button" class="nav prev" id="lbPrev" aria-label="上一張"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6"/></svg></button><button type="button" class="nav next" id="lbNext" aria-label="下一張"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button></div>
   <div class="cap" id="lbCap"></div>
   <form id="lbCapForm" hidden autocomplete="off"><input id="lbCapText" maxlength="60" placeholder="幫照片寫一句話" aria-label="照片說明"><button class="btn" type="submit">存</button><button class="btn ghost" type="button" id="lbCapClose" aria-label="取消"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button></form>
-  <div class="row"><button class="btn ghost" type="button" id="lbRetry" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>重試載入原圖</button><button class="btn ghost" type="button" id="lbCapEdit" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></svg>寫一句話</button><button class="btn ghost" type="button" id="lbDay" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg>看這一天</button><button class="btn ghost" type="button" id="lbSave">⬇️ 下載</button><button class="btn ghost" type="button" id="lbShare" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M8.7 10.7l6.6 -3.4"/><path d="M8.7 13.3l6.6 3.4"/></svg>分享</button><button class="btn ghost" type="button" id="lbDel" hidden>刪除這張</button><button class="btn" type="button" id="lbClose">關閉</button></div>
+  <div class="row"><button class="btn ghost" type="button" id="lbRetry" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>重試載入原圖</button><button class="btn ghost" type="button" id="lbCapEdit" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></svg>寫一句話</button><button class="btn ghost" type="button" id="lbDay" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg>看這一天</button><button class="btn ghost" type="button" id="lbSave"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></svg>下載</button><button class="btn ghost" type="button" id="lbShare" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M8.7 10.7l6.6 -3.4"/><path d="M8.7 13.3l6.6 3.4"/></svg>分享</button><button class="btn ghost" type="button" id="lbDel" hidden>刪除這張</button><button class="btn" type="button" id="lbClose">關閉</button></div>
 </div>
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=239" alt="" width="76" height="76">
+    <img class="gate-logo" src="icon-192.png?v=240" alt="" width="76" height="76">
     <h2>進入你們的基地</h2>
     <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地、看到同一份進度。暗號只有你們知道，別人猜不到就進不來。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
@@ -532,6 +530,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=239"></script>
+<script src="app.js?v=240"></script>
 </body>
 </html>

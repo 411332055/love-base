@@ -83,6 +83,10 @@ const ICONS = {
   chevR: '<path d="M9 6l6 6l-6 6"/>',
   down: '<path d="M12 5l0 14"/><path d="M18 13l-6 6"/><path d="M6 13l6 6"/>',
   up: '<path d="M12 5l0 14"/><path d="M18 11l-6 -6"/><path d="M6 11l6 -6"/>',
+  chevD: '<path d="M6 9l6 6l6 -6"/>',
+  chevU: '<path d="M6 15l6 -6l6 6"/>',
+  download: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/>',
+  undo: '<path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/>',
   alert:
     '<path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/>',
   database:
@@ -162,6 +166,7 @@ const EMO_IC = {
   "🎲": "dice",
   "🌠": "sparkles",
   "⏳": "hourglass",
+  "⬇": "download",
   "💬": "message",
   "📝": "pencil",
   "🤗": "heart",
@@ -322,7 +327,7 @@ function toast(msg, ms = 2200, action) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "toast-act";
-    b.textContent = action.label;
+    b.innerHTML = (action.icon ? ico(action.icon) : "") + esc(action.label);
     b.onclick = () => {
       t.hidden = true;
       action.fn();
@@ -334,7 +339,8 @@ function toast(msg, ms = 2200, action) {
   toast.h = setTimeout(() => (t.hidden = true), ms);
 }
 // 刪除後的提示：附「復原」按鈕，按錯了點一下就回來（之後也可以到設定的垃圾桶找）
-const trashedToast = (c, id) => toast("移到垃圾桶了", 6000, { label: "↩︎ 復原", fn: () => restoreItem(c, id) });
+const trashedToast = (c, id) =>
+  toast("移到垃圾桶了", 6000, { label: "復原", icon: "undo", fn: () => restoreItem(c, id) });
 const HAPTIC_KEY = "love-base-haptic",
   HAPTIC_LV_KEY = "love-base-haptic-level";
 // 震動強度：網頁只能控制震多久，所以「強」就是震久一點（Android 才有效，iPhone 固定一種強度）
@@ -1267,7 +1273,7 @@ function renderWall() {
     return;
   }
   if (!photos.length) {
-    w.innerHTML = '<div class="empty">還沒有照片。在上面的每日任務上傳第一張吧！</div>';
+    w.innerHTML = '<div class="empty">還沒有照片，到「日記」頁上傳今天的第一張吧！</div>';
     $("wallMore").hidden = true;
     return;
   }
@@ -2777,7 +2783,8 @@ function renderDraw() {
     $("ansForm").hidden = true;
     $("reveal").hidden = true;
     $("drawWho").hidden = true;
-    $("ansHint").textContent = turnLine;
+    // 輪到對方時卡片上已經寫了「今天輪到 誰 抽題」，下面就不再重複一次
+    $("ansHint").textContent = db && !myTurn() ? "" : turnLine;
     lastRound = null;
     return;
   }
@@ -3883,7 +3890,7 @@ function renderCapsules() {
         const left = Math.round((fromKey(c.openDate) - today()) / 864e5);
         return (
           `<article class="cap-sealed"><i class="set-ic" style="--ic:#30b0c7">${ico("lock")}</i>` +
-          `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開 · ${esc(nameOf(c.by))}寫於 ${esc(ymd(dayOf(c.at)))}</small></div>${del(c)}</article>`
+          `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開</small><small>${esc(nameOf(c.by))}寫於 ${esc(ymd(dayOf(c.at)))}</small></div>${del(c)}</article>`
         );
       })
       .join("") +
@@ -5797,7 +5804,7 @@ function syncNotices() {
   if (!noticesExpanded) vis.slice(2).forEach((el) => el.classList.add("folded"));
   more.hidden = false;
   more.setAttribute("aria-expanded", String(noticesExpanded));
-  more.textContent = noticesExpanded ? "收起提醒 ▴" : `還有 ${vis.length - 2} 則提醒 ▾`;
+  more.innerHTML = noticesExpanded ? "收起提醒" + ico("chevU") : `還有 ${vis.length - 2} 則提醒${ico("chevD")}`; // esc-ok: 只有數字和圖示
 }
 $("noticesMore").onclick = () => {
   noticesExpanded = !noticesExpanded;
