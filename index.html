@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=243">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=243">
+<link rel="manifest" href="manifest.webmanifest?v=244">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=244">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -14,7 +14,9 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0811">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&text=0123456789XP%2B%2F%25&display=swap">
-<link rel="stylesheet" href="style.css?v=243">
+<!-- 中文圓體 jf 粉圓（Huninn）：Google Fonts 會把字切成很多小份，手機只下載畫面上用到的那幾份；載入前先用系統字型（swap） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<link rel="stylesheet" href="style.css?v=244">
 </head>
 <body>
 
@@ -419,7 +421,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
   <section id="rules">
     <details class="rules" open>
-      <summary>群組遊戲規則</summary>
+      <summary>我們的遊戲規則</summary>
       <ol>
         <li>不准害羞，有廢話就說！</li>
         <li>不准潛水太久，要記得出來刷存在感。</li>
@@ -504,9 +506,9 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=243" alt="" width="76" height="76">
+    <img class="gate-logo" src="icon-192.png?v=244" alt="" width="76" height="76">
     <h2>進入你們的基地</h2>
-    <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地、看到同一份進度。暗號只有你們知道，別人猜不到就進不來。</p>
+    <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
     <div class="field">你是誰？
       <div class="pick" id="namePick"><button type="button" data-n="寒冰"><svg class="ic who" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16.008v-8.018a1.98 1.98 0 0 0 -1 -1.717l-7 -4.008a2.016 2.016 0 0 0 -2 0l-7 4.008c-.619 .355 -1 1.01 -1 1.718v8.018c0 .709 .381 1.363 1 1.717l7 4.008a2.016 2.016 0 0 0 2 0l7 -4.008c.619 -.355 1 -1.01 1 -1.718z"/><path d="M12 22v-10"/><path d="M12 12l8.73 -5.04"/><path d="M3.27 6.96l8.73 5.04"/></svg>我是寒冰</button><button type="button" data-n="夏夏"><svg class="ic who who2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z"/></svg>我是夏夏</button></div>
@@ -530,6 +532,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=243"></script>
+<script src="app.js?v=244"></script>
 </body>
 </html>

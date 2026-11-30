@@ -196,7 +196,7 @@
 ### 字型
 
 - 使用者要字型圓潤。大數字（在一起天數、XP、連續天數、膠囊倒數）用 `.num`：Fredoka 600，從 Google Fonts 只下載數字和 `XP+/%` 這幾個字（`text=` 參數），等寬數字。
-- 內文 `--f-body` 第一個是 `ui-rounded`：iPhone／Mac 的 Safari 會用 SF Pro Rounded，英文和數字變圓；Android 不支援就照下一個字型。中文 iPhone 沒有內建圓體，所以還是蘋方。要中文也圓就得另外載入中文圓體（例如 jf open 粉圓），檔案好幾 MB，使用者還沒決定要不要。
+- 內文 `--f-body` 第一個是 `ui-rounded`：iPhone／Mac 的 Safari 會用 SF Pro Rounded，英文和數字變圓；Android 不支援就照下一個字型。中文用 jf 粉圓（Google Fonts 的 `Huninn`，排在 `ui-rounded` 後面：iPhone 英數字是 SF Pro Rounded、中文是粉圓；Android 英數字和中文都是粉圓）。Google Fonts 把字切成 111 份，手機只下載畫面上用到的（今天頁第一次約 450KB），存在 `love-base-fonts-1` 快取。粉圓只有一種粗細，標題和按鈕的粗體是瀏覽器模擬的，看起來沒問題；載入前先顯示系統字型（`display=swap`）。
 - 小數字（月曆生日列的天數、待辦的 0/2、稱號清單的 XP）不用 Fredoka，縮小後太粗太擠；改用內文字型、粗細 800。
 - 測試環境連不到 Google Fonts，截圖裡的數字會是別的字型；要看真的效果，先把 Fredoka 的 woff2 用 `page.route` 接上。
 
