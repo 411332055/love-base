@@ -147,6 +147,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:calc(14px + env(saf
 .rung.on{background:linear-gradient(90deg,color-mix(in srgb,var(--gold-soft) 36%,transparent),transparent 75%)}
 .rung.on .st{background:linear-gradient(135deg,var(--gold-soft),color-mix(in srgb,var(--pink-soft) 45%,var(--gold-soft)));color:var(--gold);border:.5px solid color-mix(in srgb,var(--gold) 36%,var(--line));font-weight:700}
 .rung:not(.on) .name{opacity:.55}
+.rung .name{display:flex;align-items:center;gap:10px}
+.title-ic{flex:none;width:30px;height:30px;border-radius:9px;background:var(--ic);display:inline-grid;place-items:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.title-ic svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rung:not(.on) .title-ic{background:color-mix(in srgb,var(--ic) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ic) 35%,transparent)}
+.rung:not(.on) .title-ic svg{stroke:var(--ic)}
+#curTitle{display:flex;align-items:center;gap:8px}
+#curTitle .title-ic{width:26px;height:26px;border-radius:8px}
+#curTitle .title-ic svg{width:16px;height:16px}
 .note{background:linear-gradient(135deg,color-mix(in srgb,var(--gold-soft) 52%,var(--surface)),color-mix(in srgb,var(--pink-soft) 38%,var(--surface)));border:1px solid color-mix(in srgb,var(--gold) 32%,var(--line));box-shadow:var(--card-shadow);border-radius:18px;padding:13px 15px;font-size:14px}
 
 /* diary & iOS Form Inputs */

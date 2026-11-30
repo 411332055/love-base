@@ -1,19 +1,22 @@
 const SUNDAY_TASK = { day: "日", name: "回憶收集", text: "寫下這週最開心、最難忘的瞬間。", xp: 10 };
 const TITLES = [
-  [50, "🐣 戀愛新手村"],
-  [100, "🧸 黏踢踢小情侶"],
-  [200, "🤡 專業互鬧選手"],
-  [300, "💗 甜蜜製造機"],
-  [500, "🍀 穩定升溫中"],
-  [800, "🍜 吃貨雙人組"],
-  [1200, "🧠 心電感應學徒"],
-  [1800, "🎢 雙人副本老手"],
-  [2500, "🌈 放閃職人"],
-  [3500, "🔥 傳說級黏人精"],
-  [5000, "🛡️ 永久組隊隊長"],
-  [6500, "🌌 宇宙級閃光彈"],
-  [8000, "👑 戀愛滿等玩家"],
+  [50, "戀愛新手村", "egg", "#f5b400"],
+  [100, "黏踢踢小情侶", "link", "#ff9f0a"],
+  [200, "專業互鬧選手", "wink", "#ff453a"],
+  [300, "甜蜜製造機", "heart", "#ff2d78"],
+  [500, "穩定升溫中", "trend", "#34c759"],
+  [800, "吃貨雙人組", "food", "#ff9500"],
+  [1200, "心電感應學徒", "signal", "#30b0c7"],
+  [1800, "雙人副本老手", "game", "#5e5ce6"],
+  [2500, "放閃職人", "sparkles", "#bf5af2"],
+  [3500, "傳說級黏人精", "flame", "#ff6b2c"],
+  [5000, "永久組隊隊長", "shield", "#0a84ff"],
+  [6500, "宇宙級閃光彈", "planet", "#7d5cf0"],
+  [8000, "戀愛滿等玩家", "crown", "#e8a800"],
 ];
+// 稱號圖示：彩色小圓角方塊＋白色線條圖示（跟設定頁同一套），還沒解鎖的變灰
+const titleBadge = (t) =>
+  `<i class="title-ic" style="--ic:${t[3]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t[2]] || ""}</svg></i>`;
 const QUESTIONS = [
   "你覺得我最欠揍但又最可愛的地方是什麼？",
   "如果我變成一隻蟑螂，你還會愛我嗎？",
@@ -56,6 +59,18 @@ const NOSAVE = "沒存到，請再試一次";
 
 // 線條圖示（Tabler Icons，MIT）
 const ICONS = {
+  egg: '<path d="M19 14.083c0 4.154 -2.966 6.74 -7 6.917c-4.2 0 -7 -2.763 -7 -6.917c0 -5.538 3.5 -11.09 7 -11.083c3.5 .007 7 5.545 7 11.083z"/>',
+  link: '<path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/>',
+  wink: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10h.01"/><path d="M14 10h2"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>',
+  trend: '<path d="M3 17l6 -6l4 4l8 -8"/><path d="M14 7l7 0l0 7"/>',
+  food: '<path d="M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12zm0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3"/>',
+  signal:
+    '<path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a8 8 0 0 1 11.314 0"/><path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0"/>',
+  game: '<path d="M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -6.762a5 5 0 0 1 4.904 -5.43h3.4z"/><path d="M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -6.137"/><path d="M8 9v2"/><path d="M7 10h2"/><path d="M14 10h2"/>',
+  shield: '<path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/>',
+  planet:
+    '<path d="M18.816 13.58c2.292 2.138 3.546 4 3.092 4.9c-.745 1.46 -5.783 -.259 -11.255 -3.838c-5.47 -3.579 -9.304 -7.664 -8.56 -9.123c.464 -.91 2.926 -.444 5.803 .805"/><path d="M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/>',
+  crown: '<path d="M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4z"/>',
   cube: '<path d="M21 16.008v-8.018a1.98 1.98 0 0 0 -1 -1.717l-7 -4.008a2.016 2.016 0 0 0 -2 0l-7 4.008c-.619 .355 -1 1.01 -1 1.718v8.018c0 .709 .381 1.363 1 1.717l7 4.008a2.016 2.016 0 0 0 2 0l7 -4.008c.619 -.355 1 -1.01 1 -1.718z"/><path d="M12 22v-10"/><path d="M12 12l8.73 -5.04"/><path d="M3.27 6.96l8.73 5.04"/>',
   leaf: '<path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z"/>',
   more: '<path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M8 12l0 .01"/><path d="M12 12l0 .01"/><path d="M16 12l0 .01"/>',
@@ -720,7 +735,7 @@ function renderHUD() {
     }
   }
   if (cur && cur === TITLES[TITLES.length - 1]) next = null;
-  $("curTitle").textContent = cur ? cur[1] : "尚未解鎖";
+  $("curTitle").innerHTML = cur ? titleBadge(cur) + esc(cur[1]) : "尚未解鎖";
   if (next) {
     $("nextText").textContent = `再 ${next[0] - xp} XP 解鎖「${next[1]}」`;
     $("barFill").style.width = Math.max(3, ((xp - prev) / (next[0] - prev)) * 100) + "%";
@@ -729,9 +744,9 @@ function renderHUD() {
     $("barFill").style.width = "100%";
   }
   const shownTitle = cur || TITLES[0];
-  const rung = ([n, name], st) =>
-    `<div class="rung ${xp >= n ? "on" : ""}"><span class="need num">${n} XP</span><span class="name">${name}</span>` +
-    `<span class="st">${st || (xp >= n ? "已解鎖" : "未解鎖")}</span></div>`;
+  const rung = (t, st) =>
+    `<div class="rung ${xp >= t[0] ? "on" : ""}"><span class="need num">${t[0]} XP</span><span class="name">${titleBadge(t)}${esc(t[1])}</span>` +
+    `<span class="st">${st || (xp >= t[0] ? "已解鎖" : "未解鎖")}</span></div>`;
   $("ladderList").innerHTML = rung(shownTitle, cur ? "最近達成" : "下一個");
   $("ladderRest").innerHTML = TITLES.filter((t) => t !== shownTitle)
     .map((t) => rung(t))
