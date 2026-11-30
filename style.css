@@ -283,7 +283,8 @@ span.idea-ic.none{background:transparent;border:1.5px dashed var(--line);color:v
 .dc-ideas span.idea-ic svg.ic{width:15px;height:15px}
 .empty svg.ic{margin:0 0 0 .3em;color:var(--pink)}
 .cal-sp svg.ic{width:11px;height:11px;margin:0;color:var(--pink)}
-/* 置中用 left:50% 時瀏覽器只給半個螢幕寬，所以寬度跟著內容（width:max-content），短訊息一行放得下、圖示不會掉到下一行 */
+/* 提示訊息在所有浮動卡片（35）和照片大圖（40）上面，不然在卡片裡操作時跳出的「復原」「再試一次」會被蓋住按不到
+   置中用 left:50% 時瀏覽器只給半個螢幕寬，所以寬度跟著內容（width:max-content），短訊息一行放得下、圖示不會掉到下一行 */
 #toast svg.ic{margin:0 .25em}
 form.wishform{display:flex;gap:8px}
 .wishform input{flex:1;min-width:0}
@@ -613,7 +614,7 @@ details.rules{background:var(--glass-bg);border:.5px solid var(--line);border-ra
 .set-group>details.rules[open]{background:color-mix(in srgb,var(--fg) 3%,transparent)}
 details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 @keyframes toastIn{from{opacity:0;transform:translate3d(-50%,14px,0) scale(.92)}to{opacity:1;transform:translate3d(-50%,0,0) scale(1)}}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate3d(-50%,0,0);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid color-mix(in srgb,var(--pink) 34%,var(--line));box-shadow:var(--card-shadow);color:var(--fg);padding:10px 22px;border-radius:99px;font-weight:700;font-size:14px;z-index:20;width:max-content;max-width:calc(100% - 32px);text-align:center;text-wrap:balance;animation:toastIn .26s cubic-bezier(.34,1.56,.64,1)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate3d(-50%,0,0);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid color-mix(in srgb,var(--pink) 34%,var(--line));box-shadow:var(--card-shadow);color:var(--fg);padding:10px 22px;border-radius:99px;font-weight:700;font-size:14px;z-index:55;width:max-content;max-width:calc(100% - 32px);text-align:center;text-wrap:balance;animation:toastIn .26s cubic-bezier(.34,1.56,.64,1)}
 .gate{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);z-index:30;display:grid;place-items:center;padding:16px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pick button{border:1px solid var(--line);background:var(--sunk);box-shadow:var(--glass-rim);color:var(--fg);border-radius:16px;padding:13px 8px;font-size:16px;font-weight:600;transition:transform .22s cubic-bezier(.34,1.56,.64,1),border-color .18s ease,background .18s ease,box-shadow .18s ease}

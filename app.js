@@ -7002,7 +7002,19 @@ async function uploadQueue(entryId, date, list) {
   if (ok) Promise.allSettled(savedList.map((x) => x._origP)).then(() => origFlush());
   (list || []).forEach((q) => q.url && URL.revokeObjectURL(q.url));
   lastUploadWriteP = Promise.all(writePs);
-  settlePhotos(savedList, () => "有照片沒傳成功，可以之後再加");
+  // 沒存成功的照片可以在提示上按「再試一次」，用同一批照片重傳到同一篇日記
+  settlePhotos(
+    savedList,
+    () => "有照片沒傳成功",
+    (fs) =>
+      entries.some((x) => x.id === entryId) && !diaryUp
+        ? uploadQueue(
+            entryId,
+            date,
+            fs.map((f) => ({ file: f })),
+          ).then((n) => n && saveToast(`加了 ${n} 張照片 📷`, navigator.onLine))
+        : null,
+  );
   diaryUp = null;
   diaryUpProg = "";
   updateSyncStatus();
