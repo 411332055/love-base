@@ -47,7 +47,9 @@
 
 | 種類 | 內容 | 主要欄位 |
 |---|---|---|
-| `wishes` | 願望 | `text`、`cat`（eat/go/do/空字串）、`done`、`doneDate`、`by`、`at`、`plan`（約定日期 YYYY-MM-DD，可沒有） |
+| `wishes` | 想一起做的事（以前叫願望，種類名稱沒改） | `text`、`cat`（`eat` 想吃／`go` 想去／`do` 想做；沒有或其他值＝未分類）、`done`、`doneDate`、`doneBy`（是哪一次約會完成的）、`by`、`at`；舊資料可能有 `plan`（約定日期），打開網站時會被搬進約會 |
+| `dates` | 約會 | `date`、`title`、`stops`（`[{id, t 時間, text, wish 想做的事 id}]`）、`done`（變成回憶了）、`doneAt`、`by`、`at`；舊約定日期搬過來的 id 是 `w日期` |
+| `orig` | 照片原圖設定 | `cfg`：Apps Script 網址 `url` |
 | `rounds` | 抽到的題目 | `q`、`day`、`by`、`at` |
 | `answers` | 抽題的回答 | `round`、`text`、`by`、`at` |
 | `custom` | 自訂題目 | `kind:"q"`、`text`、`by`、`at` |
@@ -61,7 +63,7 @@
 | `fixes` | 補簽卡用掉的紀錄 | `day`、`by`、`at` |
 | `birthdays` | 生日 | id 是名字，`m`、`d` |
 | `backups` | 做過備份的紀錄 | `full`、`by`、`at` |
-| `remind` | 自動提醒已發過推播的紀錄（不重複發） | id 是隔天的日期、`cap-膠囊id` 或 `space-YYYY-MM`，`date`、`by`、`at` |
+| `remind` | 自動提醒已發過推播的紀錄（不重複發） | id：`日期`（網站推的明天紀念日）、`plan-日期`（網站推的明天約會）、`day-日期`／`planday-日期`／`draw-日期`（00:00 推的今天紀念日／約會／抽題）、`cap-膠囊id`、`space-YYYY-MM`；欄位 `date`、`by`、`at` |
 | `push` | 手機推播設定與裝置訂閱 | `cfg` 存 VAPID 金鑰與 Google Apps Script 轉發網址（`url`、`pub`、`x`、`y`、`d`、`at`）；`s_亂數` 存各台裝置的 Web Push 訂閱（`by`、`ep`、`p256dh`、`auth`、`dev`、`pub`、`at`） |
 
 `wrote`、`bonus` 和 `passed` 是 XP 不倒扣的關鍵：日記、照片或抽題刪掉後，這些紀錄還在，分數就不會少。不要刪它們，也不要改成只從 `diary`、`photos`、`answers` 即時計算。
@@ -72,7 +74,7 @@
 
 ### 存在手機裡的設定（localStorage）
 
-`love-base-room`（暗號）、`love-base-name`（名字）、`love-base-theme`、`love-base-font`、`love-base-haptic`（震動開關 on/off）、`love-base-haptic-level`（震動強度 light/mid/strong）、`love-base-layout`、`love-base-draft`（日記草稿）、`love-base-diary-saving`（正在背景存檔的日記，存失敗時用來放回表單）、`love-base-ans-draft`（抽題草稿）、`love-base-rev-draft`（每週回顧草稿）、`love-base-cap-draft`（時光膠囊草稿）、`love-base-seen`、`love-base-cap-seen`（已看過到期提醒的膠囊）、`love-base-last-backup`、`love-base-backup-snooze`、`love-base-last-pic-scan`、`love-base-pic-snooze`、`love-base-side`、`love-base-remind-seen`（看過的「明天是…」提醒）、`love-base-ios-snooze`（iPhone 加到主畫面提醒的延後時間），以及沒連伺服器時的整份資料 `love-base-v1`。
+`love-base-room`（暗號）、`love-base-name`（名字）、`love-base-theme`、`love-base-font`、`love-base-haptic`（震動開關 on/off）、`love-base-haptic-level`（震動強度 light/mid/strong）、`love-base-layout`、`love-base-draft`（日記草稿）、`love-base-diary-saving`（正在背景存檔的日記，存失敗時用來放回表單）、`love-base-ans-draft`（抽題草稿）、`love-base-rev-draft`（每週回顧草稿）、`love-base-cap-draft`（時光膠囊草稿）、`love-base-seen`、`love-base-cap-seen`（已看過到期提醒的膠囊）、`love-base-last-backup`、`love-base-backup-snooze`、`love-base-last-pic-scan`、`love-base-pic-snooze`、`love-base-side`、`love-base-remind-seen`（看過的「明天是…」提醒）、`love-base-ios-snooze`（iPhone 加到主畫面提醒的延後時間），`love-base-new-seen`（看過的對方新日記）、`love-base-ph-seen`（看過的對方新照片）、`love-base-plan-seen`（關掉的約會提醒）、`love-base-splash`（今天播過開場動畫了），以及沒連伺服器時的整份資料 `love-base-v1`。
 
 ## 四、程式在哪裡（`app.js`，用函式名稱搜尋）
 
@@ -89,17 +91,19 @@
 | 全部日記、搜尋（含留言與照片說明） | `renderEntries`（只畫打開的月份，搜尋一次顯示 30 篇） |
 | 日記回應與表情貼圖 | `entryExtras`、`bindEntryActs`、`attachReply`、`REACTS`、`popFloat` |
 | 抽題 | `monthBank`、`turnOf`、`todayRound`、`shownRound`、`drawQ`、`renderDraw`、`renderLog` |
-| 願望（含分類、約定日期） | `renderWishes`、`toggleWish`、`setWishPlan`，分類 `WCATS`；約定日期 `planned`、`plansOn`，首頁提醒 `renderPlanNudge`（月曆有約定的未來日子可以點、可以往後翻到最後一個約定的月份） |
+| 約會（「互動」→「約會」，section id 還是 `wishes`） | `renderDates`、`dateMemory`（變成回憶：排進去的想做的事自動完成，`doneBy`＝約會 id；按「還沒結束」會改回去）、`insertStop`（有時間的照時間插、沒時間的留原位）、`openStop`（點一站才展開改時間／上移／下移／刪除）、`showDateNew`（「＋ 新約會」展開表單）、`migrateWishPlans`（舊的約定日期搬進約會）、`renderDateToday`（今天頁的行程）、`renderPlanNudge`（明天要約會、過期沒變成回憶的提醒）、`datesOn`、`upcomingDates`；內容沒變就不重畫（`datesSig`），重畫時保留正在打的下一站 |
+| Google 地圖 | `mapOf`（每站 📍：文字裡有 Google 地圖分享連結就用它，否則用站名搜尋）、`routeOf`（整天路線 `maps/dir/?api=1`，最多 10 站）、`stopName`（顯示時藏起地圖連結只留店名）；不用 API 金鑰 |
+| 想一起做的事 | `renderWishes`、分類 `WCAT`／`catOf`／`catIco`、`renderWCatPick`（清單上方的分類篩選）、`catOpen`（點左邊圖示展開分類選擇 `.cat-pick`）、`wishDates`（排進了哪幾次約會）、`openDatePicker`（「＋ 排進約會」）；不能直接打勾，只能靠約會「變成回憶」完成 |
 | 月曆、回顧、那年今天、時光膠囊、回憶書 | `renderChart`（幸福指數曲線，手指左右滑看每一天）、`renderCalendar`、`renderCalDetail`、`onThisDayHits`、`renderOnThisDay`、`renderTodayFlashback`、`renderMemories`、`renderCapsules`、`renderCapNudge`、`setNudge`、`renderBook`、`renderBookShell` |
 | 星期日這週回顧 | `renderWeekRecap` |
 | 垃圾桶、二次確認 | `confirmTap`、`armDelete`、`renderTrash`、`restoreItem`、`archivePhoto`、`restoreReplaced`、`hardDelete`、`purgeExpired` |
 | 備份、補回、更換暗號 | `exportBackup`、`backupHtml`、`prepRestore`、`applyRestore`、`moveRoomBtn`；整月照片壓縮檔 `fillZipMonths`、`makeZip`（瀏覽器裡打包不壓縮的 zip，檔名 UTF-8） |
-| 選單、區塊順序、外觀 | `CATS`、`SEC_META`、`renderNav`、`applyLayout`、`setView` |
+| 選單、區塊順序、外觀 | `CATS`、`SEC_META`（區塊名稱）、`SEC_IC`（設定裡區塊順序的圖示）、`renderNav`、`applyLayout`、`setView` |
 | 換頁與捲動位置 | `setView` 換頁時依前後順序設 `data-dir`（f／b），新頁從右或左滑進來；把舊頁的捲動位置存進 `scrollPos`，`restoreScroll` 切回來時捲回去；`openFor("calendar:日期")` 會捲到那天的日記並閃一下（`#calDetail.flash`） |
 | 開場與打開網站 | `index.html` 開頭的小程式：開場動畫（`#splash`＋`boot-in`）一天只播一次（`love-base-splash` 記日期）；網址有 `#區塊` 時加 `no-anchor`（CSS 把 scroll-margin 拉很大），擋住瀏覽器打開時自己跳到那個區塊，`load` 後或 `openFor` 要捲到中間區塊時拿掉 |
 | 對方新東西提醒 | 今天頁 `#newNudge`（`renderNewNudge`）：對方今天的日記（`NEW_SEEN_KEY`）或照片（`PH_SEEN_KEY`）我還沒看過就提醒；進日記頁（`setView`）或停在日記頁時對方寫新的（`renderDiaryToday`）算看過 |
 | 照片原圖 | 網站上存壓小的版本（`pics`，最長邊 1280）；設定「照片原圖」後（`x~orig~cfg` 存 Apps Script 網址），`savePhoto` 會 `origEnqueue` 把原圖放進 IndexedDB（`love-base-orig`），`origFlush` 在背景 POST 到 Apps Script（`GAS_BACKUP_CODE` 的 `doPost`，用暗號 SHA-256 驗證）存進雲端硬碟「戀愛基地原圖」，成功後照片紀錄加 `orig`（檔案 id）；下載／長按／打包用 `origFetch` 拿原圖，失敗就用壓小的版本；Apps Script 沒填暗號時，第一次 ping 會記住暗號的 SHA-256（Script Properties `ROOM_HASH`），之後只認它 |
-| 寫完日記的回饋 | 送出時記下 `justIn`，新卡片畫出來時（`diaryCard`／`renderDiaryToday`）加 `.just-in` 彈一下、`popFloat` 飄 💌，只播一次；提示訊息看對方今天寫了沒 |
+| 寫完日記的回饋 | 送出時記下 `justIn`，新卡片畫出來時（`diaryCard`／`renderDiaryToday`）加 `.just-in` 彈一下、`popFloat` 飄出線條愛心，只播一次；提示訊息看對方今天寫了沒 |
 | 左右滑換頁 | 搜尋「左右滑換分類頁」：頁面跟著手指走（touchmove 非 passive，判斷是左右滑才 preventDefault），放開時超過 22% 寬或滑得快就換頁，不然彈回；兩端沒有下一頁時像橡皮筋；`inHScroll`、`typing`、`.ph-stage` 不換頁，從照片上開始滑要更水平、更長；拿掉拖曳樣式後加 `.settled` 避免進場動畫重播 |
 | 震動回饋 | `haptic`（Android 用 `navigator.vibrate`，iPhone 用 `iosHaptic` 點隱藏的 iOS 18 開關元件）、`HAPTIC_LV`、`dragEndTick`、設定頁的「測試震動」 |
 | 手機推播通知 | `renderPush`、`notifyPartner`、`sendPush`、`ensurePushCfg`、`vapidAuth`、`encryptPushBody`（瀏覽器端用 Web Crypto API 簽署 VAPID 與 `aes128gcm` 加密，透過 Google Apps Script 轉發） |
@@ -108,7 +112,8 @@
 | 長按日記表情、下拉重新整理 | 搜尋「長按日記卡片」「下拉重新整理」，常數 `MORE_REACTS` |
 | 重畫畫面 | `renderAll`（下一個畫面格才重畫，只畫打開的區塊） |
 | 存資料 | `addDoc`、`updDoc`、`delDoc`、`bindForm`、`commit`、`saveToast`；刪除後的「復原」提示 `trashedToast`（呼叫 `restoreItem`） |
-| 共用小工具 | `lsGet`、`lsSet`、`lsDel`（localStorage）、`downloadBlob`（下載檔案）、`esc`（轉義）、`escLink`（轉義並把網址變成連結）、`toast(文字, 毫秒, {label, fn})`（可帶一個按鈕） |
+| 共用小工具 | `lsGet`、`lsSet`、`lsDel`（localStorage）、`downloadBlob`（下載檔案）、`esc`（轉義）、`escLink`（轉義並把網址變成連結）、`toast(文字, 毫秒, {label, fn})`（可帶一個按鈕，文字裡的表情符號會自動換成線條圖示） |
+| 圖示 | `ICONS`（所有線條圖示的路徑）、`ico(名稱)`、`emoIco(html)`（把表情符號換成對應的線條圖示，對照表 `EMO_IC`）、`avatar(名字)`（寒冰冰塊、夏夏葉子）、`titleBadge(稱號)`；詳見下面「介面設計規則」 |
 
 **存資料的方式：先更新畫面，再在背景存檔。** `addDoc`、`updDoc`、`delDoc`、寫日記、上傳照片都是先把資料放進畫面（使用者按下去馬上看到結果），再用 `commit()` 寫進 Firestore。`commit()` 最多等 2.5 秒（照片 5 秒），沒等到就先放行，資料留在本機佇列繼續同步，並提示「已先存在手機」。真的被伺服器拒絕時，會把剛加的東西從畫面拿掉、把使用者打的字放回表單，並提示沒存到。
 
@@ -122,7 +127,9 @@
 - **程式拆成 `index.html`、`style.css`、`app.js` 三個檔**，`app.js` 用 Prettier（寬度 120）排版。不要再拆，也不要引入建置工具。
 - **Gemini CLI 已經不能用個人帳號登入**，所以改用 Antigravity CLI。
 - **震動**：網頁只能控制震多久，不能控制力道，所以「強度」是震動長短。Samsung 在**靜音模式**下會擋掉所有震動，網站沒辦法繞過；使用者說沒震動時，先請他按設定裡的「測試震動」看診斷文字。iPhone 的 Safari 不支援 `navigator.vibrate`，只能用 iOS 18 的開關元件，而且只在點擊或手指放開的當下有效。
-- **寫日記的表單不放照片欄位**（使用者要求精簡），照片是寫完後在那篇日記按「📷 加照片」。
+- **寫日記的表單不放照片欄位**（使用者要求精簡），照片是寫完後在那篇日記按「加照片」。
+- **想做的事不能自己打勾**：使用者要「先約會，願望才能實現」，所以只有約會「變成回憶」時才會完成。
+- **想做的事記下來時不用選分類**：之後在清單上慢慢點；分類只有想吃、想去、想做三種（「其他」使用者覺得不需要）。
 
 ## 六、已知的限制和還沒做的事
 
@@ -139,7 +146,7 @@
   - **暗號不能進 repo**：掃 repo 裡每個檔案，像真暗號（8～64 個英數、- 或 _）又不是 `test-` 開頭的寫法就擋（`love-base-room`、`ROOM`、`rooms/…/`、Apps Script 的 `ROOM_CODE`、工作流程裡寫死、印到紀錄裡）。在 GitHub 上跑時還會拿 Secret `ROOM_CODE` 的真暗號逐檔比對，只列檔名。測試請用 `test-` 開頭的假暗號。
   - **使用者的字要先 `esc()`**（`tools/esc-check.js`）：會變成 HTML 的樣板字串裡，`x.cap`、`x.say`、`x.text`、`x.by`… 沒包在 `esc()`／`escLink()`／`byChip()` 裡就擋；只拿來判斷的（`x.cap ? …`、`x.by === me`）不算。確定安全但被誤判：那一行加 `// esc-ok: 原因`。`nameOf()` 不會 esc，要自己包。
   - **沒在用的樣式和函式**：`style.css` 的 class 在 `app.js`／`index.html` 找不到、`app.js` 最外層的函式／變數只出現一次就擋。程式組出來的 class（`"d-" + x`、`` `d-${x}` ``）會自動認前綴。被擋時通常是真的該刪；如果是新寫法組 class，用上面那種「前綴-」寫法就認得到。
-- `tools/test/browser-test.mjs`：用 `tools/test/fake-firebase.js`（假的 Firestore，資料只在記憶體）在模擬手機上跑網站：11 頁在深色 390px、淺色 390px、淺色 360px 都不能有程式錯誤或左右超出；寫日記、許願並完成、約定日期、刪除復原、月曆今天的格子、幸福指數曲線、下載一個月的照片壓縮檔；開場動畫一天一次、用 #today 打開不亂跳、對方新東西提醒、今天的照片切換不重畫、寫完日記的回饋、左右滑換頁跟手；最後用 `tools/test/fixtures/` 的真實大小照片（420 縮圖、1280 大圖）加上很長的網址和沒空格的字，在 3 倍密度的 412px／360px 手機上把每一頁看一遍：照片不能糊（圖的像素至少要有顯示大小×螢幕密度的 60%，大圖也算）、字不能跑出框、看得到的東西和文字都不能超出螢幕右邊（html 有 `overflow-x:clip`，撐寬的內容會被直接切掉而不是出現捲軸，所以要逐個量元素和文字的位置；不要改回量 `body.scrollWidth`，WebKit 會把已經切掉的部分和動畫中的舊寬度算進去，在 iPhone 測試上誤報）。暗號用 `test-only-123`，不會碰到真的資料。
+- `tools/test/browser-test.mjs`：用 `tools/test/fake-firebase.js`（假的 Firestore，資料只在記憶體）在模擬手機上跑網站：11 頁在深色 390px、淺色 390px、淺色 360px 都不能有程式錯誤或左右超出；寫日記、記下想做的事並之後分類、開約會（「＋ 新約會」展開、從想做的事排進去、照時間排、點一站才出現編輯、Google 地圖 📍 和路線、月曆、今天頁、變成回憶、還沒結束）、刪除復原、月曆今天的格子、幸福指數曲線、下載一個月的照片壓縮檔；每一頁的介面文字不能有表情符號或 ✓✕‹›↑↓ 這種字型符號（回應和使用者寫的內容除外），也不能把圖示的程式碼當字顯示出來；開場動畫一天一次、用 #today 打開不亂跳、對方新東西提醒、今天的照片切換不重畫、寫完日記的回饋、左右滑換頁跟手；最後用 `tools/test/fixtures/` 的真實大小照片（420 縮圖、1280 大圖）加上很長的網址和沒空格的字，在 3 倍密度的 412px／360px 手機上把每一頁看一遍：照片不能糊（圖的像素至少要有顯示大小×螢幕密度的 60%，大圖也算）、字不能跑出框、看得到的東西和文字都不能超出螢幕右邊（html 有 `overflow-x:clip`，撐寬的內容會被直接切掉而不是出現捲軸，所以要逐個量元素和文字的位置；不要改回量 `body.scrollWidth`，WebKit 會把已經切掉的部分和動畫中的舊寬度算進去，在 iPhone 測試上誤報）。暗號用 `test-only-123`，不會碰到真的資料。
 - 同一套測試跑兩次：Chromium（`browser-test`，跟 Android Chrome 一樣）和 WebKit（`browser-test-iphone`，跟 iPhone Safari 一樣，`BROWSER=webkit`）。WebKit 不能模擬觸控，左右滑那項會自動略過。
 - GitHub 上那筆提交出現紅色叉叉就是沒過，點進去看是哪一項。
 
@@ -147,14 +154,14 @@
 
 - 台灣時間 00:00 過後（cron 排 UTC 16:03、16:17、16:36、16:58 四次：GitHub 排程常晚到、整點甚至會整個跳過；每種提醒都有 `x~remind~…` 記號，先跑的那次發，後面的自動跳過）跑 `tools/remind.mjs`，用執行當下的台灣日期當「今天」，直接推播給 `done` 裡的 `x~push~s_*` 裝置（用 `x~push~cfg` 的 VAPID 金鑰，不經過 Apps Script）：
   - 今天是週年、里程碑、生日、七夕或每月紀念日 → 兩個人，記錄 `x~remind~day-日期`。（前一天打開網站時，網站自己會推「明天是…」，那則記錄是 `x~remind~日期`，兩則不衝突。）
-  - 今天有約好、還沒完成的願望 → 兩個人，記錄 `x~remind~planday-日期`（網站前一天的「明天約好了」是 `plan-日期`）。
+  - 今天有約會（`x~dates~` 還沒變成回憶的）→ 兩個人，內容是名稱和前幾站行程，記錄 `x~remind~planday-日期`（網站前一天的「明天要約會」是 `plan-日期`）。舊資料的願望約定日期也還認得。
   - 今天輪到誰抽題（跟 `app.js` 的 `turnOf()` 一樣隔天輪）而且還沒抽（`x~rounds~` 裡沒有今天的）→ **只推給輪到的那個人**的裝置（看 `x~push~` 的 `by`），記錄 `x~remind~draw-日期`。
   - 到期的時光膠囊 → 兩個人，記錄 `x~remind~cap-膠囊id`。
 - 每月 1 號同一支程式會讀完 `pics` 的原圖算空間（REST 加 `mask.fieldPaths=img`），超過 `WARN_MB`（從 `app.js` 的備份程式碼讀，現在是 700）就推播，並寫一筆 `x~remind~space-YYYY-MM`。讀原圖一次最多約 1 GB 流量，所以一個月只做一次；本機測試可設 `FORCE_SPACE=1`。
 - 暗號放在 GitHub 的 **Secret `ROOM_CODE`**（Settings → Secrets and variables → Actions），沒設定時會直接略過。不能寫進程式或印到紀錄。
 - 判斷規則要和 `app.js` 的 `specialOf()` 一致；`LOVE_START`、`MILE_DAYS`、`NAMES` 是直接從 `app.js` 讀的。改了 `specialOf()` 的規則，`remind.mjs` 也要一起改。
 - GitHub 會暫停 60 天沒有提交的 repo 的排程。`remind.yml` 最後一步用 `gh api -X PUT .../workflows/remind.yml/enable` 重新啟用（需要 `actions: write`），讓計時重算；這步失敗不影響提醒本身。
-- 要手動測試：GitHub 的 Actions 頁籤 → 「紀念日前一天提醒」→ Run workflow。
+- 要手動測試：GitHub 的 Actions 頁籤 →「每天 00:00 提醒」→ Run workflow（已經發過的不會重發）。
 
 ## 八、怎麼測試
 
@@ -163,32 +170,39 @@
 - 改到資料讀寫時，可以在 `fake-firebase.js` 的 `set` 裡加延遲或丟出錯誤，模擬網路慢和伺服器拒絕，確認畫面先更新、失敗時會還原。
 - 推送前至少確認：`node --check app.js`、`node tools/check.js` 全部通過。
 
-## 九、改動紀錄
+## 九、介面設計規則（使用者一路調出來的，新功能照這些做）
+
+### 圖示
+
+- **介面上的圖示一律用自己的線條圖示**（Tabler Icons 的路徑，MIT），不要直接寫表情符號，也不要拿 ✓ ✕ ‹ › ↑ ↓ 這種字型符號當圖示。程式裡用 `ico("名稱")`，名稱在 `ICONS`；新圖示從 Tabler 複製路徑加進 `ICONS`。每個圖示的線條只放一次（頁面上隱藏的 `<symbol id="i-名稱">`），`ico()` 用 `<use>` 指過去。
+- 放了 `ico()` 的地方要用 `innerHTML`，用 `textContent` 會把圖示的程式碼當成字顯示出來（測試會擋）。
+- `toast()`、提醒卡 `setNudge()`、待辦、你不在時清單會自動用 `emoIco()` 把文字裡的表情符號換成線條圖示，所以那些地方寫表情符號也可以；其他地方請直接用 `ico()`。
+- 可以展開的區塊和待辦右邊的箭頭是 CSS mask 畫的線條箭頭。上方同步狀態的圓點是 `.sync-dot`。
+- **標題、可展開區塊的名稱、欄位名稱只放文字**（使用者說分類不用圖示）。例外：「想一起做的事」標題前面的燈泡是使用者指定的；「在一起第幾天」前面不放圖示，讓數字最顯眼。
+- 保留表情符號的地方：手機推播通知的文字（手機通知只能顯示文字，`sw.js` 的 `pushLook` 會把標題頭尾的表情符號拿掉並依類型選通知圖示 `icons/n-*.png`，所以送推播時照舊在標題前寫表情符號）、日記回應 ❤️😂🥺、使用者自己寫的內容、稱號以外的備份檔和備份信。
+- 設定頁每一列前面是 iOS 設定那種彩色小方塊＋白色圖示（`.set-ic`，`--ic` 指定顏色，用 `<i>` 不要用 `<span>`，summary 裡的 span 會被推到右邊）。
+- 底部選單和電腦版側邊選單（`#tabBar`、`#sideNav`，兩份都要改）是線條圖示，選中時變主色、線條變粗。
+- 稱號：`TITLES` 每項 `[XP, 名稱, 圖示名, 顏色]`，`titleBadge()` 畫彩色方塊；解鎖的每個圖示有自己的小動畫（`.ti-圖示名`）再加一道光掃過，沒解鎖的是同色淡底、只把字變淡。
+- 兩個人的身分圖示 `avatar()`：寒冰是冰藍色冰塊（浮起、反光動畫），夏夏是綠色葉子（夏夏喜歡流動感：搖擺、顏色流動）。
+- App 圖示、通知圖示、狀態列小圖示都是圖片，用 `node tools/make-icons.mjs`（要 playwright）重新產生。Android 開 App 時的開屏是系統用 manifest 圖示加背景色畫的。
+
+### 深色和淺色
+
+- 顏色都用 CSS 變數。主題有三個區塊：淺色 `:root`、系統深色 `@media (prefers-color-scheme: dark)`、手動深色 `:root[data-theme="dark"]`，**改顏色變數三個都要改**。
+- 有顏色的圖示也有深淺兩套：`--ice`、`--ice-glint`、`--leaf`、`--leaf2`、`--cat-eat`、`--cat-go`、`--cat-do`（淺色深一點、飽和一點才看得清楚，深色亮一點），`--ic-tint`、`--lock-k`（沒解鎖稱號的淡底和線條深淺），`--badge-depth`、`--badge-k`（色塊在深色發自己顏色的光、淺色是柔和陰影）。
+- 每次改外觀都要在深色和淺色各看一次。
+
+### 動畫
+
+- 動畫要輕，不要搶注意力；手機開「減少動態效果」時全部停（全站規則加上各動畫自己的 `prefers-reduced-motion`）。
+- 量版面的測試會先把動畫關掉再量，WebKit 在動畫中回報的寬度不準。
+
+### 版面
+
+- body 有 `overflow-wrap:anywhere`：長網址、一串表情符號或沒空格的字一律可以換行，新卡片不用自己設，不要拿掉。
+- 約會卡：左上 `.dc-day` 日曆頁（透明的日期選擇器蓋在上面），行程是 `.tl` 時間軸，刪除約會收在 ⋯（`.dc-menu`），想做的事是可橫滑的膠囊 `.dc-ideas`。
+- 時間、日期膠囊都用「透明的選擇器蓋在膠囊上」，點膠囊就跳出手機原生的選擇器（不用 `showPicker`，舊 iPhone 也能用）。
+
+## 十、改動紀錄
 
 `git log` 有完整紀錄，每一筆的訊息都用中文寫了改了什麼。目前的版本號看 `sw.js` 第 2 行。
-- body 有 `overflow-wrap:anywhere`：使用者打的長網址、一串表情符號或沒空格的字一律可以換行。新加的卡片不用再自己設；不要拿掉，不然回憶書、今天的照片說明會被撐出螢幕右邊。
-- 約會計畫（v183）：`done/x~dates~id` = `{date, title, stops:[{id, t, text, wish}], by, at, done, doneAt}`，放在願望清單頁最上面（`renderDates`）。
-  - 一站可以自己打或從願望挑（`wish` 是願望 id）；有時間的照時間插進去（`insertStop`），沒時間的留在原位，可以 ↑↓ 調順序。
-  - 願望上的「📅 約定日期」已拿掉，改成「＋ 排進約會」；舊的 `plan` 欄位會被 `migrateWishPlans` 搬進 id 固定為 `w日期` 的約會（兩支手機同時搬也不會重複），再把 `plan` 清掉。`remind.mjs` 還認得舊的 `plan`，以防萬一。
-  - 今天頁 `#dateToday` 顯示今天的行程；前一天 `planNudge` 提醒並推播（`x~remind~plan-日期`）；過了日期還沒變成回憶也會提醒。00:00 的 `remind.mjs` 推播今天的行程（`planday-日期`）。
-  - 「變成回憶」：`done:true`，有 `wish` 的願望自動完成、`doneDate` = 約會那天；月曆那天顯示行程（`datesOn`），圓點沿用 `d-plan`、圖例叫「約會」。
-  - `renderDates` 內容沒變就不重畫（`datesSig`），重畫時會保留正在打的下一站，避免對方一改就把字清掉。
-- 願望不能自己打勾（v184）：前面的圓圈只是狀態（🌠 還沒排、🗓️ 排進約會了、✓ 實現了），願望清單分成「排進約會了」「等著排進約會」。實現只有一條路：約會「變成回憶」，會寫 `done/doneDate/doneBy=約會 id`；約會按「還沒結束」會把 `doneBy` 是它的願望改回去。以前直接打勾完成的舊願望沒有 `doneBy`，照常顯示「完成」。
-- v185：「願望」分頁改名「約會」（`SEC_META.wishes`，section id 還是 `wishes`，舊連結照樣能用）。頁面上面是約會（`#dates`），下面是「💡 想一起做的事」（資料還是 `x~wishes~`，`cat` 分類欄位留著但不顯示）。超過 10 件才出現搜尋。
-- Google 地圖：每站 📍 用 `mapOf`（文字裡有 Google 地圖分享連結就直接用，否則用站名搜尋），整天「🗺️ 路線」用 `routeOf`（`maps/dir/?api=1`，第一站出發、最後一站到、中間最多 8 個經過點）。顯示時用 `stopName` 把地圖連結藏起來只留店名。不用 API 金鑰。
-- 圖示原則（v186）：標題（h2、h3）、可以展開的區塊名稱（summary）、欄位名稱（label、日記卡的 dt）、卡片標題（`<header><b>`）一律只用文字，不加表情符號。按鈕、推播、提示、稱號、底部選單可以有圖示（按鈕的圖示幫忙看懂要做什麼）。新增區塊照這個規則。
-- v187 約會卡外觀：左上 `.dc-day` 日曆頁（大日期，透明的日期選擇器蓋在上面），行程是 `.tl` 時間軸（`::before` 圓點、`::after` 連線，圓點對齊第一行）。編輯（改時間／上移／下移／刪除）收在 `.tl-edit`，點那一站（`.tl-hit`）才出現，`openStop` 讓重畫後保持打開。刪除約會收在 ⋯（`.dc-menu`）。想做的事是一排可橫滑的膠囊 `.dc-ideas`。
-- v188：開新約會平常只有一個「＋ 新約會」按鈕（`#dnOpen`），按下去 `showDateNew(true)` 展開表單並試著直接跳出日期選擇（`showPicker`，不支援就忽略），開好或按取消就收起來。從想做的事按「＋ 新約會」也會展開。
-- v189 iOS 風格圖示：底部選單和電腦版側邊選單（`#tabBar`、`#sideNav`，兩份都要改）用 Tabler Icons（MIT）的線條 SVG `svg.ic`，跟著文字顏色走，選中時線條變粗。設定頁每列前面是 `.set-ic` 彩色小方塊＋白色圖示（`--ic` 指定顏色，用 `<i>` 不用 `<span>`，因為 summary 裡的 span 會被推到右邊）。大按鈕只寫字不放表情符號；只有圖示的小按鈕（地圖 📍、路線、⋯、日期膠囊）用線條 SVG。通知、提示、稱號、日記內容、空白照片格的表情符號保留。
-- v190 全站圖示統一：介面上的圖示都用 `ico(名稱)`（`ICONS` 裡的 Tabler 線條路徑），清單文字開頭的表情符號用 `leadIco()` 換成對應圖示（`EMO_IC`）。提醒卡 `setNudge` 會自動拿掉文字開頭的表情符號，換成那種提醒的圖示（`NUDGE_IC`）。名字前面的 🧊/🍃 改成 `avatar(名字)` 圓形頭像（寒冰藍、夏夏綠）。幸福指數的星星是 SVG，選到的填金色。保留表情符號的：日記與想做的事的內容、回應 ❤️😂🥺、稱號名稱、推播通知和 toast 文字（手機通知只能顯示文字）。
-- v191 圖示原則修正：表情符號是「換成」線條圖示，不是刪掉。按鈕、提示、清單、說明文字都用 `ico()`；只有標題、可展開區塊名稱、欄位名稱維持純文字（使用者要的）。放了 `ico()` 的地方一定要用 innerHTML，不能用 textContent（測試會檢查畫面上有沒有出現 `<svg` 的字）。`confirmTap` 恢復按鈕時會把圖示一起放回去。
-- v192：兩人的身分圖示 `avatar(名字)` 改成線條 SVG：寒冰冰塊 `ICONS.cube`（冰藍 #38b4ea）、夏夏葉子 `ICONS.leaf`（綠 #2fbf5b），顏色用 !important 蓋過各區塊的粉紅圖示色。搜尋框的放大鏡是 `.search-ic` 線條圖示疊在輸入框左邊，提示文字（placeholder）裡不要再放表情符號。
-- v193：夏夏的葉子 `svg.who2` 有流動感動畫（`leafSway` 輕輕搖擺＋`leafHue` 線條顏色在葉綠和湖水綠之間流動；顏色動畫用 stroke，因為 color 是 !important 動畫蓋不過），手機開「減少動態效果」就不動。
-- v194 稱號圖示：`TITLES` 每項是 `[XP, 名稱, 圖示名, 顏色]`，名稱不含表情符號。`titleBadge(t)` 畫彩色小圓角方塊＋白色線條圖示（解鎖），還沒解鎖的是同色淡底＋同色線條。目前稱號（`#curTitle`）也有圖示。
-- v195 動畫：寒冰冰塊 `iceFloat`（浮起傾斜）＋`iceGlint`（線條閃冰白）。解鎖的稱號（`.rung.on`、`#curTitle`）每個圖示有自己的動作（`.ti-圖示名` → `tiWobble/tiBeat/tiFlicker/tiSpin/tiCrown…`），再加一道光 `tiShine` 掃過；沒解鎖的不動。全部在 `prefers-reduced-motion` 時關掉。
-- v196～198：「在一起第幾天」前面不放圖示（使用者要的），字和數字放大讓它最顯眼。照片空格的 📸 改成線條相機 `.ph-slot-ic`；「想一起做的事」標題前面有線條燈泡（使用者指定要加的）。
-- v199～200：想做的事的分類（`WCAT`：eat 想吃餐具橘、go 想去定位藍、do 想做星星紫、other 其他愛心粉）。記下來時不用選，一開始是未分類（虛線 ＋）；點清單每項左邊的圖示（`catOpen`）展開四個分類膠囊（`.cat-pick`，不要用 `.pick`，那是選身分畫面的格線）選一個。清單上方 `#wCatPick` 是分類篩選（全部＋各類數量，有分類過的才出現）。舊資料 cat 是空字串的算未分類。
-- v201 全站嚴格換線條圖示：`emoIco(html)` 把任何表情符號換成 `EMO_IC` 對應的線條圖示（沒對應的拿掉）。toast（`t.innerHTML = emoIco(esc(msg))`）、提醒卡、待辦、你不在時清單、浮起來的愛心（popFloat）、下拉更新、上方同步狀態、月曆特別日、垃圾桶清單都走這裡。新加文字時不要直接寫表情符號，要圖示就用 `ico()`。只保留：推播通知（手機只能顯示文字）、回應 ❤️😂🥺、使用者寫的內容、備份檔和備份信。瀏覽器測試會掃每一頁的介面文字，有表情符號就失敗。想做的事分類只剩想吃／想去／想做（拿掉其他）。
-- v202 App 圖示和通知：`tools/make-icons.mjs`（要 playwright）產生 icon-192/512、icon-maskable、apple-touch-icon（深色底＋粉紅、冰藍兩顆霓虹線條愛心），`icons/n-*.png` 通知圖示（彩色方塊＋白色線條），`icons/badge.png` 狀態列白色線條愛心。sw.js 的 `pushLook` 會把推播標題、內文頭尾的表情符號拿掉，依標題開頭的表情符號（`PUSH_IC`）選通知圖示，所以送推播的地方（網站、remind.mjs、Apps Script）照舊在標題前寫表情符號就好。Android 開 App 時的開屏畫面是系統用 manifest 圖示＋背景色畫的，換圖示就跟著換。
-- v203 深淺色專屬：有顏色的圖示改用變數（`--ice`、`--ice-glint`、`--leaf`、`--leaf2`、`--cat-eat/go/do`、`--ic-tint`、`--lock-k`、`--badge-depth`、`--badge-k`），淺色版深一點、飽和一點，深色版亮一點。三個主題區塊（淺色 :root、系統深色、手動深色）都要一起改。沒解鎖的稱號只把字變淡、圖示保持清楚；解鎖的稱號和設定色塊在深色會發自己顏色的光、淺色是柔和陰影。
-- v204：字型符號當圖示也換掉了：✓ → `ico("check")`、✕ → `ico("x")`、‹ › → `chevL/chevR`、↑ ↓ → `up/down`。可展開區塊和待辦右邊的箭頭是 CSS mask 畫的線條箭頭（不是「›」字）。上方同步狀態的圓點是 `.sync-dot`。測試也會擋這些字型符號（說明文字裡表示步驟的 → 可以）。

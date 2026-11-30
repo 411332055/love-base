@@ -16,7 +16,7 @@ const TITLES = [
 ];
 // 稱號圖示：彩色小圓角方塊＋白色線條圖示（跟設定頁同一套），還沒解鎖的變灰
 const titleBadge = (t) =>
-  `<i class="title-ic ti-${t[2]}" style="--ic:${t[3]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t[2]] || ""}</svg></i>`;
+  `<i class="title-ic ti-${t[2]}" style="--ic:${t[3]}"><svg viewBox="0 0 24 24" aria-hidden="true">${useIco(t[2])}</svg></i>`;
 const QUESTIONS = [
   "你覺得我最欠揍但又最可愛的地方是什麼？",
   "如果我變成一隻蟑螂，你還會愛我嗎？",
@@ -61,7 +61,6 @@ const NOSAVE = "沒存到，請再試一次";
 const ICONS = {
   x: '<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>',
   chevR: '<path d="M9 6l6 6l-6 6"/>',
-  chevL: '<path d="M15 6l-6 6l6 6"/>',
   down: '<path d="M12 5l0 14"/><path d="M18 13l-6 6"/><path d="M6 13l6 6"/>',
   up: '<path d="M12 5l0 14"/><path d="M18 11l-6 -6"/><path d="M6 11l6 -6"/>',
   alert:
@@ -90,17 +89,12 @@ const ICONS = {
     '<path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>',
   send: '<path d="M10 14l11 -11"/><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"/>',
   copy: '<path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/>',
-  vibrate:
-    '<path d="M8 4a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1z"/><path d="M4 8l-1 2l2 2l-1 2"/><path d="M20 8l1 2l-2 2l1 2"/>',
   history: '<path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/>',
   bulb: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>',
   refresh: '<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>',
   pencil: '<path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/>',
-  share:
-    '<path d="M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M8.7 10.7l6.6 -3.4"/><path d="M8.7 13.3l6.6 3.4"/>',
   smile:
     '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>',
-  flag: '<path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9z"/><path d="M5 21v-7"/>',
   dice: '<path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M8.5 8.5l0 .01"/><path d="M12 12l0 .01"/><path d="M15.5 15.5l0 .01"/>',
   check: '<path d="M5 12l5 5l10 -10"/>',
   pin: '<path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"/>',
@@ -134,8 +128,6 @@ const ICONS = {
   star: '<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>',
   message:
     '<path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>',
-  wifioff:
-    '<path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2"/><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374"/><path d="M3 3l18 18"/>',
 };
 const EMO_IC = {
   "💌": "notebook",
@@ -195,7 +187,18 @@ const emoIco = (h) =>
     return n ? ico(n) : "";
   });
 const leadIco = emoIco;
-const ico = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+// 每個圖示的線條只放一次（頁面上的隱藏 <symbol>），用到的地方用 <use> 指過去：畫面裡的 HTML 少很多，重畫比較快
+(function iconSprite() {
+  const sp = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  sp.setAttribute("aria-hidden", "true");
+  sp.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
+  sp.innerHTML = Object.entries(ICONS)
+    .map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`)
+    .join("");
+  document.body.prepend(sp);
+})();
+const useIco = (n) => (ICONS[n] ? `<use href="#i-${n}"/>` : "");
+const ico = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${useIco(n)}</svg>`;
 const $ = (id) => document.getElementById(id);
 let entries = []; // diary docs
 // 新功能的資料存在 done/x~集合~id，沿用現有的 Firebase 規則，不用另外開權限
@@ -2107,9 +2110,9 @@ const NAME_KEY = "love-base-name",
 // 兩個人的身分圖示：寒冰是冰塊（冰藍色）、夏夏是葉子（綠色），線條風格跟其他圖示一樣
 const avatar = (n) =>
   n === NAMES[1]
-    ? `<svg class="ic who who2" viewBox="0 0 24 24" aria-hidden="true">${ICONS.leaf}</svg>`
+    ? `<svg class="ic who who2" viewBox="0 0 24 24" aria-hidden="true">${useIco("leaf")}</svg>`
     : n === NAMES[0]
-      ? `<svg class="ic who" viewBox="0 0 24 24" aria-hidden="true">${ICONS.cube}</svg>`
+      ? `<svg class="ic who" viewBox="0 0 24 24" aria-hidden="true">${useIco("cube")}</svg>`
       : "";
 function myName() {
   return lsGet(NAME_KEY);
@@ -5276,15 +5279,15 @@ const SEC_IC = {
   tools: "more",
 };
 const SEC_META = {
-  draw: ["抽題", "🎲"],
-  wishes: ["約會", "🗓️"],
-  calendar: ["月曆", "📅"],
-  photos: ["照片", "📷"],
-  memories: ["回顧", "🕰️"],
-  book: ["回憶書", "📖"],
-  ladder: ["成就", "🏆"],
-  rules: ["規則", "🧸"],
-  tools: ["設定", "⚙️"],
+  draw: ["抽題"],
+  wishes: ["約會"],
+  calendar: ["月曆"],
+  photos: ["照片"],
+  memories: ["回顧"],
+  book: ["回憶書"],
+  ladder: ["成就"],
+  rules: ["規則"],
+  tools: ["設定"],
 };
 const SEC_DEFAULT = Object.keys(SEC_META).filter((id) => id !== "tools");
 let view = "today";
