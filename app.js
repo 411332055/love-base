@@ -4162,10 +4162,8 @@ $("gachaBtn").onclick = () => {
     (b) =>
       (b.onclick = () => {
         const d = b.dataset.gachaday;
-        calMonth = d.slice(0, 7);
-        calDay = d;
-        openFor("calendar");
-        history.pushState(null, "", "#calendar");
+        openFor("calendar:" + d);
+        history.pushState(null, "", "#calendar:" + d);
       }),
   );
   gBox.classList.remove("gacha-pop");
@@ -5372,7 +5370,17 @@ function renderTodo() {
     `<div class="row between"><h3>${all ? `今天都完成了${ico("sparkles")}` : "今天還差什麼"}</h3><span class="num">${n} / ${items.length}</span>` +
     `</div>${items.map(([ok, label, id]) => `<a class="todo-i ${ok ? "ok" : ""}" href="#${id}"><span class="tick" aria-hidden="true">${ico("check")}</span>${leadIco(label)}${ok ? '<span class="sr-only">（已完成）</span>' : ""}</a>`).join("")}`;
 }
-const NOTICE_IDS = ["newNudge", "remindNudge", "planNudge", "iosNudge", "capNudge", "bkNudge", "picNudge", "awayCard"];
+const NOTICE_IDS = [
+  "newNudge",
+  "remindNudge",
+  "planNudge",
+  "iosNudge",
+  "pushNudge",
+  "capNudge",
+  "bkNudge",
+  "picNudge",
+  "awayCard",
+];
 let noticesExpanded = false;
 function syncNotices() {
   const vis = [];
@@ -5448,6 +5456,8 @@ function renderToday() {
   renderIosNudge();
   renderCapNudge();
   renderBackupNudge();
+  renderPushNudge();
+  autoLinkPush();
   renderPicNudge();
   renderOrigState();
   renderAway();
@@ -6612,6 +6622,7 @@ function setNudge(id, show, text, href, goLabel, laterLabel, onLater, onGo) {
     remindNudge: "gift",
     planNudge: "calendar",
     iosNudge: "mobile",
+    pushNudge: "bell",
     capNudge: "hourglass",
     bkNudge: "cloud",
     picNudge: "photo",
@@ -8422,6 +8433,104 @@ function notifyPartner(title, body, hash = "#today", tag = "love-base", waitP = 
     fire();
   }
 }
+// 訂閱這台裝置的推播並登記到資料庫（同一個人同一種裝置的舊登記一起清掉）
+async function linkPushSub(reg, sub) {
+  const cfg = await ensurePushCfg();
+  if (sub) {
+    const oldDoc = pushSubs().find((s) => s.ep === sub.endpoint);
+    if (!oldDoc || oldDoc.pub !== cfg.pub) {
+      await sub.unsubscribe().catch(() => {});
+      sub = null;
+    }
+  }
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: unb64u(cfg.pub),
+    });
+  }
+  const j = sub.toJSON(),
+    id = pushDevId(j.endpoint),
+    dev = isIOS ? "iPhone" : /Android/i.test(navigator.userAgent) ? "Android" : "電腦",
+    doc = {
+      by: myName(),
+      ep: j.endpoint,
+      p256dh: j.keys.p256dh,
+      auth: j.keys.auth,
+      dev,
+      pub: cfg.pub,
+      at: nowIso(),
+    };
+  const stale = pushSubs().filter((x) => x.id !== id && x.by === myName() && x.dev === dev);
+  stale.forEach((x) =>
+    xRef("push", x.id)
+      .delete()
+      .catch(() => {}),
+  );
+  await commit(xRef("push", id).set(doc));
+  const staleIds = new Set(stale.map((x) => x.id));
+  store.push = store.push.filter((x) => x.id !== id && !staleIds.has(x.id)).concat([{ id, ...doc }]);
+  curSubEp = j.endpoint;
+  return { dev, id };
+}
+// 重新安裝 App、換手機、瀏覽器換了訂閱時：只要這台已經允許過通知，打開網站就自動重新連上
+let autoLinkTried = false;
+async function autoLinkPush() {
+  if (autoLinkTried || !db || !dataReady) return;
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+  if (isIOS && !isStandalone()) return;
+  if (Notification.permission !== "granted") return;
+  const cfg = pushCfg();
+  if (!cfg || !cfg.pub) return;
+  autoLinkTried = true;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    const mine = sub && pushSubs().find((s) => s.ep === sub.endpoint && s.by === myName() && s.pub === cfg.pub);
+    if (mine) return;
+    await linkPushSub(reg, sub);
+    toast("這台手機的通知自動連上了 🔔");
+    renderPush();
+    renderPushNudge();
+  } catch (e) {}
+}
+// 這台手機還沒開通知（例如重新安裝後權限被清掉）：今天頁提醒，點一下就開；按「之後再說」隔 7 天
+const PUSH_SNOOZE = "love-base-push-snooze";
+function renderPushNudge() {
+  const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
+    perm = ok ? Notification.permission : "",
+    linked = !!(curSubEp && pushSubs().some((s) => s.ep === curSubEp && s.by === myName())),
+    show = !!(
+      ok &&
+      db &&
+      dataReady &&
+      !(isIOS && !isStandalone()) &&
+      perm !== "granted" &&
+      !linked &&
+      Date.now() >= (+lsGet(PUSH_SNOOZE) || 0)
+    );
+  setNudge(
+    "pushNudge",
+    show,
+    perm === "denied"
+      ? "這台手機的通知被關掉了，對方的新動態收不到：到手機設定把這個 App 的通知打開"
+      : "這台手機的通知還沒開，對方寫日記、傳照片時收不到",
+    "pushBox",
+    perm === "denied" ? "看說明" : "開啟通知",
+    "之後再說",
+    () => {
+      lsSet(PUSH_SNOOZE, Date.now() + 7 * 864e5);
+      renderPushNudge();
+    },
+    perm === "denied"
+      ? null
+      : (ev) => {
+          ev.preventDefault();
+          $("pushToggle").click();
+          setTimeout(renderPushNudge, 4000);
+        },
+  );
+}
 let curSubEp = "";
 async function checkLocalSub() {
   try {
@@ -8518,42 +8627,8 @@ $("pushToggle").onclick = async () => {
       b.disabled = false;
       return;
     }
-    const cfg = await ensurePushCfg();
-    if (sub) {
-      const oldDoc = pushSubs().find((s) => s.ep === sub.endpoint);
-      if (!oldDoc || oldDoc.pub !== cfg.pub) {
-        await sub.unsubscribe().catch(() => {});
-        sub = null;
-      }
-    }
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: unb64u(cfg.pub),
-      });
-    }
-    const j = sub.toJSON(),
-      id = pushDevId(j.endpoint),
-      dev = isIOS ? "iPhone" : /Android/i.test(navigator.userAgent) ? "Android" : "電腦",
-      doc = {
-        by: myName(),
-        ep: j.endpoint,
-        p256dh: j.keys.p256dh,
-        auth: j.keys.auth,
-        dev,
-        pub: cfg.pub,
-        at: nowIso(),
-      };
-    const stale = pushSubs().filter((x) => x.id !== id && x.by === myName() && x.dev === dev);
-    stale.forEach((x) =>
-      xRef("push", x.id)
-        .delete()
-        .catch(() => {}),
-    );
-    await commit(xRef("push", id).set(doc));
-    const staleIds = new Set(stale.map((x) => x.id));
-    store.push = store.push.filter((x) => x.id !== id && !staleIds.has(x.id)).concat([{ id, ...doc }]);
-    curSubEp = j.endpoint;
+    const { dev } = await linkPushSub(reg, sub);
+    const cfg = pushCfg() || {};
     reg
       .showNotification("戀愛基地通知已開啟", {
         body: `${myName()}的${dev}已經準備好接收對方的新動態囉`,
