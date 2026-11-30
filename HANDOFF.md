@@ -185,3 +185,4 @@
 - v192：兩人的身分圖示 `avatar(名字)` 改成線條 SVG：寒冰冰塊 `ICONS.cube`（冰藍 #38b4ea）、夏夏葉子 `ICONS.leaf`（綠 #2fbf5b），顏色用 !important 蓋過各區塊的粉紅圖示色。搜尋框的放大鏡是 `.search-ic` 線條圖示疊在輸入框左邊，提示文字（placeholder）裡不要再放表情符號。
 - v193：夏夏的葉子 `svg.who2` 有流動感動畫（`leafSway` 輕輕搖擺＋`leafHue` 線條顏色在葉綠和湖水綠之間流動；顏色動畫用 stroke，因為 color 是 !important 動畫蓋不過），手機開「減少動態效果」就不動。
 - v194 稱號圖示：`TITLES` 每項是 `[XP, 名稱, 圖示名, 顏色]`，名稱不含表情符號。`titleBadge(t)` 畫彩色小圓角方塊＋白色線條圖示（解鎖），還沒解鎖的是同色淡底＋同色線條。目前稱號（`#curTitle`）也有圖示。
+- v195 動畫：寒冰冰塊 `iceFloat`（浮起傾斜）＋`iceGlint`（線條閃冰白）。解鎖的稱號（`.rung.on`、`#curTitle`）每個圖示有自己的動作（`.ti-圖示名` → `tiWobble/tiBeat/tiFlicker/tiSpin/tiCrown…`），再加一道光 `tiShine` 掃過；沒解鎖的不動。全部在 `prefers-reduced-motion` 時關掉。

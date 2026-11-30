@@ -150,6 +150,40 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:calc(14px + env(saf
 .rung .name{display:flex;align-items:center;gap:10px}
 .title-ic{flex:none;width:30px;height:30px;border-radius:9px;background:var(--ic);display:inline-grid;place-items:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
 .title-ic svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* 解鎖的稱號會動：每個圖示有自己的小動作，再加上一道光偶爾掃過；沒解鎖的不動 */
+.title-ic{position:relative;overflow:hidden}
+.rung.on .title-ic::after,#curTitle .title-ic::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-130%);animation:tiShine 5s ease-in-out infinite;pointer-events:none}
+.rung.on:nth-child(2n) .title-ic::after{animation-delay:1.6s}
+.rung.on:nth-child(3n) .title-ic::after{animation-delay:3.1s}
+@keyframes tiShine{0%,70%{transform:translateX(-130%)}88%,100%{transform:translateX(130%)}}
+:is(.rung.on,#curTitle) .title-ic svg{animation:2.8s ease-in-out infinite;transform-origin:50% 50%}
+:is(.rung.on,#curTitle) .ti-egg svg{animation-name:tiWobble;transform-origin:50% 90%}
+:is(.rung.on,#curTitle) .ti-link svg{animation-name:tiSway}
+:is(.rung.on,#curTitle) .ti-wink svg{animation-name:tiTilt}
+:is(.rung.on,#curTitle) .ti-heart svg{animation-name:tiBeat;animation-duration:1.6s}
+:is(.rung.on,#curTitle) .ti-trend svg{animation-name:tiRise}
+:is(.rung.on,#curTitle) .ti-food svg{animation-name:tiBounce;animation-duration:2.2s}
+:is(.rung.on,#curTitle) .ti-signal svg{animation-name:tiPulse;animation-duration:2s}
+:is(.rung.on,#curTitle) .ti-game svg{animation-name:tiShake;animation-duration:3.2s}
+:is(.rung.on,#curTitle) .ti-sparkles svg{animation-name:tiTwinkle;animation-duration:2.4s}
+:is(.rung.on,#curTitle) .ti-flame svg{animation-name:tiFlicker;animation-duration:1.4s;transform-origin:50% 95%}
+:is(.rung.on,#curTitle) .ti-shield svg{animation-name:tiGlow;animation-duration:3s}
+:is(.rung.on,#curTitle) .ti-planet svg{animation-name:tiSpin;animation-duration:6s;animation-timing-function:linear}
+:is(.rung.on,#curTitle) .ti-crown svg{animation-name:tiCrown;animation-duration:3s}
+@keyframes tiWobble{0%,100%{transform:rotate(0)}20%{transform:rotate(-10deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(0)}}
+@keyframes tiSway{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes tiTilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-12deg)}45%{transform:rotate(-12deg) scale(1.05)}60%{transform:rotate(0)}}
+@keyframes tiBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.12)}60%{transform:scale(1)}}
+@keyframes tiRise{0%,100%{transform:translate(-1px,1px)}50%{transform:translate(1px,-1.5px)}}
+@keyframes tiBounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-2.5px)}50%{transform:translateY(0)}65%{transform:translateY(-1px)}}
+@keyframes tiPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.92)}}
+@keyframes tiShake{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(-9deg)}72%{transform:rotate(9deg)}78%{transform:rotate(-6deg)}84%{transform:rotate(4deg)}90%{transform:rotate(0)}}
+@keyframes tiTwinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(1.15) rotate(15deg);opacity:.8}}
+@keyframes tiFlicker{0%,100%{transform:scale(1,1)}25%{transform:scale(.96,1.08)}50%{transform:scale(1.03,.95)}75%{transform:scale(.98,1.05)}}
+@keyframes tiGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,255,255,0))}50%{filter:drop-shadow(0 0 3px rgba(255,255,255,.9))}}
+@keyframes tiSpin{to{transform:rotate(360deg)}}
+@keyframes tiCrown{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}50%{transform:translateY(-1.5px);filter:drop-shadow(0 0 3px rgba(255,255,255,.95))}}
+@media (prefers-reduced-motion:reduce){.title-ic svg,.title-ic::after{animation:none!important}}
 .rung:not(.on) .title-ic{background:color-mix(in srgb,var(--ic) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ic) 35%,transparent)}
 .rung:not(.on) .title-ic svg{stroke:var(--ic)}
 #curTitle{display:flex;align-items:center;gap:8px}
@@ -636,11 +670,15 @@ svg.ic{margin-right:.3em}
 .set-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 兩個人的身分圖示：寒冰冰塊（冰藍）、夏夏葉子（綠） */
 svg.who{color:#38b4ea!important;stroke-width:2;margin-right:.25em}
+/* 寒冰的冰塊：輕輕浮起、微微傾斜，線條在冰藍和冰白之間閃一下，像冰塊反光 */
+svg.who:not(.who2){transform-origin:50% 60%;animation:iceFloat 4.2s ease-in-out infinite,iceGlint 3.4s ease-in-out infinite}
+@keyframes iceFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-1px) rotate(4deg)}}
+@keyframes iceGlint{0%,62%,100%{stroke:#38b4ea}72%{stroke:#bdefff}82%{stroke:#38b4ea}}
 svg.who2{color:#2fbf5b!important;transform-origin:22% 88%;animation:leafSway 3.6s ease-in-out infinite,leafHue 7s ease-in-out infinite}
 /* 夏夏的葉子：像被風吹一樣輕輕搖擺，顏色在葉綠和湖水綠之間慢慢流動（她喜歡流動感） */
 @keyframes leafSway{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(-.6px)}}
 @keyframes leafHue{0%,100%{stroke:#2fbf5b}50%{stroke:#1fb8a6}}
-@media (prefers-reduced-motion:reduce){svg.who2{animation:none}}
+@media (prefers-reduced-motion:reduce){svg.who,svg.who2{animation:none}}
 .react-btn small svg.who{margin:0 0 0 1px;width:1em;height:1em}
 .nudge-t svg.ic{margin-right:6px;color:var(--pink)}
 #streak svg.ic,.hug-msg b svg.ic,.anniv svg.ic,.bdays svg.ic{margin-right:4px;color:var(--pink)}

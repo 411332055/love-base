@@ -16,7 +16,7 @@ const TITLES = [
 ];
 // 稱號圖示：彩色小圓角方塊＋白色線條圖示（跟設定頁同一套），還沒解鎖的變灰
 const titleBadge = (t) =>
-  `<i class="title-ic" style="--ic:${t[3]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t[2]] || ""}</svg></i>`;
+  `<i class="title-ic ti-${t[2]}" style="--ic:${t[3]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t[2]] || ""}</svg></i>`;
 const QUESTIONS = [
   "你覺得我最欠揍但又最可愛的地方是什麼？",
   "如果我變成一隻蟑螂，你還會愛我嗎？",
