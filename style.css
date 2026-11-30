@@ -1069,3 +1069,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .rung.on .st{color:color-mix(in srgb,var(--gold) 72%,var(--fg))}
 /* 照片大圖裡寫一句話時跳出鍵盤：整個大圖往上縮，輸入框停在鍵盤上面（--kb 是鍵盤高度） */
 :root.kb-open .lightbox{padding-bottom:calc(12px + var(--kb,0px))}
+/* 輸入暗號時跳出鍵盤：暗號畫面縮到鍵盤上面、可以捲，「進入基地」按鈕找得到 */
+:root.kb-open .gate{padding-bottom:calc(16px + var(--kb,0px));overflow-y:auto;place-items:end center}
+.gate .sub{text-wrap:balance;word-break:keep-all}

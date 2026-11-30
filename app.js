@@ -6420,7 +6420,7 @@ window.addEventListener("popstate", () => {
   }
   // 在浮動卡片裡點輸入框：等鍵盤出來後，把卡片捲到看得到這一格和它的送出按鈕
   document.addEventListener("focusin", (ev) => {
-    const card = isTextField(ev.target) && ev.target.closest(".pop-card");
+    const card = isTextField(ev.target) && ev.target.closest(".pop-card, .gate");
     if (!card) return;
     setTimeout(() => {
       if (document.activeElement !== ev.target) return;
@@ -6429,7 +6429,8 @@ window.addEventListener("popstate", () => {
         f = ev.target.getBoundingClientRect(),
         c = card.getBoundingClientRect();
       // 輸入框和送出按鈕一起放得下才捲到按鈕，不然只確保輸入框看得到
-      const both = btn && !btn.hidden && btn.getBoundingClientRect().bottom - f.top < c.height - 24;
+      const visH = Math.min(c.bottom, vv ? vv.height + vv.offsetTop : innerHeight) - Math.max(c.top, 0),
+        both = btn && !btn.hidden && btn.getBoundingClientRect().bottom - f.top < visH - 24;
       (both ? btn : ev.target).scrollIntoView({ block: "nearest", behavior: "smooth" });
     }, 350);
   });
