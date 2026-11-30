@@ -1273,6 +1273,7 @@ function renderTodayPhotos() {
   });
 }
 let wallHtml = "";
+const wallDayHtml = new Map(); // 照片牆每一天那組目前畫的 HTML，用來判斷哪一天要重畫
 function renderWall() {
   const w = $("wall");
   if (!db) {
@@ -1297,25 +1298,60 @@ function renderWall() {
   });
   const days = [...byDay.keys()].sort().reverse();
   const wk = "日一二三四五六";
-  const html = days
-    .map((d) => {
-      const [y, m, dd] = d.split("-").map(Number);
-      const dt = new Date(y, m - 1, dd);
-      const head = shortDate(d) || `${m}/${dd}`;
-      return (
-        `<div class="wall-day"><h3>${head}（${wk[dt.getDay()]}）</h3>` +
+  const parts = days.map((d) => {
+    const [y, m, dd] = d.split("-").map(Number);
+    const dt = new Date(y, m - 1, dd);
+    const head = shortDate(d) || `${m}/${dd}`;
+    return [
+      d,
+      `<div class="wall-day" data-day="${esc(d)}"><h3>${head}（${wk[dt.getDay()]}）</h3>` +
         `<div class="wall-grid">${byDay
           .get(d)
           .map((p) => photoBtn(p, ""))
-          .join("")}</div></div>`
-      );
-    })
-    .join("");
-  // 資料每變動一次就會整個重畫；照片沒變時不重設，避免每張照片重新解碼造成捲動卡頓
-  if (wallHtml !== html || !w.firstElementChild?.classList.contains("wall-day")) {
-    w.innerHTML = html;
-    wallHtml = html;
+          .join("")}</div></div>`,
+    ];
+  });
+  const html = parts.map((x) => x[1]).join("");
+  if (wallHtml === html && w.firstElementChild?.classList.contains("wall-day")) {
+    $("wallMore").hidden = photoRawCount < photoLimit;
+    return;
   }
+  // 一天一組比對：沒變的日期整組留著（照片不用重新解碼，往下滑自動載入更早的照片時不會閃、不會頓），
+  // 只有新的或有變動的日期才重畫
+  const old = new Map();
+  w.querySelectorAll(":scope > .wall-day").forEach((el) => old.set(el.dataset.day, el));
+  if (!old.size) {
+    w.innerHTML = "";
+    wallDayHtml.clear();
+  }
+  const tpl = document.createElement("template");
+  let at = w.firstChild;
+  parts.forEach(([d, h]) => {
+    let el = old.get(d);
+    if (!el || wallDayHtml.get(d) !== h) {
+      tpl.innerHTML = h; // esc-ok: h 是上面用 esc 和 photoBtn 組好的
+      const fresh = tpl.content.firstElementChild;
+      if (el) {
+        el.replaceWith(fresh);
+        if (at === el) at = fresh;
+      }
+      el = fresh;
+    }
+    old.delete(d);
+    wallDayHtml.set(d, h);
+    if (el !== at) w.insertBefore(el, at);
+    at = el.nextSibling;
+  });
+  old.forEach((el, d) => {
+    el.remove();
+    wallDayHtml.delete(d);
+  });
+  while (at) {
+    const nx = at.nextSibling;
+    at.remove();
+    at = nx;
+  }
+  wallHtml = html;
   $("wallMore").hidden = photoRawCount < photoLimit;
 }
 
@@ -8537,7 +8573,8 @@ $("bookYear").onchange = renderBook;
 $("bookPrint").onclick = () => window.print();
 
 // 離線與雲端同步狀態指示
-const OFFLINE_TEXT = "離線中 · 連網後會自動同步";
+// 上面的黃色離線橫條已經說明「先存在手機、有網路時自動同步」，標題下的狀態只寫「離線中」，不重複
+const OFFLINE_TEXT = "離線中";
 const pendingSync = { done: false, diary: false, photos: false };
 const syncBroken = { done: false, diary: false, photos: false };
 let resubscribeBroken = null;
