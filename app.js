@@ -2986,6 +2986,7 @@ function openDatePicker(b) {
       }),
   );
   box.querySelector("[data-new]").onclick = () => {
+    showDateNew(true);
     pendingWish = w.id;
     $("dnHint").hidden = false;
     $("dnHint").textContent = `選好日期按「＋ 新約會」，「${String(w.text).slice(0, 20)}」會自動排進去`;
@@ -2993,6 +2994,24 @@ function openDatePicker(b) {
     setTimeout(() => $("dnDate").showPicker?.(), 350);
   };
 }
+// 「＋ 新約會」：平常只有一個按鈕，按下去才展開選日期、取名字
+function showDateNew(on) {
+  $("dateNew").hidden = !on;
+  $("dnOpen").hidden = on;
+  $("dnOpen").setAttribute("aria-expanded", String(on));
+  if (!on) {
+    pendingWish = null;
+    $("dnHint").hidden = true;
+  }
+}
+$("dnOpen").onclick = () => {
+  showDateNew(true);
+  $("dnDate").min = key(today());
+  try {
+    $("dnDate").showPicker(); // 支援的手機直接跳出日曆，不支援的就點「選日期」
+  } catch (e) {}
+};
+$("dnCancel").onclick = () => showDateNew(false);
 function syncDnDay() {
   const v = $("dnDate").value;
   $("dnDay").textContent = isDay(v) ? mdw(v) : "選日期";
@@ -3021,8 +3040,7 @@ bindForm(
     $("dnDate").value = "";
     $("dnTitle").value = "";
     syncDnDay();
-    pendingWish = null;
-    $("dnHint").hidden = true;
+    showDateNew(false);
     saveToast(`🗓️ ${mdw(date)} 的約會開好了，一起排行程吧`);
     notifyPartner(
       "🗓️ 約會！",

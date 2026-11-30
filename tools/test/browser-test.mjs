@@ -356,6 +356,13 @@ for (const [theme, width] of [
     tmrD.setDate(tmrD.getDate() + 1);
     const tmrK = keyOf(tmrD),
       tdK = keyOf(new Date());
+    // 平常只有「＋ 新約會」按鈕，按下去才展開
+    const closed0 = await page.isHidden("#dateNew");
+    await page.click("#dnOpen");
+    const opened = await page.isVisible("#dnTitle");
+    closed0 && opened
+      ? ok("「＋ 新約會」平常收著，按下去才展開")
+      : fail(`新約會展開不正常（收著 ${closed0}，展開 ${opened}）`);
     await page.fill("#dnDate", tmrK);
     await page.dispatchEvent("#dnDate", "change");
     await page.fill("#dnTitle", "測試約會");
@@ -369,6 +376,8 @@ for (const [theme, width] of [
           ),
         room("done"),
       );
+    const reclosed = await page.isHidden("#dateNew");
+    reclosed ? ok("開好約會後自動收起來") : fail("開好約會後表單沒有收起來");
     let de = await dEntry();
     const did = de && de[0].split("~")[2];
     await page.click(`[data-todate="${wid}"]`);
