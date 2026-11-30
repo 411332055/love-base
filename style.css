@@ -347,8 +347,8 @@ a.plan-pill{text-decoration:none}
 /* iOS Disclosure Lists (details.month & details.rules) */
 details.month summary,details.rules summary{list-style:none;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.month summary::-webkit-details-marker,details.rules summary::-webkit-details-marker{display:none}
-details.month summary::after,details.rules summary::after{content:"›";margin-left:auto;font-size:20px;font-weight:400;line-height:1;color:var(--muted);transition:transform .22s cubic-bezier(.22,1,.36,1),color .18s ease}
-details.month[open]>summary::after,details.rules[open]>summary::after{transform:rotate(90deg);color:var(--pink)}
+details.month summary::after,details.rules summary::after{content:"";width:18px;height:18px;flex:none;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6l-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6l-6 6'/%3E%3C/svg%3E") center/contain no-repeat;margin-left:auto;transition:transform .22s cubic-bezier(.22,1,.36,1),color .18s ease}
+details.month[open]>summary::after,details.rules[open]>summary::after{transform:rotate(90deg);background:var(--pink)}
 details.month summary{background:var(--glass-bg);border:.5px solid var(--line);border-radius:16px;padding:13px 16px;box-shadow:var(--card-shadow);transition:border-color .18s ease}
 details.month[open]>summary{border-color:color-mix(in srgb,var(--pink) 36%,var(--line))}
 details.month summary span,details.rules summary>span{margin-left:auto;margin-right:4px;font-size:13px;font-weight:500;color:var(--muted)}
@@ -417,7 +417,7 @@ mark.hl{background:color-mix(in srgb,var(--gold) 42%,transparent);color:inherit;
 .todo .row.between{margin-bottom:4px}
 .todo .row.between .num{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--pink-soft);color:var(--pink);border:.5px solid color-mix(in srgb,var(--pink) 24%,var(--line))}
 .todo-i{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 8px;margin:0 -6px;color:var(--fg);text-decoration:none;font-size:14px;border-radius:12px;font-weight:600;transition:background-color .16s ease,transform .18s cubic-bezier(.34,1.56,.64,1)}
-.todo-i:not(.ok)::after{content:"›";margin-left:auto;font-size:18px;line-height:1;color:var(--muted);opacity:.65;font-weight:400}
+.todo-i:not(.ok)::after{content:"";width:16px;height:16px;flex:none;margin-left:auto;background:var(--muted);opacity:.65;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6l-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6l-6 6'/%3E%3C/svg%3E") center/contain no-repeat}
 .todo-i:active{transform:scale(.98);background:var(--sunk)}
 .todo-i .tick{flex:none;width:23px;height:23px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--pink) 34%,var(--line));background:var(--sunk);box-shadow:var(--soft-rim);display:grid;place-items:center;font-size:12px;color:transparent;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease}
 .todo-i.ok{color:var(--muted);font-weight:500}
@@ -707,6 +707,12 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .nudge-t svg.ic{margin-right:6px;color:var(--pink)}
 #streak svg.ic,.hug-msg b svg.ic,.anniv svg.ic,.bdays svg.ic{margin-right:4px;color:var(--pink)}
 .nm svg.ic{margin:0 0 0 3px}
+.todo-i .tick svg.ic{width:14px;height:14px;margin:0;stroke-width:2.6;color:inherit}
+.sync-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
+#status svg.ic{margin:0 0 0 3px;width:1em;height:1em}
+.reply-del svg.ic,#hugClose svg.ic,#photoCapClose svg.ic,#replyClose svg.ic,.search-x svg.ic{margin:0;width:16px;height:16px}
+#calPrev svg.ic,#calNext svg.ic{margin:0;width:18px;height:18px}
+.lb .nav svg.ic,.stage .nav svg.ic{margin:0;width:26px;height:26px}
 .away-list svg.ic,.todo-i svg.ic{margin-right:6px;color:var(--pink)}
 .offline-bar svg.ic{margin-right:6px}
 .d-plan{background:var(--plan)}

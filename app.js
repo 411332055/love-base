@@ -59,6 +59,11 @@ const NOSAVE = "沒存到，請再試一次";
 
 // 線條圖示（Tabler Icons，MIT）
 const ICONS = {
+  x: '<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>',
+  chevR: '<path d="M9 6l6 6l-6 6"/>',
+  chevL: '<path d="M15 6l-6 6l6 6"/>',
+  down: '<path d="M12 5l0 14"/><path d="M18 13l-6 6"/><path d="M6 13l6 6"/>',
+  up: '<path d="M12 5l0 14"/><path d="M18 11l-6 -6"/><path d="M6 11l6 -6"/>',
   alert:
     '<path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/>',
   database:
@@ -449,7 +454,7 @@ window.addEventListener("beforeunload", (ev) => {
 });
 // 離線或學校弱網時，寫入已先進本機 IndexedDB 佇列；最多等 ms 毫秒就先放行畫面，背景繼續同步。
 // 回傳 true 表示已在時限內寫上雲端，false 表示還在背景同步中；lastCommitP 保留真正的雲端寫入 Promise，供推播等待。
-const QUEUED_HINT = "已先存在手機，請停留幾秒等上方出現 ✓ 再關掉喔";
+const QUEUED_HINT = "已先存在手機，請停留幾秒，等上方顯示「兩人同步中」再關掉喔";
 let lastCommitP = Promise.resolve();
 let lastCommitSynced = true;
 const commit = (p, ms = 2500) => {
@@ -624,7 +629,7 @@ function renderStreak() {
   $("streak").innerHTML =
     `<span>${ico("flame")}連續<span class="num">${n}</span>天</span><span class="muted">再 ${STREAK_STEP - (n % STREAK_STEP)}` +
     ` 天 +${STREAK_BONUS} XP</span><span>${ico("ticket")}補簽卡 ${Math.max(0, cards)}` +
-    ` 張</span><span class="muted">今日打卡：${NAMES.map((nm) => `${avatar(nm)}${nm} ${todayWho.has(nm) ? "✓" : "還沒"}`).join(" · ")}</span>` +
+    ` 張</span><span class="muted">今日打卡：${NAMES.map((nm) => `${avatar(nm)}${nm} ${todayWho.has(nm) ? ico("check") : "還沒"}`).join(" · ")}</span>` +
     `${repair ? `<button class="btn" type="button" id="fixBtn">補上 ${gap.length > 1 ? `${md(gap[gap.length - 1])}～${md(gap[0])}（用 ${gap.length} 張）` : md(c)}</button>` : ""}`;
   if (repair)
     $("fixBtn").onclick = async () => {
@@ -819,12 +824,12 @@ function renderQuests() {
     `<div class="tag">今天 · 星期${task.day}</div><h3>${esc(task.name)}` +
     ` <span class="xpchip num" style="font-size:16px">+${task.xp} XP</span></h3><p>${esc(task.text)}` +
     `</p>
-  <div class="done-line">${both ? "✓ 兩個人都寫好了" : myRev ? "你寫好了，等對方" : `兩個人都寫好 +${task.xp} XP`}</div>`;
+  <div class="done-line">${both ? ico("check") + "兩個人都寫好了" : myRev ? "你寫好了，等對方" : `兩個人都寫好 +${task.xp} XP`}</div>`;
   $("reviewList").innerHTML = revs
     .map(
       (r) =>
         `<div class="rev-row"><span><b>${esc(nameOf(r.by))}</b>${esc(r.text)}</span>` +
-        `${r.by === myName() ? `<button type="button" class="btn ghost small ans-edit" id="reviewEdit">${reviewEditing ? "✕ 取消修改" : "✏️ 修改回顧"}</button>` : ""}</div>`,
+        `${r.by === myName() ? `<button type="button" class="btn ghost small ans-edit" id="reviewEdit">${reviewEditing ? ico("x") + "取消修改" : ico("pencil") + "修改回顧"}</button>` : ""}</div>`,
     )
     .join("");
   $("reviewForm").hidden = !!myRev && !reviewEditing;
@@ -1073,7 +1078,7 @@ function renderTodayPhotos() {
     `<div class="ph-big${others.length > 1 ? " multi" : ""}" data-pane="other">` +
     (others.length
       ? others.map(otherBtn).join("")
-      : `<div class="ph-slot wait">${esc(nameOf(partner))}今天還沒上傳<br><small>${mine ? "你已經傳了，等等對方吧" : "先傳你的吧 ↓"}</small></div>`) +
+      : `<div class="ph-slot wait">${esc(nameOf(partner))}今天還沒上傳<br><small>${mine ? "你已經傳了，等等對方吧" : `先傳你的吧${ico("down")}`}</small></div>`) +
     `</div><div class="ph-big${mineAll.length > 1 ? " multi" : ""}" data-pane="mine">` +
     (mine
       ? mineAll.map(mineBtn).join("")
@@ -2716,7 +2721,7 @@ function renderDraw() {
       .map(
         (a) =>
           `<div class="rev-row"><span><b>${esc(nameOf(a.by))}</b>${esc(a.text)}</span>` +
-          `${a.by === myName() && !over ? `<button type="button" class="btn ghost small ans-edit" id="ansEditBtn">${ansEditing ? "✕ 取消修改" : "✏️ 修改答案"}</button>` : ""}</div>`,
+          `${a.by === myName() && !over ? `<button type="button" class="btn ghost small ans-edit" id="ansEditBtn">${ansEditing ? ico("x") + "取消修改" : ico("pencil") + "修改答案"}</button>` : ""}</div>`,
       )
       .join("");
     if (mine && !over)
@@ -3047,7 +3052,7 @@ function renderWishes() {
     }</span>${
       w.done
         ? isDay(w.doneDate)
-          ? `<button type="button" class="btn ghost small" data-wday="${esc(w.doneDate)}">看那天 ›</button>`
+          ? `<button type="button" class="btn ghost small" data-wday="${esc(w.doneDate)}">看那天${ico("chevR")}</button>`
           : ""
         : planPill(w)
     }<button class="btn ghost del" type="button" data-id="${esc(w.id)}">刪除</button></div></div>`;
@@ -3382,7 +3387,7 @@ function renderDates() {
             (d) =>
               `<article class="date-card done" data-did="${esc(d.id)}"><header class="dc-head">${dayBlock(d.date)}` +
               `<div class="dc-title"><b>${esc(d.title || "約會")}</b><span class="date-when late">${(d.stops || []).length} 站</span></div></header>${stopsHtml(d)}` +
-              `<div class="date-foot">${routeBtn(d)}<button type="button" class="btn ghost small" data-cal="${esc(d.date)}">看那天 ›</button>` +
+              `<div class="date-foot">${routeBtn(d)}<button type="button" class="btn ghost small" data-cal="${esc(d.date)}">看那天${ico("chevR")}</button>` +
               `<button type="button" class="btn ghost small" data-undo>還沒結束</button></div></article>`,
           )
           .join("")}</div></details>`
@@ -3540,7 +3545,7 @@ function renderDateToday() {
     .map(
       (d) =>
         `<div class="date-today-h"><b>今天要約會${d.title ? "：" + esc(d.title) : ""}</b>` +
-        `<span class="row">${routeBtn(d)}<a class="btn ghost small" href="#wishes" data-gotodate="${esc(d.id)}">看行程 ›</a></span></div>` +
+        `<span class="row">${routeBtn(d)}<a class="btn ghost small" href="#wishes" data-gotodate="${esc(d.id)}">看行程${ico("chevR")}</a></span></div>` +
         (stopsHtml(d) || `<div class="sub">行程還沒排，一起排一下吧</div>`),
     )
     .join("");
@@ -3789,7 +3794,7 @@ function renderChart() {
     if (p === picked) return;
     if (picked) sliderTick();
     picked = p;
-    tip.textContent = `${fmt(p.d)} · 幸福指數 ${Math.round(p.v * 10) / 10} · 看那天 ›`;
+    tip.innerHTML = `${fmt(p.d)} · 幸福指數 ${Math.round(p.v * 10) / 10} · 看那天${ico("chevR")}`;
     tip.classList.remove("hint");
     tip.style.left = Math.min(80, Math.max(20, (x(p.i) / W) * 100)) + "%";
     svg.querySelectorAll(".dot").forEach((c) => c.classList.toggle("sel", +c.dataset.n === pts.indexOf(p)));
@@ -4196,7 +4201,7 @@ const isIOS =
 function renderInstall() {
   $("installBtn").hidden = !installEvt || isStandalone();
   $("installText").textContent = isStandalone()
-    ? "已經在主畫面上了 ✓"
+    ? "已經在主畫面上了"
     : installEvt
       ? "按下面的按鈕，手機桌面就會多一個基地圖示。"
       : isIOS
@@ -5162,7 +5167,7 @@ function renderTodo() {
     all = n === items.length;
   $("todoCard").innerHTML =
     `<div class="row between"><h3>${all ? `今天都完成了${ico("sparkles")}` : "今天還差什麼"}</h3><span class="num">${n} / ${items.length}</span>` +
-    `</div>${items.map(([ok, label, id]) => `<a class="todo-i ${ok ? "ok" : ""}" href="#${id}"><span class="tick" aria-hidden="true">✓</span>${leadIco(label)}${ok ? '<span class="sr-only">（已完成）</span>' : ""}</a>`).join("")}`;
+    `</div>${items.map(([ok, label, id]) => `<a class="todo-i ${ok ? "ok" : ""}" href="#${id}"><span class="tick" aria-hidden="true">${ico("check")}</span>${leadIco(label)}${ok ? '<span class="sr-only">（已完成）</span>' : ""}</a>`).join("")}`;
 }
 const NOTICE_IDS = ["newNudge", "remindNudge", "planNudge", "iosNudge", "capNudge", "bkNudge", "picNudge", "awayCard"];
 let noticesExpanded = false;
@@ -5344,8 +5349,8 @@ function renderLayoutList() {
       return (
         `<div class="citem ${off ? "off" : ""}"><span>${ico(SEC_IC[id] || "list")}${label}</span><div class="layout-acts">` +
         `<button class="btn ghost" type="button" data-move="-1" data-id="${id}" aria-label="${label}` +
-        ` 往前" ${i ? "" : "disabled"}>↑</button><button class="btn ghost" type="button" data-move="1" data-id="${id}` +
-        `" aria-label="${label} 往後" ${i < last ? "" : "disabled"}>↓</button>` +
+        ` 往前" ${i ? "" : "disabled"}>${ico("up")}</button><button class="btn ghost" type="button" data-move="1" data-id="${id}` +
+        `" aria-label="${label} 往後" ${i < last ? "" : "disabled"}>${ico("down")}</button>` +
         `<button class="btn ghost" type="button" data-toggle="${id}" aria-pressed="${off}" aria-label="${off ? "顯示" : "隱藏"}` +
         ` ${label}">${off ? "顯示" : "隱藏"}</button></div></div>`
       );
@@ -6230,7 +6235,7 @@ function entryExtras(e, where) {
     .join("");
   return (
     `${phs.length ? `<div class="wall-grid">${phs.map((p) => photoBtn(p, "")).join("")}</div>` : ""}` +
-    `${texts.length ? `<div class="replies">${texts.map((r) => `<div class="reply ${r.by === me ? "me" : ""}"><b>${esc(r.by)}</b> ${escLink(r.text)}` + `${r.by === me ? ` <button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">✕</button>` : ""}` + `</div>`).join("")}` + `</div>` : ""}` +
+    `${texts.length ? `<div class="replies">${texts.map((r) => `<div class="reply ${r.by === me ? "me" : ""}"><b>${esc(r.by)}</b> ${escLink(r.text)}` + `${r.by === me ? ` <button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">${ico("x")}</button>` : ""}` + `</div>`).join("")}` + `</div>` : ""}` +
     `<div class="reply-bar"><div class="react-bar">${reactBtns}<button type="button" class="react-btn react-more" ` +
     `data-reactmore="${esc(e.id)}" aria-label="更多表情" aria-haspopup="menu">＋</button></div><button type="button" class="btn ghost" data-reply="${esc(e.id)}" data-where="${where}` +
     `">${ico("message")}回應</button></div><div class="entry-acts">${addBtn}${acts}</div><div data-replyslot="${where}:${esc(e.id)}"></div>`
@@ -6301,7 +6306,7 @@ document.addEventListener("click", (ev) => {
     return;
   }
   const d = ev.target.closest("[data-replydel]");
-  if (d && confirmTap(d, "確定刪除？", "✕")) dropReply(d.dataset.replydel);
+  if (d && confirmTap(d, "確定刪除？")) dropReply(d.dataset.replydel);
 });
 // 表情列最後的「＋」：跳出更多表情，點一下就送出
 (() => {
@@ -6494,7 +6499,7 @@ $("capsule").addEventListener("toggle", () => {
       pull = Math.min(dy, 140);
       ind.classList.add("on");
       ind.classList.toggle("go", pull >= 80);
-      ind.innerHTML = pull >= 80 ? ico("refresh") + "放開更新" : "下拉更新 ↓";
+      ind.innerHTML = pull >= 80 ? ico("refresh") + "放開更新" : "下拉更新" + ico("down");
       ind.style.transform = `translate3d(-50%,${pull * 0.6}px,0)`;
     },
     { passive: true },
@@ -6582,7 +6587,7 @@ function renderIosNudge() {
   setNudge(
     "iosNudge",
     !!(isIOS && !isStandalone() && Date.now() >= snooze),
-    "📱 用 Safari 開收不到通知和紅點：按下方 分享 ⬆️ →「加入主畫面」，之後從桌面的基地圖示打開（第一次要再輸入一次暗號）",
+    "📱 用 Safari 開收不到通知和紅點：按下方「分享」→「加入主畫面」，之後從桌面的基地圖示打開（第一次要再輸入一次暗號）",
     "installText",
     "看說明",
     "之後再說",
@@ -7637,7 +7642,7 @@ function updateSyncStatus() {
       ico("hourglass") + (pendingWrites > 1 ? `正在傳上雲端（${pendingWrites} 筆）…` : "正在傳上雲端…");
     return;
   }
-  if (dataReady) $("status").textContent = "● 兩人同步中 ✓";
+  if (dataReady) $("status").innerHTML = `<i class="sync-dot"></i>兩人同步中${ico("check")}`;
 }
 window.addEventListener("offline", () => {
   wasOffline = true;
@@ -7743,7 +7748,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 if ($("updateNow")) {
   $("updateNow").onclick = () => {
     if (busyOps > 0 || (navigator.onLine && hasActiveUpload())) {
-      toast("正在上傳資料，等上方出現 ✓ 再更新喔");
+      toast("正在上傳資料，等上方顯示「兩人同步中」再更新喔");
       return;
     }
     location.reload();
@@ -8211,7 +8216,7 @@ async function renderPush() {
   $("pushToggle").innerHTML = ico("bell") + (mySub ? "關閉這台裝置的通知" : "在這台裝置開啟通知");
   $("pushToggle").className = mySub ? "btn ghost" : "btn";
   $("pushTest").hidden = !subs.length || !hasUrl;
-  $("pushUrlSt").textContent = hasUrl ? "✓ 已設定" : "尚未設定";
+  $("pushUrlSt").innerHTML = hasUrl ? ico("check") + "已設定" : "尚未設定";
   if (document.activeElement !== $("pushUrl")) $("pushUrl").value = url;
   if (!renderPush.inited) {
     renderPush.inited = true;
