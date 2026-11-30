@@ -273,11 +273,16 @@ function dow(d) {
   return (d.getDay() + 6) % 7;
 } // Mon=0
 // 跟 esc 一樣，另外把 http(s) 網址變成可以點的連結（在新分頁打開）
+// 連結顯示的字：拿掉 https:// 和 www.，太長就只留開頭（點下去還是完整網址），不然一個網址就佔好幾行
+function linkLabel(escUrl) {
+  const raw = escUrl.replace(/&amp;/g, "&").replace(/^https?:\/\/(?:www\.)?/i, "");
+  return esc(raw.length > 30 ? raw.slice(0, 28) + "…" : raw);
+}
 function escLink(s) {
   return esc(s).replace(/https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s<>"'])+/g, (u) => {
     const tail = (u.match(/[.,，。、！!？?)）\]」』]+$/) || [""])[0],
       url = tail ? u.slice(0, -tail.length) : u;
-    return `<a class="lnk" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${tail}`;
+    return `<a class="lnk" href="${url}" target="_blank" rel="noopener noreferrer">${linkLabel(url)}</a>${tail}`;
   });
 }
 function esc(s) {
@@ -1398,10 +1403,30 @@ async function shrink(im, side, maxLen, q) {
   c.width = c.height = 0;
   return out;
 }
-$("wallMore").onclick = () => {
+// 照片牆往下滑到快到底就自動載入更早的 30 張（不用按按鈕）；按鈕留著當備用，載入中圖示轉圈
+let wallLoading = false;
+function loadMorePhotos() {
+  if (wallLoading || $("wallMore").hidden || !db) return;
+  wallLoading = true;
+  $("wallMore").classList.add("busy");
   photoLimit += 30;
   subPhotos();
-};
+}
+function wallLoaded() {
+  if (!wallLoading) return;
+  wallLoading = false;
+  $("wallMore").classList.remove("busy");
+  // 載入的照片不夠把頁面撐長、底部還在眼前時，接著再載一批（IntersectionObserver 不會再通知一次）
+  requestAnimationFrame(() => {
+    const m = $("wallMore");
+    if (!m.hidden && m.offsetParent && m.getBoundingClientRect().top < innerHeight + 800) loadMorePhotos();
+  });
+}
+$("wallMore").onclick = loadMorePhotos;
+if ("IntersectionObserver" in window)
+  new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && loadMorePhotos(), {
+    rootMargin: "0px 0px 800px 0px",
+  }).observe($("wallMore"));
 // 長按照片（約半秒）直接存原圖到手機，不用先點開大圖；手指移動、放開或開始滑動（pointercancel）就取消
 let lpTimer = 0,
   lpXY = null,
@@ -2251,8 +2276,10 @@ function subPhotos() {
         photoErr = "";
         renderAll();
         syncPhotoBonus();
+        requestAnimationFrame(wallLoaded);
       },
       (e) => {
+        wallLoaded();
         photoErr = e && e.code === "permission-denied" ? "rules" : "net";
         if (photoErr === "net") syncBroken.photos = true;
         updateSyncStatus();
@@ -2479,7 +2506,7 @@ function startEdit(id) {
   growAll();
   syncDiaryMore();
   $("editBar").hidden = false;
-  $("editText").innerHTML = `${ico("pencil")}正在編輯 ${esc(e.date || "")} 的日記`;
+  $("editText").innerHTML = `${ico("pencil")}正在編輯 ${esc(e.date ? mdw(e.date) : "")} 的日記`;
   delete $("editCancel").dataset.confirm;
   $("editCancel").textContent = "取消編輯";
   $("diaryForm").classList.add("editing");

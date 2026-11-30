@@ -367,7 +367,7 @@ details.month summary::after,details.rules summary:has(>span)::after{margin-left
 .month-body ol{margin:0;padding-left:1.4em}
 .month-body a{color:var(--pink)}
 /* 設定步驟裡的外部連結：用主色、不要瀏覽器預設的藍色底線 */
-a[target="_blank"]{color:var(--pink);font-weight:700;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--pink) 35%,transparent)}
+a[target="_blank"]:not(.lnk){color:var(--pink);font-weight:700;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--pink) 35%,transparent)}
 a[target="_blank"]:active{opacity:.65}
 
 /* calendar, search */
@@ -1058,3 +1058,5 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 /* 按鈕在忙（準備下載／分享的照片）：圖示轉圈，按第二次沒反應 */
 .btn.busy{pointer-events:none}
 .btn.busy svg.ic{animation:tiSpin .8s linear infinite}
+/* 照片牆底部：滑到這裡會自動載入更早的照片，按鈕只是備用 */
+.wall-more{display:flex;margin:16px auto 6px}
