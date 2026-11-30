@@ -962,3 +962,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 /* 深色模式：照片稍微壓暗一點（大約 6%），比較不刺眼；點開大圖時恢復原本的亮度 */
 :root[data-theme="dark"] :is(.wall,#todayPhotos,.wall-grid,#gachaBox,#dayPopBody,#otdBody) img{filter:brightness(.94)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.wall,#todayPhotos,.wall-grid,#gachaBox,#dayPopBody,#otdBody) img{filter:brightness(.94)}}
+/* 每週回顧卡片：星期日最上面是寫這週回顧，下面接以前的 */
+#reviewPop .today{margin:0}
+#reviewPop .today:not([hidden])+#reviewPast:not(:empty){border-top:.5px solid var(--line);padding-top:12px}

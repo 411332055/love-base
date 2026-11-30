@@ -4147,7 +4147,12 @@ window.addEventListener(
   }, 180),
 );
 function renderReviewsPast() {
-  const days = [...new Set(store.reviews.map((r) => r.date))].sort().reverse();
+  // 星期日當天的回顧已經顯示在卡片最上面，下面的「以前的回顧」就不再重複
+  const tk = key(today()),
+    days = [...new Set(store.reviews.map((r) => r.date))]
+      .filter((d) => !(dow(today()) === 6 && d === tk))
+      .sort()
+      .reverse();
   $("reviewN").textContent = `${days.length} 週`;
   $("reviewPast").innerHTML = days.length
     ? days
@@ -4302,6 +4307,7 @@ function openCapsule() {
 $("capBtn").onclick = openCapsule;
 // 每週回顧：以前每週寫的回顧，收在功能表裡
 function openReviews() {
+  safeRun(renderQuests); // 星期日卡片最上面是「寫這週回顧」
   renderReviewsPast();
   openPop("reviewPop");
 }
@@ -5476,9 +5482,9 @@ function renderAway() {
     (g) =>
       g[0].length &&
       !layout.hidden.includes(
-        ["diary", "todayBox"].includes(g[2])
+        g[2] === "diary"
           ? "quests"
-          : ["capsule", "reviewBox"].includes(g[2])
+          : ["capsule", "reviewBox", "todayBox"].includes(g[2])
             ? "memories"
             : g[2] === "diaryMore"
               ? "calendar"
@@ -5617,7 +5623,9 @@ function renderTodo() {
   else if (over && roundDay(r) === tk) items.push([true, "🎲 今天的抽題過關了", "draw"]);
   else if (myTurn()) items.push([false, "🎲 今天輪到你抽題", "draw"]);
   for (let i = items.length - 1; i >= 0; i--)
-    if (layout.hidden.includes(["diary", "todayBox"].includes(items[i][2]) ? "quests" : items[i][2]))
+    if (
+      layout.hidden.includes(items[i][2] === "diary" ? "quests" : items[i][2] === "todayBox" ? "memories" : items[i][2])
+    )
       items.splice(i, 1);
   const n = items.filter((x) => x[0]).length,
     all = n === items.length;
@@ -5986,7 +5994,7 @@ function restoreScroll(id) {
 function openFor(id, noScroll) {
   closePop(undefined, true);
   // 時光膠囊現在是今天頁上的浮動卡片（通知、提醒連過來時也一樣）
-  if (id === "capsule" || id === "reviewBox") {
+  if (id === "capsule" || id === "reviewBox" || id === "todayBox") {
     setView("today");
     id === "capsule" ? openCapsule() : openReviews();
     return;
@@ -9040,7 +9048,10 @@ function renderOpen() {
   if (!$("capPop").hidden) safeRun(renderCapsules);
   if (!$("dayPop").hidden) safeRun(renderDayPop);
   if (!$("otdPop").hidden) safeRun(renderOnThisDay);
-  if (!$("reviewPop").hidden) safeRun(renderReviewsPast);
+  if (!$("reviewPop").hidden) {
+    safeRun(renderQuests);
+    safeRun(renderReviewsPast);
+  }
   if (needRender("tools")) {
     safeRun(renderTrash);
     safeRun(renderPush);
