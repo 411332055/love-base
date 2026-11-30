@@ -186,3 +186,4 @@
 - v193：夏夏的葉子 `svg.who2` 有流動感動畫（`leafSway` 輕輕搖擺＋`leafHue` 線條顏色在葉綠和湖水綠之間流動；顏色動畫用 stroke，因為 color 是 !important 動畫蓋不過），手機開「減少動態效果」就不動。
 - v194 稱號圖示：`TITLES` 每項是 `[XP, 名稱, 圖示名, 顏色]`，名稱不含表情符號。`titleBadge(t)` 畫彩色小圓角方塊＋白色線條圖示（解鎖），還沒解鎖的是同色淡底＋同色線條。目前稱號（`#curTitle`）也有圖示。
 - v195 動畫：寒冰冰塊 `iceFloat`（浮起傾斜）＋`iceGlint`（線條閃冰白）。解鎖的稱號（`.rung.on`、`#curTitle`）每個圖示有自己的動作（`.ti-圖示名` → `tiWobble/tiBeat/tiFlicker/tiSpin/tiCrown…`），再加一道光 `tiShine` 掃過；沒解鎖的不動。全部在 `prefers-reduced-motion` 時關掉。
+- v196：「在一起第幾天」的愛心是 `LOVE_HEART`（SVG 漸層 `#loveGrad`，金到粉，跟數字同色，`loveBeat` 慢慢心跳；整頁只能有一個，id 才不會重複）。照片空格的 📸 改成線條相機 `.ph-slot-ic`；「想一起做的事」標題前面有線條燈泡（這是使用者指定要加的）。
