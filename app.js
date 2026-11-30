@@ -1970,8 +1970,11 @@ $("lbDay").onclick = () => {
   const p = calAllPhotos().find((x) => x.id === lbId);
   if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""))) return;
   const d = p.date;
-  closePhoto();
-  openDay(d);
+  // 照片大圖關掉時會退一步瀏覽紀錄：等退完再打開那一天，免得那一筆被退掉
+  if (history.state && history.state.lb)
+    window.addEventListener("popstate", () => setTimeout(() => openDay(d)), { once: true });
+  else setTimeout(() => openDay(d));
+  closePhotoByUser();
 };
 $("lbCapClose").onclick = () => {
   $("lbCapForm").hidden = true;
@@ -4140,21 +4143,41 @@ function renderMemories() {
 let lastGachaKey = "";
 // 回憶扭蛋機：今天頁「抽一個回憶」按下去，畫面正中間跳出一張卡，可以再抽或跳到那一天
 // 浮在畫面正中間的卡片（回憶扭蛋機、時光膠囊）：點外面、右上角 ✕ 或按 Esc 關掉
+// 打開卡片時在瀏覽紀錄記一筆（跟照片大圖一樣），手機的返回鍵就只會關掉卡片、不會離開這一頁
+let popBacking = false;
+const openPops = () => [...document.querySelectorAll(".pop-wrap:not([hidden]):not(.closing)")];
 function openPop(id) {
   const pop = $(id);
+  pop.classList.remove("closing");
   pop.hidden = false;
   requestAnimationFrame(() => pop.classList.add("show"));
   document.documentElement.classList.add("pop-lock");
+  if (!(history.state && history.state.pop)) history.pushState({ pop: 1 }, "", location.hash);
 }
-function closePop(id) {
-  const pops = id ? [$(id)] : [...document.querySelectorAll(".pop-wrap:not([hidden])")];
+// fromHistory：已經是按返回鍵或換頁造成的，不要再退一步瀏覽紀錄
+function closePop(id, fromHistory = false) {
+  const pops = id ? [$(id)] : openPops();
   pops.forEach((pop) => {
-    if (!pop || pop.hidden) return;
+    if (!pop || pop.hidden || pop.classList.contains("closing")) return;
+    pop.classList.add("closing");
     pop.classList.remove("show");
-    setTimeout(() => (pop.hidden = true), 200);
+    const card = pop.querySelector(".pop-card");
+    if (card) card.style.transition = card.style.transform = "";
+    setTimeout(() => {
+      if (!pop.classList.contains("closing")) return;
+      pop.hidden = true;
+      pop.classList.remove("closing");
+    }, 260);
   });
-  const left = [...document.querySelectorAll(".pop-wrap:not([hidden])")].filter((x) => !pops.includes(x));
-  if (!left.length) document.documentElement.classList.remove("pop-lock");
+  if (!openPops().length) document.documentElement.classList.remove("pop-lock");
+  if (fromHistory) return;
+  // 等一下再看：如果是從功能表換到另一張卡片，就不退瀏覽紀錄
+  setTimeout(() => {
+    if (!openPops().length && history.state && history.state.pop) {
+      popBacking = true;
+      history.back();
+    }
+  }, 0);
 }
 // 今天頁的「功能表」：討抱抱、一週前的今天、抽一個回憶、時光膠囊集中在一張卡片裡，點一格就關掉功能表、打開那個功能
 $("menuBtn").onclick = () => {
@@ -4169,6 +4192,58 @@ $("menuPop").addEventListener(
   true,
 );
 const closeGacha = () => closePop("gachaPop");
+// 手機上卡片從底部滑上來：卡片捲到最上面時往下拉，拉夠遠（或拉得快）就關掉，不然彈回去
+document.querySelectorAll(".pop-wrap .pop-card").forEach((card) => {
+  const pop = card.closest(".pop-wrap");
+  let y0 = null,
+    t0 = 0,
+    dy = 0,
+    dragging = false;
+  card.addEventListener(
+    "touchstart",
+    (ev) => {
+      if (ev.touches.length > 1 || card.scrollTop > 0 || ev.target.closest("input,textarea,select,.wall-grid")) {
+        y0 = null;
+        return;
+      }
+      y0 = ev.touches[0].clientY;
+      t0 = Date.now();
+      dy = 0;
+      dragging = false;
+    },
+    { passive: true },
+  );
+  card.addEventListener(
+    "touchmove",
+    (ev) => {
+      if (y0 === null) return;
+      dy = ev.touches[0].clientY - y0;
+      if (!dragging) {
+        if (dy < 6) {
+          if (dy < -4) y0 = null; // 往上滑就是捲動卡片內容
+          return;
+        }
+        dragging = true;
+        card.style.transition = "none";
+      }
+      ev.preventDefault();
+      card.style.transform = `translate3d(0,${Math.max(0, dy).toFixed(1)}px,0)`;
+    },
+    { passive: false },
+  );
+  const end = () => {
+    if (y0 === null) return;
+    y0 = null;
+    if (!dragging) return;
+    dragging = false;
+    const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
+    card.style.transition = "";
+    if (dy > Math.min(140, card.offsetHeight * 0.3) || fast) closePop(pop.id);
+    else card.style.transform = "";
+  };
+  card.addEventListener("touchend", end, { passive: true });
+  card.addEventListener("touchcancel", end, { passive: true });
+});
 document.querySelectorAll(".pop-wrap").forEach((pop) => {
   pop.addEventListener("click", (ev) => {
     if (ev.target === pop || ev.target.closest("[data-popclose]")) closePop(pop.id);
@@ -5871,7 +5946,7 @@ function restoreScroll(id) {
   if (y) requestAnimationFrame(() => requestAnimationFrame(() => view === id && scrollTo(0, y)));
 }
 function openFor(id, noScroll) {
-  closePop();
+  closePop(undefined, true);
   // 時光膠囊現在是今天頁上的浮動卡片（通知、提醒連過來時也一樣）
   if (id === "capsule") {
     setView("today");
@@ -5940,6 +6015,14 @@ document.addEventListener("click", (ev) => {
 window.addEventListener("popstate", () => {
   if (!$("lightbox").hidden) {
     closePhoto();
+    return;
+  }
+  if (popBacking) {
+    popBacking = false;
+    return;
+  }
+  if (openPops().length) {
+    closePop(undefined, true);
     return;
   }
   openFor(location.hash.slice(1) || "today");
@@ -6338,7 +6421,9 @@ function inHScroll(el) {
         ev.touches.length > 1 ||
         !$("lightbox").hidden ||
         !$("gate").hidden ||
-        ev.target.closest("select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage,.swipe") ||
+        ev.target.closest(
+          "select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage,.swipe,.pop-wrap",
+        ) ||
         typing() ||
         inHScroll(ev.target)
       )
@@ -6875,7 +6960,7 @@ function renderCapNudge() {
       reset();
       if (!isStandalone() || ev.touches.length > 1 || scrollY > 0) return;
       if (!$("lightbox").hidden || !$("gate").hidden) return;
-      if (ev.target.closest("input,textarea,select,.react-pick,#hearts,.chart")) return;
+      if (ev.target.closest("input,textarea,select,.react-pick,#hearts,.chart,.pop-wrap")) return;
       sy = ev.touches[0].clientY;
       sx = ev.touches[0].clientX;
     },
@@ -8855,8 +8940,19 @@ function safeRun(fn) {
     fn();
   } catch (e) {}
 }
+// 打開網站閒下來時，先在背景把最常去的日記頁畫好，第一次切過去就不會頓一下
+const prerender = new Set();
+function prerenderIdle() {
+  const go = () => {
+    if (view === "quests") return;
+    prerender.add("quests");
+    safeRun(renderOpen);
+    prerender.clear();
+  };
+  (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(go, { timeout: 2500 });
+}
 function renderOpen() {
-  const open = (id) => $(id).classList.contains("open");
+  const open = (id) => $(id).classList.contains("open") || prerender.has(id);
   const needRender = (id) => {
     if (!open(id) || renderedVer[id] === renderVer) return false;
     renderedVer[id] = renderVer;
@@ -9070,11 +9166,13 @@ $("logout").onclick = () => {
     loadLocal();
     renderAll();
     $("status").textContent = configured ? "連不上伺服器 · 先存在這台裝置" : "尚未設定伺服器 · 只存在這台裝置";
+    R.classList.add("ready");
     return;
   }
   const room = getRoom();
   if (!room || !NAMES.includes(myName())) {
     $("status").textContent = room ? "請選你是誰" : "請輸入你們的暗號";
+    R.classList.add("ready");
     showGate();
     return;
   }
@@ -9094,6 +9192,7 @@ $("logout").onclick = () => {
   initSeen();
   let got = { done: false, diary: false };
   const timer = setTimeout(() => {
+    R.classList.add("ready");
     $("status").textContent = navigator.onLine ? "暫時連不上，資料可能不是最新" : OFFLINE_TEXT;
   }, 10000);
   const ready = (src) => {
@@ -9101,6 +9200,8 @@ $("logout").onclick = () => {
     if (!dataReady) {
       clearTimeout(timer);
       dataReady = true;
+      R.classList.add("ready");
+      prerenderIdle();
       updateSyncStatus();
       renderToday();
       purgeExpired();
