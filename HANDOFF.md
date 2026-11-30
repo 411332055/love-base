@@ -211,6 +211,7 @@
 - 時間、日期膠囊都用「透明的選擇器蓋在膠囊上」，點膠囊就跳出手機原生的選擇器（不用 `showPicker`，舊 iPhone 也能用）。
 - 清單的刪除照 iPhone：手機往左滑露出紅色「刪除」（`bindSwipeRows`、`.swipe`／`.swipe-del`，左右滑換頁會跳過 `.swipe`）；電腦（`hover:hover and pointer:fine`）沒有滑動手勢，滑鼠移到那一筆上才出現垃圾桶圖示（`.wish-del`）。刪掉的都進垃圾桶可以復原，所以滑開後按一次就刪。
 - 分段切換鈕（`.filter`）的滑鼠拖曳要等真的拖動超過 4px 才 `setPointerCapture`，一按下就抓住的話電腦上點按鈕會沒反應（測試第 12 項會抓）。
+- 「看這一天／看那天」一律不跳到月曆，用 `openDay(日期)` 在畫面正中間跳出那一天（`dayDetailHtml` 跟月曆下面共用）。今天頁的「一週前的今天」「抽一個回憶」「時光膠囊」也都是浮動卡片（`.pop-wrap`／`openPop`／`closePop`，點外面、✕、Esc 關掉；`openFor` 換頁時會先全部關掉；z-index 在照片大圖之下，卡片裡點照片看大圖、關掉會回到卡片）。通知連結（`#calendar:日期`、`#capsule`）照舊可以用。
 
 ## 十、改動紀錄
 

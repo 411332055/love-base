@@ -849,7 +849,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 #status .st-re svg.ic{width:13px;height:13px;margin:0}
 #status:active .st-re svg.ic{transform:rotate(-180deg);transition:transform .3s}
 /* 回憶扭蛋機：畫面正中間的浮動卡片 */
-.pop-wrap{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(10,5,10,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
+.pop-wrap{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:20px;background:rgba(10,5,10,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
 .pop-wrap.show{opacity:1}
 .pop-card{width:min(420px,100%);max-height:min(78vh,640px);overflow:auto;display:flex;flex-direction:column;gap:12px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:24px;padding:16px 16px 18px;box-shadow:var(--card-shadow),0 24px 60px -20px rgba(0,0,0,.5);transform:translateY(14px) scale(.96);transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
 .pop-wrap.show .pop-card{transform:none}

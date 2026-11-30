@@ -582,9 +582,14 @@ for (const [theme, width] of [
   else {
     await page.tap(".chart .tip");
     await page.waitForTimeout(400);
-    (await page.evaluate(() => location.hash)).startsWith("#calendar")
-      ? ok("點幸福指數會顯示分數，再點會跳到月曆那天")
-      : fail("點幸福指數的提示沒有跳到月曆");
+    // 「看那天」不跳到月曆，直接在畫面中間跳出那一天的紀錄
+    (await page.evaluate(
+      () => !document.getElementById("dayPop").hidden && !!document.getElementById("dayPopT").textContent,
+    ))
+      ? ok("點幸福指數會顯示分數，再點會在畫面中間跳出那一天")
+      : fail("點幸福指數的提示沒有跳出那一天");
+    await page.evaluate(() => closePop());
+    await page.waitForTimeout(300);
   }
 
   await go(page, "tools");

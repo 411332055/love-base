@@ -1971,8 +1971,7 @@ $("lbDay").onclick = () => {
   if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""))) return;
   const d = p.date;
   closePhoto();
-  openFor("calendar:" + d);
-  history.replaceState(null, "", "#calendar:" + d);
+  openDay(d);
 };
 $("lbCapClose").onclick = () => {
   $("lbCapForm").hidden = true;
@@ -3124,8 +3123,7 @@ function renderWishes() {
   box.querySelectorAll("[data-wday]").forEach(
     (b) =>
       (b.onclick = () => {
-        openFor("calendar:" + b.dataset.wday);
-        history.pushState(null, "", "#calendar:" + b.dataset.wday);
+        openDay(b.dataset.wday);
       }),
   );
   box.querySelectorAll("[data-todate]").forEach((b) => (b.onclick = () => openDatePicker(b)));
@@ -3665,8 +3663,7 @@ function renderDates() {
   box.querySelectorAll("[data-cal]").forEach(
     (b) =>
       (b.onclick = () => {
-        openFor("calendar:" + b.dataset.cal);
-        history.pushState(null, "", "#calendar:" + b.dataset.cal);
+        openDay(b.dataset.cal);
       }),
   );
   armDelete(box, "dates");
@@ -3917,7 +3914,7 @@ function renderOnThisDay() {
       : hits.length === 1
         ? `${hits[0][1]} · ${n} 則`
         : `${hits.map((h) => h[0].replace("的今天", "")).join("、")} · ${n} 則`;
-  if ($("otdTitle")) $("otdTitle").innerHTML = `${title}<span id="otdN">${sub}</span>`;
+  $("otdTitle").innerHTML = `${title}<span class="pop-n">${sub}</span>`;
   $("otdBody").innerHTML = hits.length
     ? hits
         .map(
@@ -3939,9 +3936,12 @@ function renderTodayFlashback() {
   const btn = $("otdBtn");
   if (!btn) return;
   const hits = onThisDayHits();
-  btn.hidden = !hits.length;
-  if (hits.length) btn.innerHTML = ico("history") + esc(hits[0][0]);
+  btn.innerHTML = ico("history") + esc(hits.length ? hits[0][0] : "一週前的今天");
 }
+$("otdBtn").onclick = () => {
+  renderOnThisDay();
+  openPop("otdPop");
+};
 // 幸福指數曲線：可切換 7 天／30 天／90 天／全部；超過 60 天改成每週平均，線條用平滑曲線
 let hRange = lsGet("love-base-hrange") || "30";
 function smoothPath(P) {
@@ -4075,9 +4075,7 @@ function renderChart() {
   svg.onpointermove = pick;
   tip.onclick = () => {
     if (!picked) return;
-    const d = key(picked.d);
-    openFor("calendar:" + d);
-    history.pushState(null, "", "#calendar:" + d);
+    openDay(key(picked.d));
   };
 }
 // 統計小卡：數字大、單位小，排在同一行
@@ -4270,8 +4268,7 @@ function drawGacha() {
       (b.onclick = () => {
         const d = b.dataset.gachaday;
         closeGacha();
-        openFor("calendar:" + d);
-        history.pushState(null, "", "#calendar:" + d);
+        openDay(d);
       }),
   );
   gBox.classList.remove("gacha-pop");
@@ -4450,6 +4447,11 @@ function renderCalDetail() {
     box.innerHTML = "";
     return;
   }
+  box.innerHTML = dayDetailHtml(k, "cal");
+  bindEntryActs(box, "cal");
+}
+// 某一天的全部紀錄（月曆下面、「看這一天」的浮動卡片共用）：約會、一起做到的事、膠囊、照片、抽題、回顧、日記
+function dayDetailHtml(k, where) {
   const dt = fromKey(k),
     label = `${dt.getMonth() + 1}/${dt.getDate()}（${"日一二三四五六"[dt.getDay()]}）`,
     tk = key(today());
@@ -4460,16 +4462,17 @@ function renderCalDetail() {
     revs = store.reviews.filter((r) => r.date === k).sort(byAt),
     caps = store.capsules.filter((c) => c.openDate === k && c.openDate <= tk),
     pls = datesOn(k);
-  if (!es.length && !ps.length && !ws.length && !rs.length && !revs.length && !caps.length && !pls.length) {
-    box.innerHTML = `<div class="empty">${label} 還沒有紀錄。</div>`;
-    return;
-  }
-  box.innerHTML =
-    `<article class="entry"><header><b>${label}</b></header>` +
-    `${pls.map((d) => `<div class="cal-date"><b>${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
-    `${ws.map((w) => `<div>${ico("check")}一起做到了：${esc(w.text)}</div>`).join("")}` +
-    `${caps.map((c) => `<div>${ico("hourglass")}打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</div>`).join("")}` +
-    `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>` +
+  if (!es.length && !ps.length && !ws.length && !rs.length && !revs.length && !caps.length && !pls.length)
+    return `<div class="empty">${label} 還沒有紀錄。</div>`;
+  const head = pls.length || ws.length || caps.length || ps.length;
+  return (
+    (head || where === "cal"
+      ? `<article class="entry">${where === "cal" ? `<header><b>${label}</b></header>` : ""}` +
+        `${pls.map((d) => `<div class="cal-date"><b>${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
+        `${ws.map((w) => `<div>${ico("check")}一起做到了：${esc(w.text)}</div>`).join("")}` +
+        `${caps.map((c) => `<div>${ico("hourglass")}打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</div>`).join("")}` +
+        `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>`
+      : "") +
     rs
       .map(
         (r) =>
@@ -4483,8 +4486,27 @@ function renderCalDetail() {
       ? `<article class="entry"><header><b>這週回顧</b></header>` +
         `<dl>${revs.map((r) => `<dt>${esc(nameOf(r.by))}</dt><dd>${esc(r.text)}</dd>`).join("")}</dl></article>`
       : "") +
-    es.map((e) => diaryCard(e, "cal")).join("");
-  bindEntryActs(box, "cal");
+    es.map((e) => diaryCard(e, where)).join("")
+  );
+}
+// 「看這一天」：不跳到月曆，直接在畫面正中間跳出那一天的紀錄
+let dayPopKey = "";
+function renderDayPop() {
+  if (!dayPopKey) return;
+  const dt = fromKey(dayPopKey),
+    box = $("dayPopBody");
+  $("dayPopT").textContent =
+    `${dt.getFullYear() === today().getFullYear() ? "" : dt.getFullYear() + "/"}${dt.getMonth() + 1}/${dt.getDate()}（${"日一二三四五六"[dt.getDay()]}）`;
+  box.innerHTML = dayDetailHtml(dayPopKey, "pop");
+  bindEntryActs(box, "pop");
+}
+function openDay(k) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(k || ""))) return;
+  dayPopKey = k;
+  renderDayPop();
+  loadCalPhotos(k.slice(0, 7));
+  openPop("dayPop");
+  $("dayPop").querySelector(".pop-card").scrollTop = 0;
 }
 function shiftCal(n) {
   const [y, m] = calMonth.split("-").map(Number);
@@ -5836,6 +5858,7 @@ function restoreScroll(id) {
   if (y) requestAnimationFrame(() => requestAnimationFrame(() => view === id && scrollTo(0, y)));
 }
 function openFor(id, noScroll) {
+  closePop();
   // 時光膠囊現在是今天頁上的浮動卡片（通知、提醒連過來時也一樣）
   if (id === "capsule") {
     setView("today");
@@ -8857,6 +8880,8 @@ function renderOpen() {
   if (needRender("memories")) safeRun(renderMemories);
   // 時光膠囊在今天頁的浮動卡片裡：卡片開著時資料有變就跟著更新
   if (!$("capPop").hidden) safeRun(renderCapsules);
+  if (!$("dayPop").hidden) safeRun(renderDayPop);
+  if (!$("otdPop").hidden) safeRun(renderOnThisDay);
   if (needRender("tools")) {
     safeRun(renderTrash);
     safeRun(renderPush);
