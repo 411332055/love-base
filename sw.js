@@ -1,7 +1,20 @@
 // 讓網站沒網路也打得開：帶版本號的程式和樣式直接用快取秒開，網頁本體優先拿新版、超過 1 秒改用快取
-const CACHE = "love-base-v201";
+const CACHE = "love-base-v202";
 const VER = CACHE.split("-").pop().slice(1);
-const BADGE_ICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAC90lEQVR42u2d4W30IAyGOwIjZISMkBEyQkbICNmgIzBCRsgIGSEjMILbU/lxul5ajrMNJq8lS590Uj/yPgQMBPuDiD7g5RwiAAAAaHhHROP3vxciWoloe+K33yYi6gXb0cf/Yzlpwxp/G2ObTQNwRDQT0U6v20FEnogGhnYM8W8dGe3Y4zM4SwBc7EWBeOyIvfbVdkyZoj+zEJ/J1Q5gZBQ+FwSn8M9AjLUC8KRj20lPdPE3DfM1AdB88Pue2D9MrkG5DRvHkMQBQFv8RwglxL+HUBSAp7K2Z0ZZ1QxH7064sB8btQG4gq99jRZy5wOrQ0+N5rUAdND61DoNAOj9jG9BDgCM/X/PBaIAEPkwR0QYfgoPQ68COKBv0qahCAAHbZPNSQAYoGuyDRIAJuiabJMEgAW6JtsCAAAAAAAAAAAAAA0BmKFrss1YiDW4EMNBTLp1UptxsDQT2w3doO2/tkkCQCTEGAHlAMBEzDgB40yY34LGofwKnU9t1QCAc4Fzm7S+jMMwxDD84NNEXvOaALAqfmP1y/V5OhZlmYsvLgBYE2TG/pw3ZPAWvHlNieMSNHp/4Ut6V46IfA23JLuLrgsCRz4JrkvaV9wlXaiym/L7hcTfa0xV0F8IQF8jgKt8OTFzaiaRrqbl7eqVWy+pfEEt3qQ5LOQLKpm9RDrkFEmlJpmyrKUblaOUTtJJ6Vo4PZskNdLImGg5Mpql9dFKW2lxv8hraKOZpNRD/PKZcy3sGS2ampRI1ztddcKtKXf0VNk6IZQQv3Ty7loWa0E4X3XV2dNd4W3sXTIvtKX09b7lSMdK/QCteaHYeG+hgEMnPCTtWnUBrFfQWKzH9y2UMBmYzhUOpkIQl6whc4tQPt8Q/7N0lNNKEZ9X34aqe73VKkouMVz1tfd662WszsqkBMmTKwD4vY2xP4SXvcVnsVwEzd0VcHBWn8N6Jbreas9HKUMAgAMAAMAhAgAAABwAAAAOAAAABwAAgAMAAMABAADgAAAAcAX/AvfzHzAnP3JsAAAAAElFTkSuQmCC";
+// 狀態列小圖示（白色線條愛心，Android 只看透明度）
+const BADGE_ICON = "./icons/badge.png";
+// 通知標題不能放圖示，所以把標題前面的表情符號拿掉，改用對應的線條圖示當通知的圖片（跟網站同一套）
+const PUSH_IC = {"💌": "notebook", "📝": "pencil", "📷": "camera", "📸": "camera", "🎲": "dice", "💡": "bulb", "🌠": "bulb", "🗓": "calendar", "📅": "calendar", "⏳": "hourglass", "💬": "message", "🔔": "bell", "📦": "cloud", "💾": "cloud", "🎂": "gift", "🎁": "gift", "🎉": "sparkles", "🎊": "sparkles", "🎋": "sparkles", "🤗": "heart", "💞": "heart", "💗": "heart", "💕": "heart", "💝": "heart", "❤": "heart"};
+const LEAD_EMO = /^\s*((?:\p{Extended_Pictographic}\uFE0F?\u200d?)+)\s*/u;
+function pushLook(title, body) {
+  const m = String(title).match(LEAD_EMO);
+  const ic = m ? PUSH_IC[m[1].replace(/\uFE0F/g, "").slice(0, 2)] || PUSH_IC[[...m[1]][0]] : null;
+  return {
+    title: String(title).replace(LEAD_EMO, "").replace(/\s*(?:\p{Extended_Pictographic}\uFE0F?)+\s*$/u, "") || "我們的戀愛遊戲基地",
+    body: String(body).replace(LEAD_EMO, "").replace(/\s*(?:\p{Extended_Pictographic}\uFE0F?)+\s*$/u, ""),
+    icon: ic ? `./icons/n-${ic}.png` : "./icon-192.png"
+  };
+}
 const SHELL = [
   "./",
   `./style.css?v=${VER}`,
@@ -99,8 +112,9 @@ self.addEventListener("push", ev => {
   } catch (e) {
     d = { body: ev.data ? ev.data.text() : "" };
   }
-  const title = d.title || "我們的戀愛遊戲基地";
-  const body = d.body || "對方有新動態，點開看看吧 💞";
+  const look = pushLook(d.title || "我們的戀愛遊戲基地", d.body || "對方有新動態，點開看看吧");
+  const title = look.title;
+  const body = look.body;
   const url = d.url || "./#today";
   const tag = d.tag || "love-base-push";
   // App 沒開時也在主畫面圖示上亮紅點，打開後網站會換成正確的數字
@@ -113,7 +127,7 @@ self.addEventListener("push", ev => {
       dot,
       self.registration.showNotification(title, {
         body,
-        icon: "./icon-192.png",
+        icon: look.icon,
         badge: BADGE_ICON,
         tag,
         renotify: true,
