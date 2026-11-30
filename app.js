@@ -3374,9 +3374,8 @@ function renderDates() {
             )
             .join("")}</div>`
         : "") +
-      (routeBtn(d) || d.date <= tk
-        ? `<div class="date-foot">${routeBtn(d)}${d.date <= tk ? `<button type="button" class="btn small" data-memo>${ico("heart")}變成回憶</button>` : ""}</div>`
-        : "") +
+      `<div class="date-foot">${routeBtn(d)}<button type="button" class="btn ghost small" data-addcal>${ico("calendar")}加到行事曆</button>` +
+      `${d.date <= tk ? `<button type="button" class="btn small" data-memo>${ico("heart")}變成回憶</button>` : ""}</div>` +
       `</article>`
     );
   };
@@ -3510,6 +3509,13 @@ function renderDates() {
         if (d && w) addWishToDate(d, w);
       }),
   );
+  box.querySelectorAll("[data-addcal]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b);
+        if (d) addToCalendar(d);
+      }),
+  );
   box.querySelectorAll("[data-memo]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -3537,6 +3543,67 @@ function renderDates() {
       }),
   );
   armDelete(box, "dates");
+}
+// 加到手機行事曆：Android（Samsung）開 Google 日曆的新增畫面，iPhone 下載 .ics（Safari 會直接問要不要加入行事曆）
+// 有填時間就從第一站到最後一站（最後一站多算 1 小時），都沒填就是整天
+function calTimes(d) {
+  const ts = (d.stops || [])
+      .map((st) => st.t)
+      .filter((t) => /^\d\d:\d\d$/.test(t || ""))
+      .sort(),
+    ymd = d.date.replace(/-/g, "");
+  if (!ts.length) {
+    const next = key(addDays(fromKey(d.date), 1)).replace(/-/g, "");
+    return { allDay: true, start: ymd, end: next };
+  }
+  const [eh, em] = ts[ts.length - 1].split(":").map(Number),
+    end = `${pad(Math.min(23, eh + 1))}${pad(eh + 1 > 23 ? 59 : em)}00`;
+  return { allDay: false, start: `${ymd}T${ts[0].replace(":", "")}00`, end: `${ymd}T${end}` };
+}
+function calDetails(d) {
+  return (d.stops || []).map((st) => (st.t ? st.t + " " : "") + stopName(st)).join("\n");
+}
+function addToCalendar(d) {
+  const t = calTimes(d),
+    title = "約會" + (d.title ? "：" + d.title : ""),
+    details = calDetails(d);
+  if (isIOS) {
+    const icsEsc = (v) =>
+      String(v)
+        .replace(/[\\;,]/g, (c) => "\\" + c)
+        .replace(/\n/g, "\\n");
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//love-base//date//ZH",
+      "BEGIN:VEVENT",
+      `UID:${d.id}@love-base`,
+      `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+      t.allDay ? `DTSTART;VALUE=DATE:${t.start}` : `DTSTART:${t.start}`,
+      t.allDay ? `DTEND;VALUE=DATE:${t.end}` : `DTEND:${t.end}`,
+      `SUMMARY:${icsEsc(title)}`,
+      details ? `DESCRIPTION:${icsEsc(details)}` : "",
+      "BEGIN:VALARM",
+      "TRIGGER:-PT2H",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${icsEsc(title)}`,
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ]
+      .filter(Boolean)
+      .join("\r\n");
+    downloadBlob(`約會-${d.date}.ics`, new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    return;
+  }
+  const u = new URLSearchParams({
+    action: "TEMPLATE",
+    text: title,
+    dates: `${t.start}/${t.end}`,
+    details,
+    ctz: "Asia/Taipei",
+  });
+  window.open("https://calendar.google.com/calendar/render?" + u.toString(), "_blank", "noopener");
 }
 // 今天頁：今天有約會就把行程放在最上面
 function renderDateToday() {
@@ -8539,7 +8606,7 @@ setTimeout(() => document.documentElement.classList.remove("no-anchor"), 3000);
 setTimeout(() => {
   document.documentElement.classList.remove("boot-in");
   if ($("splash")) $("splash").hidden = true;
-}, 1150);
+}, 1550);
 
 /* ===== 伺服器連線（Firebase） ===== */
 const ROOM_KEY = "love-base-room";

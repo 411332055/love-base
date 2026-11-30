@@ -92,6 +92,7 @@
 | 日記回應與表情貼圖 | `entryExtras`、`bindEntryActs`、`attachReply`、`REACTS`、`popFloat` |
 | 抽題 | `monthBank`、`turnOf`、`todayRound`、`shownRound`、`drawQ`、`renderDraw`、`renderLog` |
 | 約會（「互動」→「約會」，section id 還是 `wishes`） | `renderDates`、`dateMemory`（變成回憶：排進去的想做的事自動完成，`doneBy`＝約會 id；按「還沒結束」會改回去）、`insertStop`（有時間的照時間插、沒時間的留原位）、`openStop`（點一站才展開改時間／上移／下移／刪除）、`showDateNew`（「＋ 新約會」展開表單）、`migrateWishPlans`（舊的約定日期搬進約會）、`renderDateToday`（今天頁的行程）、`renderPlanNudge`（明天要約會、過期沒變成回憶的提醒）、`datesOn`、`upcomingDates`；內容沒變就不重畫（`datesSig`），重畫時保留正在打的下一站 |
+| 加到行事曆 | `addToCalendar`：Android 開 Google 日曆新增畫面（網址帶 `ctz=Asia/Taipei`），iPhone（`isIOS`）下載 .ics 讓 Safari 直接加入行事曆（提前 2 小時提醒）；`calTimes` 有填時間就從第一站到最後一站多 1 小時，都沒填就是整天 |
 | Google 地圖 | `mapOf`（每站 📍：文字裡有 Google 地圖分享連結就用它，否則用站名搜尋）、`routeOf`（整天路線 `maps/dir/?api=1`，最多 10 站）、`stopName`（顯示時藏起地圖連結只留店名）；不用 API 金鑰 |
 | 想一起做的事 | `renderWishes`、分類 `WCAT`／`catOf`／`catIco`、`renderWCatPick`（清單上方的分類篩選）、`catOpen`（點左邊圖示展開分類選擇 `.cat-pick`）、`wishDates`（排進了哪幾次約會）、`openDatePicker`（「＋ 排進約會」）；不能直接打勾，只能靠約會「變成回憶」完成 |
 | 月曆、回顧、那年今天、時光膠囊、回憶書 | `renderChart`（幸福指數曲線，手指左右滑看每一天）、`renderCalendar`、`renderCalDetail`、`onThisDayHits`、`renderOnThisDay`、`renderTodayFlashback`、`renderMemories`、`renderCapsules`、`renderCapNudge`、`setNudge`、`renderBook`、`renderBookShell` |
@@ -200,6 +201,8 @@
 
 ### 版面
 
+- 數字（`.num`、XP、在一起第幾天、開場）用系統內建的圓體（`--f-display`：iPhone 是 SF Pro Rounded，Android 用系統字），粗體 800，不再下載外部字型。
+- 開場動畫（`#splash`）：兩顆霓虹線條愛心（跟 App 圖示一樣）先一筆畫出來再一起跳一下，整段約 1.2 秒（`splashOut`），`boot-in` 的卡片進場延遲配合往後挪；`app.js` 在 1.55 秒拿掉開場。
 - 進度條（`.bar`，XP 那條）是 iOS 風格：6px 細、圓頭、淡淡的底、單一主色，不要漸層和反光。
 
 - body 有 `overflow-wrap:anywhere`：長網址、一串表情符號或沒空格的字一律可以換行，新卡片不用自己設，不要拿掉。

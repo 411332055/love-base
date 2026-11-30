@@ -447,6 +447,20 @@ for (const [theme, width] of [
     mapsOk
       ? ok("Google 地圖：每一站有 📍、整天有路線、貼地圖連結只顯示店名")
       : fail("Google 地圖連結不對：" + JSON.stringify(maps));
+    // 加到行事曆（Android）：開 Google 日曆新增畫面，有時間的話從第一站到最後一站
+    const calUrl = await page.evaluate((c) => {
+      let u = "";
+      const o = window.open;
+      window.open = (x) => ((u = x), null);
+      document.querySelector(`${c} [data-addcal]`).click();
+      window.open = o;
+      return u;
+    }, card);
+    calUrl.startsWith("https://calendar.google.com/calendar/render?") &&
+    calUrl.includes("T120000") &&
+    calUrl.includes("ctz=Asia")
+      ? ok("約會加到行事曆：開 Google 日曆，時間從第一站開始")
+      : fail("加到行事曆的網址不對：" + calUrl.slice(0, 160));
     // 編輯按鈕平常收起來，點那一站才出現
     const hidden0 = await page.isHidden(`${card} .stops li:last-child .tl-edit`);
     await page.click(`${card} .stops li:last-child [data-open]`);

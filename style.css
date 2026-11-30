@@ -16,7 +16,8 @@
   --tab-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(235,69,126,.14),0 0 0 1px rgba(235,69,126,.12),0 14px 34px -6px rgba(90,20,55,.22);
   --tab-pill-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(235,69,126,.16);
   --glass-blur:blur(16px) saturate(180%);
-  --f-display:"Bagel Fat One",-apple-system,BlinkMacSystemFont,"SF Pro Rounded","PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
+  /* 數字用系統內建的圓體（iPhone：SF Pro Rounded；Android 沒有圓體就用系統字），不另外下載字型 */
+  --f-display:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Google Sans","Samsung One",Roboto,system-ui,sans-serif;
   --f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
   --r:22px; --side-w:216px; --rail-w:64px;
 }
@@ -75,7 +76,7 @@ section{display:flex;flex-direction:column;gap:14px}
 button{font:inherit;cursor:pointer;transition:transform .26s cubic-bezier(.34,1.56,.64,1),box-shadow .18s ease,background-color .16s ease,color .16s ease,opacity .16s ease}
 button:active:not(:disabled){transform:scale(.95);transition-duration:.08s}
 button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
-.num{font-family:var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.num{font-family:var(--f-display);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .lvl .xp,.streak .num,.stat b,.splash-days .num,.book-cover b{color:var(--pink);background:linear-gradient(135deg,var(--pink) 20%,var(--gold) 95%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .rung.on .need,.anniv .num{color:var(--gold);background:linear-gradient(135deg,var(--gold) 15%,var(--pink) 95%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 
@@ -255,7 +256,7 @@ form.diary.editing{border:1.5px solid var(--pink)}
 
 /* anniversary, wishes, streak, shared draw, capsules, memories */
 .anniv{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:20px;font-weight:800;letter-spacing:.02em}
-.anniv .num{font-size:40px;font-weight:400;line-height:1;margin-inline:4px}
+.anniv .num{font-size:40px;font-weight:800;line-height:1;margin-inline:4px}
 .ph-slot-ic{display:block;margin-bottom:6px}
 .ph-slot-ic svg.ic{width:34px;height:34px;margin:0;stroke-width:1.6}
 .ideas h3 .idea-ic{color:var(--plan)}
@@ -335,7 +336,7 @@ a.plan-pill{text-decoration:none}
 .stat{background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 65%,var(--sunk)),var(--sunk));border:1px solid var(--line);box-shadow:var(--soft-rim);border-radius:16px;padding:10px 8px 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;min-width:0}
 .stat span{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .stat small{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;font-size:12px;font-weight:600;margin-left:2px;-webkit-text-fill-color:var(--muted);color:var(--muted)}
-.stat b{font-family:var(--f-display);font-weight:400;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat b{font-family:var(--f-display);font-weight:800;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .best{font-size:14px;overflow-wrap:anywhere}
 .best p{margin:0}
 
@@ -426,24 +427,37 @@ mark.hl{background:color-mix(in srgb,var(--gold) 42%,transparent);color:inherit;
 .citem.off span{opacity:.5}
 
 /* iOS 轉場、迎賓開場、卡片依序彈出、頂部 Segmented Subnav 與底部懸浮 Tab Bar */
-@keyframes splashOut{0%,62%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05);visibility:hidden}}
+/* 開場的兩顆霓虹線條愛心（跟 App 圖示一樣）：先一筆畫出來，再一起輕輕跳一下 */
+.splash-hearts{position:relative;width:92px;height:80px;margin-bottom:-2px}
+.splash-hearts svg{position:absolute;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.splash-hearts path{stroke-dasharray:1;stroke-dashoffset:1;animation:heartDraw .5s cubic-bezier(.45,0,.2,1) .08s forwards}
+.splash-hearts .sh1{left:0;top:0;width:62px;height:62px;stroke:#ff6b9e;filter:drop-shadow(0 0 5px rgba(255,92,147,.75));animation:heartPop .4s ease .62s}
+.splash-hearts .sh2{left:38px;top:26px;width:48px;height:48px;stroke:#8fdcff;filter:drop-shadow(0 0 5px rgba(127,211,255,.8));animation:heartPop .4s ease .68s}
+.splash-hearts .sh2 path{animation-delay:.22s}
+@keyframes heartDraw{to{stroke-dashoffset:0}}
+@keyframes heartPop{0%,100%{transform:scale(1)}45%{transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){.splash-hearts path{animation:none;stroke-dashoffset:0}.splash-hearts svg{animation:none}}
+:root:not([data-theme="dark"]) .splash-hearts .sh1{stroke:#e8467f}
+:root:not([data-theme="dark"]) .splash-hearts .sh2{stroke:#2fa9e6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .splash-hearts .sh1{stroke:#ff6b9e}:root:not([data-theme="light"]) .splash-hearts .sh2{stroke:#8fdcff}}
+@keyframes splashOut{0%,74%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05);visibility:hidden}}
 @keyframes splashCard{from{opacity:0;transform:translate3d(0,16px,0) scale(.88)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes bootCard{from{opacity:0;transform:translate3d(0,18px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes bootTab{from{opacity:0;transform:translate3d(0,28px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-.splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:none;background-color:var(--bg);background-image:radial-gradient(circle at 50% 42%,rgba(255,120,175,.36) 0%,transparent 58%),radial-gradient(circle at 50% 58%,rgba(255,200,115,.28) 0%,transparent 54%);will-change:opacity,transform;animation:splashOut .8s cubic-bezier(.22,1,.36,1) forwards}
+.splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:none;background-color:var(--bg);background-image:radial-gradient(circle at 50% 42%,rgba(255,120,175,.36) 0%,transparent 58%),radial-gradient(circle at 50% 58%,rgba(255,200,115,.28) 0%,transparent 54%);will-change:opacity,transform;animation:splashOut 1.2s cubic-bezier(.22,1,.36,1) forwards}
 .splash-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:min(88vw,360px);padding:44px 28px;border-radius:30px;background:var(--glass-bg);border:1px solid var(--line);box-shadow:var(--card-shadow);text-align:center;will-change:transform,opacity;animation:splashCard .36s cubic-bezier(.34,1.56,.64,1) both}
 .splash-names{font-size:18px;font-weight:800;letter-spacing:.04em;color:var(--fg)}
 .splash-days{font-size:24px;font-weight:800;color:var(--fg);line-height:1.2;display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap}
-.splash-days .num{font-size:58px;font-weight:400;line-height:1;filter:drop-shadow(0 4px 12px rgba(235,69,126,.25))}
+.splash-days .num{font-size:58px;font-weight:800;line-height:1;filter:drop-shadow(0 4px 12px rgba(235,69,126,.25))}
 .splash-sub{font-size:13.5px;font-weight:700;color:var(--pink);background:var(--pink-soft);padding:4px 16px;border-radius:99px;box-shadow:var(--glass-rim)}
-:root.boot-in .hud{animation:bootCard .38s cubic-bezier(.22,1.22,.36,1) .48s both}
-:root.boot-in .subnav{animation:bootCard .36s cubic-bezier(.22,1.22,.36,1) .52s both}
-:root.boot-in .wrap>section.current>*{animation:bootCard .38s cubic-bezier(.22,1.22,.36,1) .54s both}
-:root.boot-in .wrap>section.current>*:nth-child(2){animation-delay:.58s}
-:root.boot-in .wrap>section.current>*:nth-child(3){animation-delay:.62s}
-:root.boot-in .wrap>section.current>*:nth-child(4){animation-delay:.66s}
-:root.boot-in .wrap>section.current>*:nth-child(n+5){animation-delay:.7s}
-:root.boot-in .tabbar{animation:bootTab .38s cubic-bezier(.22,1.22,.36,1) .52s both}
+:root.boot-in .hud{animation:bootCard .38s cubic-bezier(.22,1.22,.36,1) 0.88s both}
+:root.boot-in .subnav{animation:bootCard .36s cubic-bezier(.22,1.22,.36,1) 0.92s both}
+:root.boot-in .wrap>section.current>*{animation:bootCard .38s cubic-bezier(.22,1.22,.36,1) 0.94s both}
+:root.boot-in .wrap>section.current>*:nth-child(2){animation-delay:0.98s}
+:root.boot-in .wrap>section.current>*:nth-child(3){animation-delay:1.02s}
+:root.boot-in .wrap>section.current>*:nth-child(4){animation-delay:1.06s}
+:root.boot-in .wrap>section.current>*:nth-child(n+5){animation-delay:1.10s}
+:root.boot-in .tabbar{animation:bootTab .38s cubic-bezier(.22,1.22,.36,1) 0.92s both}
 @keyframes secIn{from{opacity:.82;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes secInF{from{opacity:.5;transform:translate3d(24px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes secInB{from{opacity:.5;transform:translate3d(-24px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
@@ -498,7 +512,7 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .entry .wall-grid{margin-top:4px}
 .book{display:flex;flex-direction:column;gap:12px}
 .book-cover{background:radial-gradient(circle at 85% 15%,rgba(232,62,120,.18),transparent 55%),radial-gradient(circle at 15% 85%,rgba(200,130,16,.16),transparent 55%),var(--glass-bg);border:1px solid var(--line);box-shadow:var(--card-shadow);color:var(--fg);border-radius:var(--r);padding:28px 20px;text-align:center;display:flex;flex-direction:column;gap:4px}
-.book-cover b{font-family:var(--f-display);font-weight:400;font-size:32px}
+.book-cover b{font-family:var(--f-display);font-weight:800;font-size:32px}
 .book-cover span{font-size:14px;color:var(--muted)}
 .book-m{break-inside:avoid}
 @media print{
