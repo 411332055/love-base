@@ -3936,16 +3936,6 @@ function renderChart() {
     y = (v) => T + ((10 - v) / 9) * (H - T - B),
     P = pts.map((p) => [x(p.i), y(p.v)]),
     line = smoothPath(P),
-    // 點太多時，加一條 7 天移動平均的趨勢線，每天的線變淡
-    busy = !weekly && pts.length > 18,
-    trend = busy
-      ? smoothPath(
-          pts.map((p, n) => {
-            const win = pts.filter((q) => Math.abs(q.i - p.i) <= 3);
-            return [P[n][0], y(avg(win.map((q) => q.v)))];
-          }),
-        )
-      : "",
     area = `${line}L${P[P.length - 1][0].toFixed(1)},${H - B}L${P[0][0].toFixed(1)},${H - B}Z`,
     mean = avg(pts.map((p) => p.v)),
     showDots = pts.length <= 16,
@@ -3968,8 +3958,7 @@ function renderChart() {
       : "") +
     `<text class="axis" x="${W - R}" y="${H - 5}" text-anchor="end">今天</text>` +
     `<path d="${area}" fill="url(#hGrad)"/>` +
-    (busy ? "" : `<path class="line" d="${line}"/>`) +
-    (busy ? `<path class="line trend" d="${trend}"/>` : "") +
+    `<path class="line" d="${line}"/>` +
     pts
       .map(
         (p, n) =>

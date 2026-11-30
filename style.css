@@ -329,7 +329,6 @@ a.plan-pill{text-decoration:none}
 .chart .axis{fill:var(--muted);font-size:12px}
 .chart .line{fill:none;stroke:url(#hStroke);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--pink) 30%,transparent))}
 .chart .grid{stroke-dasharray:2 4}
-.chart .line.trend{stroke-width:3}
 .chart .mean{stroke:color-mix(in srgb,var(--gold) 60%,transparent);stroke-width:1;stroke-dasharray:4 4}
 .chart .dot.quiet{opacity:0}
 .chart .dot.quiet.sel,.chart .dot.quiet.end{opacity:1}
