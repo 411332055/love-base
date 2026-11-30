@@ -503,10 +503,15 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .react-bar{display:inline-flex;gap:5px;flex-wrap:wrap}
 .react-btn{border:1px solid var(--line);background:var(--sunk);color:var(--fg);border-radius:99px;padding:4px 9px;font-size:14px;line-height:1.2;display:inline-flex;align-items:center;gap:3px;box-shadow:var(--soft-rim)}
 .react-btn small{font-size:12px;font-weight:600}
-.react-btn.on{background:color-mix(in srgb,var(--rc,var(--pink)) 14%,transparent);border-color:color-mix(in srgb,var(--rc,var(--pink)) 55%,var(--line));color:var(--rc,var(--pink))}
 /* 回應的線條表情：平常是灰色線條，按了變成那個表情的顏色、裡面淡淡上色 */
-.react-btn svg.ic{width:19px;height:19px;margin:0;color:var(--muted);stroke-width:1.8}
-.react-btn.on svg.ic{color:var(--rc,var(--pink));fill:color-mix(in srgb,var(--rc,var(--pink)) 22%,transparent)}
+.react-btn svg.ic{width:20px;height:20px;margin:0;color:var(--muted);stroke-width:1.9;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+/* 有人按過：圖示換成自己的顏色、裡面淡淡填色；自己按的再加上有顏色的外框 */
+.react-btn.has{background:color-mix(in srgb,var(--rc,var(--pink)) 10%,var(--sunk));border-color:color-mix(in srgb,var(--rc,var(--pink)) 28%,var(--line))}
+.react-btn.has>svg.ic{color:var(--rc,var(--pink));fill:color-mix(in srgb,var(--rc,var(--pink)) 26%,transparent);stroke-width:2.1}
+.react-btn.has{--tear:var(--ice);--tear-f:color-mix(in srgb,var(--ice) 45%,transparent)}
+.react-btn.on{background:color-mix(in srgb,var(--rc,var(--pink)) 18%,var(--sunk));border-color:color-mix(in srgb,var(--rc,var(--pink)) 62%,transparent);box-shadow:var(--soft-rim),0 0 0 .5px color-mix(in srgb,var(--rc,var(--pink)) 40%,transparent),0 4px 12px -5px color-mix(in srgb,var(--rc,var(--pink)) 55%,transparent)}
+.react-btn.on>svg.ic{transform:scale(1.06)}
+.react-btn:active>svg.ic{transform:scale(.86)}
 .react-pick .react-btn svg.ic{width:24px;height:24px;color:var(--rc,var(--muted))}
 @keyframes floatPop{0%{opacity:1;transform:translate3d(0,0,0) scale(.7)}40%{opacity:1;transform:translate3d(calc(var(--dx) * .5),calc(var(--dy) * .5),0) scale(1.2)}100%{opacity:0;transform:translate3d(var(--dx),var(--dy),0) scale(.9)}}
 .float-pop svg.ic{width:24px;height:24px;margin:0;color:var(--pink);fill:color-mix(in srgb,var(--pink) 35%,transparent)}
@@ -712,7 +717,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 @keyframes leafSway{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(-.6px)}}
 @keyframes leafHue{0%,100%{stroke:var(--leaf)}50%{stroke:var(--leaf2)}}
 @media (prefers-reduced-motion:reduce){svg.who,svg.who2{animation:none}}
-.react-btn small svg.who{margin:0 0 0 1px;width:1em;height:1em}
+.react-btn small svg.who{margin:0 0 0 1px;width:15px;height:15px}
 .nudge-t svg.ic{margin-right:6px;color:var(--pink)}
 #streak svg.ic,.hug-msg b svg.ic,.anniv svg.ic,.bdays svg.ic{margin-right:4px;color:var(--pink)}
 .nm svg.ic{margin:0 0 0 3px}

@@ -61,7 +61,7 @@ const NOSAVE = "沒存到，請再試一次";
 const ICONS = {
   plus: '<path d="M12 5l0 14"/><path d="M5 12l14 0"/>',
   laughcry:
-    '<path d="M5.5 9.5l2 -2l2 2"/><path d="M14.5 9.5l2 -2l2 2"/><path d="M7 13.5h10a5 5 0 0 1 -10 0z"/><path d="M4 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/><path d="M20 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/>',
+    '<path d="M5.5 9.5l2 -2l2 2"/><path d="M14.5 9.5l2 -2l2 2"/><path d="M7 13.5h10a5 5 0 0 1 -10 0z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M4 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M20 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/>',
   cry: '<path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15.25a3.5 3.5 0 0 1 5 0"/><path d="M17.566 17.606a2 2 0 1 0 2.897 .03l-1.463 -1.636l-1.434 1.606z"/><path d="M20.865 13.517a8.937 8.937 0 0 0 .135 -1.517a9 9 0 1 0 -9 9c.69 0 1.36 -.076 2 -.222"/>',
   moodheart:
     '<path d="M21 12a9 9 0 1 0 -8.012 8.946"/><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M9.5 15a3.59 3.59 0 0 0 2.774 .99"/><path d="M18.994 21.5l2.518 -2.58a1.74 1.74 0 0 0 .004 -2.413a1.627 1.627 0 0 0 -2.346 -.005l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 -.004a1.74 1.74 0 0 0 -.004 2.412l2.51 2.59z"/>',
@@ -6329,7 +6329,7 @@ function entryExtras(e, where) {
         ],
         mine = who.includes(me);
       return (
-        `<button type="button" class="react-btn ${mine ? "on" : ""}" data-react="${esc(e.id)}" data-em="${em}"${reactStyle(em)} ` +
+        `<button type="button" class="react-btn${who.length ? " has" : ""}${mine ? " on" : ""}" data-react="${esc(e.id)}" data-em="${em}"${reactStyle(em)} ` +
         `aria-pressed="${mine}" aria-label="${reactLabel(em)}" title="${who.length ? esc(who.join("、")) : reactLabel(em)}">${reactIco(em)}` +
         `${who.length ? `<small>${who.map((n) => avatar(n)).join("")}</small>` : ""}</button>`
       );
