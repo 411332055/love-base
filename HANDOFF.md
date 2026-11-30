@@ -218,7 +218,7 @@
 - 連續簽到 0 天時數字和火焰是淡灰色（`.stk-n.zero`），不要用亮色強調斷掉了。
 - 中文換行：短提示（`.nudge-t`）和空白狀態（`.empty`）用 `text-wrap:balance` 加 `word-break:keep-all`，只在標點和空格換行，不會剩一個字掉到下一行，也不會把「日記」拆成兩半。
 - 360 寬的手機（三星多數是這個寬度）也要一排放得下：月度回顧維持四格（330 以下才兩格）、想做的事的分類按鈕在 380 以下縮小內距。
-- 照片下載／分享：`photoFile()` 會把最近 4 張的檔案記著（`photoFiles`），先下載再分享不用重抓；抓 Google 雲端原圖在背景執行緒做（`origGetBg`，Web Worker），畫面不會卡；按鈕忙的時候用 `busyBtn()` 把圖示換成轉圈（文字不變，換字會讓按鈕變寬、整排跳位置）。打開網站、回到網站、打開大圖時 `origWarm()` 先 ping 叫醒 Google 的程式（4 分鐘一次）；停在同一張大圖 0.6 秒，`scheduleOrigPrefetch()` 就在背景先抓原圖（省數據或行動網路不先抓；雲端沒抓到原圖就不記著壓小版）。iPhone 按下去太久才叫分享選單會被擋（NotAllowedError），這時跳出提示附「分享」按鈕再點一次。
+- 照片下載／分享：`photoFile()` 會把最近 4 張的檔案記著（`photoFiles`），先下載再分享不用重抓；抓和存 Google 雲端原圖都在背景執行緒做（`origGetBg`／`origPutBg`，同一個 Web Worker `ORIG_WORKER`），畫面不會卡；按鈕忙的時候用 `busyBtn()` 把圖示換成轉圈（文字不變，換字會讓按鈕變寬、整排跳位置）。打開網站、回到網站、打開大圖時 `origWarm()` 先 ping 叫醒 Google 的程式（4 分鐘一次）；停在同一張大圖 0.6 秒，`scheduleOrigPrefetch()` 就在背景先抓原圖（省數據或行動網路不先抓；雲端沒抓到原圖就不記著壓小版）。iPhone 按下去太久才叫分享選單會被擋（NotAllowedError），這時跳出提示附「分享」按鈕再點一次。
 - 下載過的原圖、自己上傳成功的原圖都存在 `love-base-orig-1` 快取（最多 30 張，`origKept`／`origKeep`），同一張再下載或分享不用再跟雲端要；自己的照片因為上傳時就存了，下載是馬上好。
 - Google Fonts 的字型放在 Service Worker 的 `love-base-fonts-1` 快取。Service Worker 更新時只清 `love-base-v數字` 這種舊程式快取，字型和原圖快取都保留。
 - 摘要（每週回顧的「這週的你們」、回憶書的引言）裡的文字先過 `briefText()`：網址換成「instagram.com 的連結」，不然一長串網址會撐成好幾行。

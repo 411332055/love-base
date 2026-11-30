@@ -7922,13 +7922,7 @@ async function origFlush() {
       try {
         const ext = extOf(it.type, it.name),
           blob = it.buf ? new Blob([it.buf], { type: it.type }) : it.blob;
-        const j = await origPost({
-          a: "put",
-          id: it.id,
-          name: `${it.id}.${ext}`,
-          mime: it.type,
-          data: await blobToB64(blob),
-        });
+        const j = await origPutBg({ id: it.id, name: `${it.id}.${ext}`, mime: it.type }, blob);
         // 自己傳的原圖也在手機裡留一份：之後下載、分享自己的照片不用再跟 Google 要，馬上就好
         origKeep(j.fid, { blob, mime: it.type, name: `${it.id}.${ext}` });
         // 照片紀錄加上 orig（雲端檔案 id）；包在 commit 裡避免斷網卡死佇列
@@ -7964,22 +7958,34 @@ window.addEventListener("online", () => {
   origFlush();
 });
 // 下載原圖：成功回傳 { blob, bytes, ext }，失敗回傳 null（呼叫的地方改用壓小的版本）
-// 抓原圖整件事（等雲端回應、讀幾 MB 的回應、把文字編碼轉回圖片）放到背景執行緒做，畫面完全不會卡；
+// 跟 Google 雲端存取原圖的整件事放到背景執行緒做，畫面完全不會卡：
+// 抓原圖：等雲端回應、讀幾 MB 的回應、把文字編碼轉回圖片；存原圖：把幾 MB 的照片轉成文字編碼、送出去
 // 不支援背景執行緒的瀏覽器才在畫面這邊做
-const ORIG_WORKER = `onmessage = async (e) => {
+const ORIG_WORKER = `const b64 = (blob) => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(String(r.result).split(",")[1] || "");
+  r.onerror = () => rej(r.error);
+  r.readAsDataURL(blob);
+});
+onmessage = async (e) => {
   try {
-    const r = await fetch(e.data.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: e.data.body });
+    const d = e.data,
+      body = d.put ? JSON.stringify({ ...d.put, data: await b64(d.blob) }) : d.body;
+    const r = await fetch(d.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
     const j = await r.json();
     if (!j || !j.ok) throw new Error((j && j.error) || "失敗");
+    if (d.put) return postMessage({ ok: true, fid: j.fid, size: j.size });
     const blob = await (await fetch("data:" + (j.mime || "image/jpeg") + ";base64," + j.data)).blob();
     postMessage({ ok: true, blob, mime: j.mime, name: j.name });
   } catch (err) {
     postMessage({ ok: false, error: String((err && err.message) || err) });
   }
 };`;
+async function origPutBg(fields, blob) {
+  if (typeof Worker !== "function") return origPost({ a: "put", ...fields, data: await blobToB64(blob) });
+  return origBg({ url: origUrl(), put: { k: await roomHash(), a: "put", ...fields }, blob });
+}
 async function origGetBg(fid) {
-  const url = origUrl(),
-    body = JSON.stringify({ k: await roomHash(), a: "get", fid });
   if (typeof Worker !== "function") {
     const j = await origPost({ a: "get", fid });
     return {
@@ -7988,6 +7994,9 @@ async function origGetBg(fid) {
       name: j.name,
     };
   }
+  return origBg({ url: origUrl(), body: JSON.stringify({ k: await roomHash(), a: "get", fid }) });
+}
+async function origBg(msg) {
   const src = URL.createObjectURL(new Blob([ORIG_WORKER], { type: "text/javascript" })),
     w = new Worker(src);
   try {
@@ -8001,7 +8010,7 @@ async function origGetBg(fid) {
         clearTimeout(t);
         rej(new Error(e.message || "背景執行緒錯誤"));
       };
-      w.postMessage({ url, body });
+      w.postMessage(msg);
     });
   } finally {
     w.terminate();
