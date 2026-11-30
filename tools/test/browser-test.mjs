@@ -342,18 +342,18 @@ for (const [theme, width] of [
   if (!wish) fail("許願沒有存進資料庫");
   else {
     const wid = wish[0].split("~")[2];
-    await page.click(`#wishList .check[data-id="${wid}"]`);
-    await page.waitForTimeout(400);
-    const updated = await page.evaluate(([p, id]) => window.__store[p][id], [room("done"), wish[0]]);
-    updated?.done ? ok("許願並完成願望正常") : fail("完成願望沒有存進資料庫");
+    // 願望不能直接打勾：沒有打勾的按鈕，要排進約會才會實現
+    const noTick = await page.evaluate(
+      (id) => !document.querySelector(`#wishList button.check`) && !!document.querySelector(`[data-todate="${id}"]`),
+      wid,
+    );
+    noTick ? ok("許願正常，願望要排進約會才能實現（沒有直接打勾）") : fail("願望還可以直接打勾，或沒有「排進約會」");
     // 約會計畫：開一個明天的約會 → 從願望排進去 → 自己加一站（有時間的照時間排）→ 月曆明天有圓點
     // → 改到今天 → 今天頁看得到行程 → 變成回憶：願望自動完成、月曆看得到行程
     const tmrD = new Date();
     tmrD.setDate(tmrD.getDate() + 1);
     const tmrK = keyOf(tmrD),
       tdK = keyOf(new Date());
-    await page.evaluate((id) => toggleWish(id), wid); // 先改回還沒完成
-    await page.waitForTimeout(300);
     await page.fill("#dnDate", tmrK);
     await page.dispatchEvent("#dnDate", "change");
     await page.fill("#dnTitle", "測試約會");
@@ -429,6 +429,14 @@ for (const [theme, width] of [
           `約會計畫不正常（順序 ${order}，從願望 ${fromWish}，月曆 ${cellOk}，今天頁 ${todayShows}，` +
             `變成回憶 ${de?.[1].done}，願望完成 ${wishDone?.done}/${wishDone?.doneDate}，月曆行程 ${calShows}）`,
         );
+    // 按「還沒結束」：約會回到還沒結束，這次實現的願望也改回還沒實現
+    await page.evaluate((id) => {
+      document.getElementById("dateDoneBox").open = true;
+      document.querySelector(`.date-card.done[data-did="${id}"] [data-undo]`).click();
+    }, did);
+    await page.waitForTimeout(400);
+    const undone = await page.evaluate(([p, id]) => !window.__store[p][id].done, [room("done"), wish[0]]);
+    undone ? ok("約會按「還沒結束」，願望也會改回還沒實現") : fail("約會改回還沒結束，願望卻還是實現的");
     // 完成的願望收在「已完成」裡，直接按它的刪除（要按兩次確認）
     await page.evaluate((id) => {
       const b = document.querySelector(`.wish .del[data-id="${id}"]`);

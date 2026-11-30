@@ -228,6 +228,13 @@ form.wishform{display:flex;gap:8px}
 .wish .t{min-width:0;overflow-wrap:anywhere}
 .wish .t b{font-size:14px}
 .wish .t div{font-size:13px;color:var(--muted)}
+.wish .check{pointer-events:none;color:var(--muted);font-size:13px}
+.wish.planned{border-color:color-mix(in srgb,var(--plan) 40%,var(--line))}
+.wish.planned .check{background:color-mix(in srgb,var(--plan) 16%,transparent);border-color:color-mix(in srgb,var(--plan) 45%,var(--line))}
+a.plan-pill{text-decoration:none}
+.wish-grp{font-size:13px;font-weight:800;color:var(--muted);margin:6px 2px 0}
+.wish-grp span{font-weight:600;margin-left:4px}
+.wish-how{margin:-4px 2px 2px}
 .wish.done{background:linear-gradient(135deg,var(--ok-soft),color-mix(in srgb,var(--ok-soft) 55%,var(--surface)));border-color:color-mix(in srgb,var(--ok) 32%,var(--line))}
 .wish.done .check,.todo-i.ok .tick{background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 88%,#fff),var(--ok));border-color:var(--ok);color:#fff;box-shadow:inset 0 1px 1px rgba(255,255,255,.65),0 3px 8px -2px color-mix(in srgb,var(--ok) 45%,transparent)}
 .wish .del,.citem .del,.trash-acts .btn,.layout-acts .btn{font-size:12px;padding:4px 10px}

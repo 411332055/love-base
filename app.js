@@ -2880,24 +2880,40 @@ function renderWishes() {
       ? `${+v.slice(5, 7)}/${+v.slice(8, 10)}`
       : v;
   };
-  const renderWishItem = (w) =>
-    `<div class="wish ${w.done ? "done" : ""}"><button class="check" type="button" data-id="${esc(w.id)}` +
-    `" aria-pressed="${!!w.done}" aria-label="${esc(w.text)}：${w.done ? "已完成，點一下取消" : "標記完成"}">✓</button>` +
-    `<div class="t"><b>${escLink(w.text)}</b><div><button type="button" class="cat" data-cat="${esc(w.id)}` +
-    `" aria-label="分類：${WCATS[w.cat || ""]}，點一下換分類">${WCATS[w.cat || ""]}</button>${esc(w.by || "")}` +
-    ` 許的${w.done ? ` · <span class="nw">${esc(shortDone(w.doneDate))} 完成</span>` : ""}</div>` +
-    (w.done
-      ? /^\d{4}-\d{2}-\d{2}$/.test(String(w.doneDate || ""))
-        ? `<div class="wish-extra"><button type="button" class="btn ghost small" data-wday="${esc(w.doneDate)}">看那天 ›</button></div>`
-        : ""
-      : `<div class="wish-extra">${planPill(w)}</div>`) +
-    `</div>` +
-    `<button class="btn ghost del" type="button" data-id="${esc(w.id)}">刪除</button></div>`;
+  // 願望不能自己打勾：要排進約會，約會結束按「變成回憶」才會實現
+  const renderWishItem = (w) => {
+    const ds = w.done ? [] : wishDates(w.id),
+      st = w.done ? "✓" : ds.length ? "🗓️" : "🌠",
+      stLabel = w.done ? "已經實現" : ds.length ? "排進約會了" : "還沒排進約會";
+    return (
+      `<div class="wish ${w.done ? "done" : ds.length ? "planned" : ""}"><span class="check" role="img" aria-label="${stLabel}">${st}</span>` +
+      `<div class="t"><b>${escLink(w.text)}</b><div><button type="button" class="cat" data-cat="${esc(w.id)}` +
+      `" aria-label="分類：${WCATS[w.cat || ""]}，點一下換分類">${WCATS[w.cat || ""]}</button>${esc(w.by || "")}` +
+      ` 許的${w.done ? ` · <span class="nw">${esc(shortDone(w.doneDate))} ${w.doneBy ? "約會實現" : "完成"}</span>` : ""}</div>` +
+      (w.done
+        ? /^\d{4}-\d{2}-\d{2}$/.test(String(w.doneDate || ""))
+          ? `<div class="wish-extra"><button type="button" class="btn ghost small" data-wday="${esc(w.doneDate)}">看那天 ›</button></div>`
+          : ""
+        : `<div class="wish-extra">${planPill(w)}</div>`) +
+      `</div>` +
+      `<button class="btn ghost del" type="button" data-id="${esc(w.id)}">刪除</button></div>`
+    );
+  };
+  const planned = open.filter((w) => wishDates(w.id).length),
+    waiting = open.filter((w) => !wishDates(w.id).length);
   box.innerHTML =
-    open.map(renderWishItem).join("") +
+    (planned.length ? `<div class="wish-grp">🗓️ 排進約會了 <span>${planned.length}</span></div>` : "") +
+    planned.map(renderWishItem).join("") +
+    (waiting.length
+      ? `<div class="wish-grp">🌠 等著排進約會 <span>${waiting.length}</span></div>` +
+        (!planned.length && !upcomingDates().length
+          ? `<div class="sub wish-how">按「＋ 排進約會」放進約會行程，約會結束變成回憶，願望就實現了</div>`
+          : "")
+      : "") +
+    waiting.map(renderWishItem).join("") +
     (closed.length
       ? `<details class="month" id="wishDoneBox" ${wishDoneOpen || q || !open.length ? "open" : ""}>` +
-        `<summary>✅ 已完成的願望<span>${closed.length} 個</span></summary>` +
+        `<summary>✅ 實現的願望<span>${closed.length} 個</span></summary>` +
         `<div class="month-body">${closed.map(renderWishItem).join("")}</div></details>`
       : "");
   const doneBox = $("wishDoneBox");
@@ -2905,7 +2921,6 @@ function renderWishes() {
     doneBox.addEventListener("toggle", () => {
       if (!q && open.length) wishDoneOpen = doneBox.open;
     });
-  box.querySelectorAll(".check").forEach((b) => (b.onclick = () => toggleWish(b.dataset.id)));
   box.querySelectorAll("[data-cat]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -2932,21 +2947,6 @@ function renderWishes() {
   );
   if (q) markHits(box, q, ".wish .t b");
   armDelete(box, "wishes");
-}
-function toggleWish(id) {
-  const w = store.wishes.find((x) => x.id === id);
-  if (!w) return;
-  const on = !w.done;
-  updDoc("wishes", id, { done: on, doneDate: on ? key(today()) : null });
-  if (on) {
-    toast("願望達成 🌠");
-    notifyPartner(
-      "🌠 願望達成！",
-      `${myName()}完成了願望：「${String(w.text || "").slice(0, 26)}」`,
-      "#wishes",
-      "wish-done-" + id,
-    );
-  }
 }
 bindForm(
   "wishForm",
@@ -3083,11 +3083,11 @@ function dateMemory(d) {
   const ws = (d.stops || [])
     .map((st) => st.wish && store.wishes.find((w) => w.id === st.wish && !w.done))
     .filter(Boolean);
-  ws.forEach((w) => updDoc("wishes", w.id, { done: true, doneDate: day }));
-  toast(`💞 變成回憶了${ws.length ? `，完成 ${ws.length} 個願望` : ""}，月曆 ${mdw(day)} 看得到`);
+  ws.forEach((w) => updDoc("wishes", w.id, { done: true, doneDate: day, doneBy: d.id }));
+  toast(`💞 變成回憶了${ws.length ? `，實現了 ${ws.length} 個願望 🌠` : ""}，月曆 ${mdw(day)} 看得到`);
   notifyPartner(
     "💞 約會變成回憶了",
-    `${mdw(day)} 的約會${d.title ? "「" + String(d.title).slice(0, 16) + "」" : ""}${ws.length ? `，完成了 ${ws.length} 個願望` : ""}`,
+    `${mdw(day)} 的約會${d.title ? "「" + String(d.title).slice(0, 16) + "」" : ""}${ws.length ? `，實現了 ${ws.length} 個願望 🌠` : ""}`,
     "#calendar:" + day,
     "date-done-" + d.id,
   );
@@ -3275,7 +3275,12 @@ function renderDates() {
     (b) =>
       (b.onclick = () => {
         const d = dOf(b);
-        if (d) updDoc("dates", d.id, { done: false, doneAt: null });
+        if (!d) return;
+        updDoc("dates", d.id, { done: false, doneAt: null });
+        // 這次約會實現的願望也改回還沒實現
+        store.wishes
+          .filter((w) => w.done && w.doneBy === d.id)
+          .forEach((w) => updDoc("wishes", w.id, { done: false, doneDate: null, doneBy: null }));
       }),
   );
   box.querySelectorAll("[data-cal]").forEach(
