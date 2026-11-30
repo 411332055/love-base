@@ -2903,6 +2903,9 @@ function renderDraw() {
     b.hidden = !myTurn() || pairOf(t.id).length > 0;
     b.innerHTML = ico("refresh") + "換一題";
   }
+  // 已經抽好題目時，「換一題」改成低調的按鈕，主角是上面的「送出答案」
+  b.classList.toggle("ghost", !!t);
+  b.classList.toggle("dark", !t);
   const turnLine = db
     ? t
       ? next === myName()
@@ -2913,12 +2916,16 @@ function renderDraw() {
         : `今天輪到 ${turn} 抽題`
     : "";
   if (!r) {
-    c.innerHTML = db && !myTurn() ? `${ico("dice")}今天輪到 ${esc(turn)} 抽題` : "按下面的按鈕抽今天的題目";
+    c.innerHTML = !db
+      ? "按下面的按鈕抽今天的題目"
+      : myTurn()
+        ? `${ico("dice")}今天輪到你抽題`
+        : `${ico("dice")}今天輪到 ${esc(turn)} 抽題`;
     $("ansForm").hidden = true;
     $("reveal").hidden = true;
     $("drawWho").hidden = true;
     // 輪到對方時卡片上已經寫了「今天輪到 誰 抽題」，下面就不再重複一次
-    $("ansHint").textContent = db && !myTurn() ? "" : turnLine;
+    $("ansHint").textContent = db ? "" : turnLine; // 卡片上已經寫了今天輪到誰
     lastRound = null;
     return;
   }
