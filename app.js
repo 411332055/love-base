@@ -3256,7 +3256,7 @@ function renderDates() {
     );
   };
   box.innerHTML =
-    (open.length ? "" : `<div class="empty">還沒有約會。選一天，開始排行程吧 💞</div>`) +
+    (open.length ? "" : `<div class="empty">還沒有約會。選一天，開始排行程吧${ico("heart")}</div>`) +
     open.map(card).join("") +
     (past.length
       ? `<details class="month" id="dateDoneBox" ${datesDoneOpen ? "open" : ""}><summary>變成回憶的約會<span>${past.length} 次</span></summary>` +
