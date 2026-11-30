@@ -75,9 +75,10 @@ const store = {
   push: [],
   remind: [],
   orig: [], // 照片原圖設定（cfg：Google Apps Script 網址）
+  dates: [], // 約會計畫：{date, title, stops:[{id, t, text, wish}], by, at, done}
 };
 // 刪除時在原本的資料上標記 trashed，30 天後才真的清掉
-const trash = { diary: [], photos: [], wishes: [], capsules: [], custom: [] };
+const trash = { diary: [], photos: [], wishes: [], capsules: [], custom: [], dates: [] };
 let db = null;
 const LS = "love-base-v1";
 
@@ -2776,9 +2777,11 @@ $("ansForm").addEventListener("submit", async (ev) => {
 /* ===== 願望清單 ===== */
 // 願望分類：存在願望的 cat 欄位，舊願望沒有這個欄位就算「其他」
 const WCATS = { eat: "🍜 想吃", go: "📍 想去", do: "🎯 想做", "": "✨ 其他" };
-// 願望的約定日期（plan 欄位，YYYY-MM-DD）：還沒完成、有約日期的願望
-const planned = () => store.wishes.filter((w) => !w.done && /^\d{4}-\d{2}-\d{2}$/.test(String(w.plan || "")));
-const plansOn = (k) => planned().filter((w) => w.plan === k);
+// 約會計畫（done/x~dates~id）：哪一天、行程一站一站（stops），結束後按「變成回憶」done=true
+const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
+const datesOn = (k) => store.dates.filter((d) => d.date === k);
+const upcomingDates = () =>
+  store.dates.filter((d) => !d.done && isDay(d.date)).sort((a, b) => a.date.localeCompare(b.date) || byAt(a, b));
 const mdw = (k) => {
   const d = fromKey(k);
   return `${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`;
@@ -2857,16 +2860,19 @@ function renderWishes() {
   }
   const open = wishes
     .filter((w) => !w.done)
-    .sort((a, b) => (a.plan && b.plan ? String(a.plan).localeCompare(b.plan) : a.plan ? -1 : b.plan ? 1 : byAt(b, a)));
-  const tkW = key(today());
-  // 約定日期：點膠囊選日期（日期選擇器蓋在膠囊上，iPhone 和 Android 都會跳出原生日曆）
+    .sort((a, b) => {
+      const da = wishDates(a.id)[0]?.date || "",
+        dbb = wishDates(b.id)[0]?.date || "";
+      return da && dbb ? da.localeCompare(dbb) : da ? -1 : dbb ? 1 : byAt(b, a);
+    });
+  // 排進約會：願望變成約會行程的一站；已經排進去的顯示是哪一天
   const planPill = (w) =>
-    w.plan
-      ? `<span class="plan-wrap"><label class="plan-pill on${w.plan < tkW ? " late" : ""}">📅 ${esc(mdw(w.plan))}` +
-        `${w.plan === tkW ? " 就是今天" : w.plan < tkW ? " 過了" : ""}` +
-        `<input type="date" data-plan="${esc(w.id)}" value="${esc(w.plan)}" min="${tkW}" aria-label="改約定日期"></label>` +
-        `<button type="button" class="plan-x" data-planx="${esc(w.id)}" aria-label="取消約定日期">✕</button></span>`
-      : `<label class="plan-pill">📅 約定日期<input type="date" data-plan="${esc(w.id)}" min="${tkW}" aria-label="選一個約定日期"></label>`;
+    wishDates(w.id)
+      .map(
+        (d) =>
+          `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(d.id)}">🗓️ ${esc(mdw(d.date))}${d.date === key(today()) ? " 就是今天" : ""}</a>`,
+      )
+      .join("") + `<button type="button" class="plan-pill" data-todate="${esc(w.id)}">＋ 排進約會</button>`;
   const closed = wishes.filter((w) => w.done).sort((a, b) => String(b.doneDate).localeCompare(String(a.doneDate)));
   const shortDone = (d) => {
     const v = String(d || "");
@@ -2916,29 +2922,16 @@ function renderWishes() {
         history.pushState(null, "", "#calendar:" + b.dataset.wday);
       }),
   );
-  box
-    .querySelectorAll("input[data-plan]")
-    .forEach((inp) => inp.addEventListener("change", () => setWishPlan(inp.dataset.plan, inp.value)));
-  box.querySelectorAll("[data-planx]").forEach((b) => (b.onclick = () => setWishPlan(b.dataset.planx, "")));
+  box.querySelectorAll("[data-todate]").forEach((b) => (b.onclick = () => openDatePicker(b)));
+  box.querySelectorAll("[data-gotodate]").forEach(
+    (a) =>
+      (a.onclick = (ev) => {
+        ev.preventDefault();
+        scrollToDate(a.dataset.gotodate);
+      }),
+  );
   if (q) markHits(box, q, ".wish .t b");
   armDelete(box, "wishes");
-}
-function setWishPlan(id, v) {
-  const w = store.wishes.find((x) => x.id === id);
-  if (!w || (w.plan || "") === v) return;
-  if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
-  updDoc("wishes", id, { plan: v || null });
-  if (!v) {
-    toast("取消約定日期了");
-    return;
-  }
-  toast(`📅 約好 ${mdw(v)} 了`);
-  notifyPartner(
-    "📅 約好了！",
-    `${myName()}把願望「${String(w.text || "").slice(0, 22)}」約在 ${mdw(v)}`,
-    "#wishes",
-    "wish-plan-" + id,
-  );
 }
 function toggleWish(id) {
   const w = store.wishes.find((x) => x.id === id);
@@ -2969,6 +2962,386 @@ bindForm(
     notifyPartner("🌠 新願望", `${myName()}許了一個願望：「${text.slice(0, 28)}」`, "#wishes", "wish-new");
   },
 );
+
+/* ===== 約會計畫 ===== */
+// 一次約會 = 一個日期 + 一站一站的行程（時間可不填）。行程可以自己打，也可以從願望清單挑；
+// 約會結束按「變成回憶」，排進去的願望會自動完成（完成日就是約會那天），月曆那天也看得到行程。
+const newStopId = () => Math.random().toString(36).slice(2, 8);
+const wishDates = (wid) => upcomingDates().filter((d) => (d.stops || []).some((st) => st.wish === wid));
+let pendingWish = null; // 按「排進約會」但還沒有約會時，先記著，開好約會就自動放進去
+function dateWhen(k) {
+  const n = Math.round((fromKey(k) - today()) / 864e5);
+  return n === 0 ? "就是今天" : n === 1 ? "明天" : n > 1 ? `還有 ${n} 天` : "已經過了";
+}
+// 依時間插進去：有時間的放在第一個比它晚的那站前面，沒時間的放最後
+function insertStop(stops, st) {
+  const out = stops.slice();
+  const i = st.t ? out.findIndex((x) => x.t && x.t > st.t) : -1;
+  if (i < 0) out.push(st);
+  else out.splice(i, 0, st);
+  return out;
+}
+function setStops(d, stops) {
+  updDoc("dates", d.id, { stops });
+}
+function addWishToDate(d, w) {
+  if ((d.stops || []).some((st) => st.wish === w.id)) return toast("這個願望已經在行程裡了");
+  setStops(d, insertStop(d.stops || [], { id: newStopId(), t: "", text: String(w.text || ""), wish: w.id }));
+  toast(`🗓️ 排進 ${mdw(d.date)} 的約會了`);
+}
+function scrollToDate(id) {
+  const el = document.querySelector(`.date-card[data-did="${CSS.escape(id)}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  el.classList.remove("flash");
+  void el.offsetWidth;
+  el.classList.add("flash");
+}
+// 願望旁的「＋ 排進約會」：列出還沒到的約會讓她選；沒有約會就請她先開一個
+function openDatePicker(b) {
+  const w = store.wishes.find((x) => x.id === b.dataset.todate);
+  if (!w) return;
+  const wrap = b.closest(".wish-extra"),
+    old = wrap.querySelector(".date-choose");
+  if (old) return old.remove();
+  const ds = upcomingDates();
+  const box = document.createElement("div");
+  box.className = "date-choose";
+  box.innerHTML =
+    (ds.length ? "<span>排進哪一次？</span>" : "") +
+    ds
+      .map(
+        (d) =>
+          `<button type="button" class="btn ghost small" data-did="${esc(d.id)}">${esc(mdw(d.date))}` +
+          `${d.title ? " " + esc(String(d.title).slice(0, 10)) : ""}</button>`,
+      )
+      .join("") +
+    `<button type="button" class="btn ghost small" data-new>＋ 新約會</button>`;
+  wrap.append(box);
+  box.querySelectorAll("[data-did]").forEach(
+    (x) =>
+      (x.onclick = () => {
+        const d = store.dates.find((y) => y.id === x.dataset.did);
+        if (d) addWishToDate(d, w);
+      }),
+  );
+  box.querySelector("[data-new]").onclick = () => {
+    pendingWish = w.id;
+    $("dnHint").hidden = false;
+    $("dnHint").textContent = `選好日期按「＋ 新約會」，「${String(w.text).slice(0, 20)}」會自動排進去`;
+    $("dates").scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => $("dnDate").showPicker?.(), 350);
+  };
+}
+function syncDnDay() {
+  const v = $("dnDate").value;
+  $("dnDay").textContent = isDay(v) ? mdw(v) : "選日期";
+}
+$("dnDate").addEventListener("change", syncDnDay);
+$("dnDate").addEventListener("focus", () => ($("dnDate").min = key(today())));
+bindForm(
+  "dateNew",
+  "dnSave",
+  () => {
+    const date = $("dnDate").value;
+    if (!isDay(date)) {
+      toast("先選約會日期");
+      return null;
+    }
+    const w = pendingWish && store.wishes.find((x) => x.id === pendingWish);
+    const stops = w ? [{ id: newStopId(), t: "", text: String(w.text || ""), wish: w.id }] : [];
+    return {
+      c: "dates",
+      doc: { date, title: $("dnTitle").value.trim(), stops, done: false, by: myName(), at: nowIso() },
+    };
+  },
+  () => {
+    const date = $("dnDate").value,
+      title = $("dnTitle").value.trim();
+    $("dnDate").value = "";
+    $("dnTitle").value = "";
+    syncDnDay();
+    pendingWish = null;
+    $("dnHint").hidden = true;
+    saveToast(`🗓️ ${mdw(date)} 的約會開好了，一起排行程吧`);
+    notifyPartner(
+      "🗓️ 約會！",
+      `${myName()}約了 ${mdw(date)}${title ? "「" + title.slice(0, 16) + "」" : ""}，一起來排行程`,
+      "#wishes",
+      "date-new",
+    );
+  },
+);
+["dateNew"].forEach((f) =>
+  $(f).addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && (ev.isComposing || ev.keyCode === 229)) ev.preventDefault();
+  }),
+);
+function dateMemory(d) {
+  const day = d.date;
+  updDoc("dates", d.id, { done: true, doneAt: nowIso() });
+  const ws = (d.stops || [])
+    .map((st) => st.wish && store.wishes.find((w) => w.id === st.wish && !w.done))
+    .filter(Boolean);
+  ws.forEach((w) => updDoc("wishes", w.id, { done: true, doneDate: day }));
+  toast(`💞 變成回憶了${ws.length ? `，完成 ${ws.length} 個願望` : ""}，月曆 ${mdw(day)} 看得到`);
+  notifyPartner(
+    "💞 約會變成回憶了",
+    `${mdw(day)} 的約會${d.title ? "「" + String(d.title).slice(0, 16) + "」" : ""}${ws.length ? `，完成了 ${ws.length} 個願望` : ""}`,
+    "#calendar:" + day,
+    "date-done-" + d.id,
+  );
+}
+const stopsHtml = (d) =>
+  (d.stops || []).length
+    ? `<ol class="stops">${d.stops
+        .map(
+          (st) =>
+            `<li>${st.t ? `<span class="stop-t">${esc(st.t)}</span>` : ""}<span class="stop-x">${escLink(st.text)}` +
+            `${st.wish ? ' <small aria-label="來自願望">🌠</small>' : ""}</span></li>`,
+        )
+        .join("")}</ol>`
+    : "";
+let datesSig = "",
+  datesDoneOpen = false;
+function renderDates() {
+  const box = $("dateList"),
+    tk = key(today());
+  const open = upcomingDates(),
+    past = store.dates.filter((d) => d.done).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  // 內容沒變就不重畫，正在打字的行程才不會被清掉
+  const sig =
+    tk + JSON.stringify([open, past.map((d) => d.id + d.date), store.wishes.map((w) => w.id + !!w.done + w.text)]);
+  if (sig === datesSig && box.children.length) return;
+  datesSig = sig;
+  const keep = {};
+  box.querySelectorAll(".stop-add").forEach((f) => {
+    const t = f.querySelector("[name=t]").value,
+      x = f.querySelector("[name=x]").value;
+    if (t || x) keep[f.dataset.did] = { t, x, focus: f.contains(document.activeElement) };
+  });
+  const card = (d) => {
+    const stops = d.stops || [],
+      late = d.date < tk,
+      used = new Set(stops.map((st) => st.wish)),
+      pick = store.wishes.filter((w) => !w.done && !used.has(w.id));
+    return (
+      `<article class="date-card${d.date === tk ? " is-today" : ""}" data-did="${esc(d.id)}">` +
+      `<header><label class="plan-pill on">📅 ${esc(mdw(d.date))}<input type="date" data-ddate value="${esc(d.date)}" aria-label="改約會日期"></label>` +
+      `<b>${esc(d.title || "約會")}</b><span class="date-when${late ? " late" : ""}">${dateWhen(d.date)}</span></header>` +
+      (stops.length
+        ? `<ol class="stops">${stops
+            .map(
+              (st, i) =>
+                `<li data-sid="${esc(st.id)}"><label class="stop-t pick${st.t ? "" : " empty-t"}">${st.t ? esc(st.t) : "＋時間"}` +
+                `<input type="time" value="${esc(st.t || "")}" aria-label="第 ${i + 1} 站的時間"></label>` +
+                `<span class="stop-x">${escLink(st.text)}${st.wish ? ' <small aria-label="來自願望">🌠</small>' : ""}</span>` +
+                `<span class="stop-acts"><button type="button" data-mv="-1" aria-label="往前移" ${i ? "" : "disabled"}>↑</button>` +
+                `<button type="button" data-mv="1" aria-label="往後移" ${i < stops.length - 1 ? "" : "disabled"}>↓</button>` +
+                `<button type="button" data-rm aria-label="拿掉這一站">✕</button></span></li>`,
+            )
+            .join("")}</ol>`
+        : `<div class="empty">還沒有行程，從下面加第一站，或從願望挑。</div>`) +
+      `<form class="stop-add" data-did="${esc(d.id)}" autocomplete="off">` +
+      `<label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label><input name="x" maxlength="80" required placeholder="下一站：去哪／做什麼" aria-label="下一站">` +
+      `<button class="btn small" type="submit">加入</button></form>` +
+      (pick.length
+        ? `<details class="date-pick"><summary>🌠 從願望挑</summary><div>${pick
+            .slice(0, 30)
+            .map(
+              (w) =>
+                `<button type="button" class="btn ghost small" data-pw="${esc(w.id)}">${esc(String(w.text).slice(0, 24))}</button>`,
+            )
+            .join("")}</div></details>`
+        : "") +
+      `<div class="date-foot">${d.date <= tk ? `<button type="button" class="btn small" data-memo>💞 約會結束，變成回憶</button>` : ""}` +
+      `<span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除</button></div></article>`
+    );
+  };
+  box.innerHTML =
+    open.map(card).join("") +
+    (past.length
+      ? `<details class="month" id="dateDoneBox" ${datesDoneOpen ? "open" : ""}><summary>💞 變成回憶的約會<span>${past.length} 次</span></summary>` +
+        `<div class="month-body">${past
+          .map(
+            (d) =>
+              `<article class="date-card done" data-did="${esc(d.id)}"><header><b>${esc(mdw(d.date))} ${esc(d.title || "約會")}</b></header>${stopsHtml(d)}` +
+              `<div class="date-foot"><button type="button" class="btn ghost small" data-cal="${esc(d.date)}">看那天 ›</button>` +
+              `<button type="button" class="btn ghost small" data-undo>還沒結束</button></div></article>`,
+          )
+          .join("")}</div></details>`
+      : "");
+  $("dateDoneBox")?.addEventListener("toggle", (ev) => (datesDoneOpen = ev.target.open));
+  const dOf = (el) => store.dates.find((d) => d.id === el.closest(".date-card").dataset.did);
+  box.querySelectorAll("input[data-ddate]").forEach((inp) =>
+    inp.addEventListener("change", () => {
+      const d = dOf(inp);
+      if (d && isDay(inp.value) && inp.value !== d.date) {
+        updDoc("dates", d.id, { date: inp.value });
+        toast(`📅 改到 ${mdw(inp.value)} 了`);
+        notifyPartner("🗓️ 約會改日期", `${myName()}把約會改到 ${mdw(inp.value)}`, "#wishes", "date-move-" + d.id);
+      }
+    }),
+  );
+  box.querySelectorAll(".stops input[type=time]").forEach((inp) =>
+    inp.addEventListener("change", () => {
+      const d = dOf(inp),
+        sid = inp.closest("li").dataset.sid;
+      if (!d) return;
+      const st = d.stops.find((x) => x.id === sid);
+      if (!st || st.t === inp.value) return;
+      // 改了時間就照時間重新排（沒填時間的那幾站留在原本的位置後面）
+      setStops(
+        d,
+        insertStop(
+          d.stops.filter((x) => x.id !== sid),
+          { ...st, t: inp.value },
+        ),
+      );
+    }),
+  );
+  box.querySelectorAll("[data-mv]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b),
+          sid = b.closest("li").dataset.sid;
+        if (!d) return;
+        const a = d.stops.slice(),
+          i = a.findIndex((x) => x.id === sid),
+          j = i + +b.dataset.mv;
+        if (i < 0 || j < 0 || j >= a.length) return;
+        [a[i], a[j]] = [a[j], a[i]];
+        setStops(d, a);
+      }),
+  );
+  box.querySelectorAll("[data-rm]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b),
+          sid = b.closest("li").dataset.sid;
+        if (d && confirmTap(b, "拿掉？", "✕"))
+          setStops(
+            d,
+            d.stops.filter((x) => x.id !== sid),
+          );
+      }),
+  );
+  box.querySelectorAll(".stop-add").forEach((f) => {
+    const k = keep[f.dataset.did];
+    const tIn = f.querySelector("[name=t]"),
+      tLab = tIn.previousElementSibling,
+      showT = () => {
+        tLab.textContent = tIn.value || "＋時間";
+        tIn.parentNode.classList.toggle("empty-t", !tIn.value);
+      };
+    tIn.addEventListener("change", showT);
+    if (k) {
+      f.querySelector("[name=t]").value = k.t;
+      showT();
+      f.querySelector("[name=x]").value = k.x;
+      if (k.focus) f.querySelector("[name=x]").focus({ preventScroll: true });
+    }
+    f.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && (ev.isComposing || ev.keyCode === 229)) ev.preventDefault();
+    });
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const d = dOf(f),
+        t = f.querySelector("[name=t]").value,
+        x = f.querySelector("[name=x]").value.trim();
+      if (!d || !x) return;
+      f.querySelector("[name=t]").value = "";
+      f.querySelector("[name=x]").value = "";
+      showT();
+      setStops(d, insertStop(d.stops || [], { id: newStopId(), t, text: x, wish: null }));
+    });
+  });
+  box.querySelectorAll("[data-pw]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b),
+          w = store.wishes.find((x) => x.id === b.dataset.pw);
+        if (d && w) addWishToDate(d, w);
+      }),
+  );
+  box.querySelectorAll("[data-memo]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b);
+        if (d && confirmTap(b, "再按一次確認", "💞 約會結束，變成回憶")) dateMemory(d);
+      }),
+  );
+  box.querySelectorAll("[data-undo]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b);
+        if (d) updDoc("dates", d.id, { done: false, doneAt: null });
+      }),
+  );
+  box.querySelectorAll("[data-cal]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        openFor("calendar:" + b.dataset.cal);
+        history.pushState(null, "", "#calendar:" + b.dataset.cal);
+      }),
+  );
+  armDelete(box, "dates");
+}
+// 今天頁：今天有約會就把行程放在最上面
+function renderDateToday() {
+  const box = $("dateToday"),
+    ds = datesOn(key(today())).filter((d) => !d.done);
+  box.hidden = !ds.length;
+  if (!ds.length) return (box.innerHTML = "");
+  box.innerHTML = ds
+    .map(
+      (d) =>
+        `<div class="date-today-h"><b>🗓️ 今天要約會${d.title ? "：" + esc(d.title) : ""}</b>` +
+        `<a class="btn ghost small" href="#wishes" data-gotodate="${esc(d.id)}">看行程 ›</a></div>` +
+        (stopsHtml(d) || `<div class="sub">行程還沒排，一起排一下吧</div>`),
+    )
+    .join("");
+  box.querySelectorAll("[data-gotodate]").forEach(
+    (a) =>
+      (a.onclick = (ev) => {
+        ev.preventDefault();
+        openFor("wishes");
+        history.pushState(null, "", "#wishes");
+        setTimeout(() => scrollToDate(a.dataset.gotodate), 400);
+      }),
+  );
+}
+// 舊的「願望約定日期」搬進約會計畫：同一天的願望放進同一個約會（id 固定是 w日期，兩支手機同時搬也不會重複）
+let migratedPlans = false;
+function migrateWishPlans() {
+  if (migratedPlans || !dataReady) return;
+  const old = store.wishes.filter((w) => !w.done && isDay(w.plan));
+  migratedPlans = true;
+  if (!old.length) return;
+  const byDay = {};
+  old.forEach((w) => (byDay[w.plan] = byDay[w.plan] || []).push(w));
+  Object.entries(byDay).forEach(([date, ws]) => {
+    const id = "w" + date,
+      cur = store.dates.find((d) => d.id === id),
+      stops = (cur?.stops || []).slice();
+    ws.forEach((w) => {
+      if (!stops.some((st) => st.wish === w.id))
+        stops.push({ id: "w" + w.id.slice(0, 6), t: "", text: String(w.text || ""), wish: w.id });
+    });
+    const doc = cur
+      ? { stops }
+      : { date, title: "", stops, done: false, by: ws[0].by || myName(), at: ws[0].at || nowIso() };
+    if (cur) Object.assign(cur, doc);
+    else store.dates.push({ id, ...doc });
+    ws.forEach((w) => (w.plan = null));
+    if (db) {
+      commit(xRef("dates", id).set(doc, { merge: true })).catch(() => {});
+      ws.forEach((w) => commit(xRef("wishes", w.id).update({ plan: null })).catch(() => {}));
+    }
+  });
+  if (!db) saveLocal();
+  renderAll();
+}
 
 // 自訂題庫和任務
 function renderCustom() {
@@ -3464,7 +3837,10 @@ function renderCalendar() {
   $("calTitle").textContent = `${y} 年 ${m} 月`;
   $("calToday").hidden = calMonth === cur && calDay === tk;
   $("calPrev").disabled = calMonth <= earliest;
-  const lastPlanMonth = planned().reduce((a, w) => (w.plan.slice(0, 7) > a ? w.plan.slice(0, 7) : a), cur);
+  const lastPlanMonth = store.dates.reduce(
+    (a, d) => (isDay(d.date) && d.date.slice(0, 7) > a ? d.date.slice(0, 7) : a),
+    cur,
+  );
   $("calNext").disabled = calMonth >= lastPlanMonth;
   let h = "<span></span>".repeat(offset);
   for (let d = 1; d <= count; d++) {
@@ -3473,7 +3849,7 @@ function renderCalendar() {
       [diaryDays.has(k), "diary", "日記"],
       [photoDays.has(k), "photo", "照片"],
       [together.has(k), "task", "一起完成"],
-      [plansOn(k).length > 0, "plan", "約定"],
+      [datesOn(k).length > 0, "plan", "約會"],
     ].filter((x) => x[0]);
     const sp = calSpecial(k),
       isToday = k === tk,
@@ -3491,7 +3867,7 @@ function renderCalendar() {
       `${both ? " both" : ""}${half ? " half" : ""}${sp ? " special" : ""}" aria-pressed="${k === calDay}"` +
       ` aria-label="${isToday ? "今天，" : ""}${m} 月 ${d} 日${halfText}${sp ? "，" + esc(sp.text) : ""}` +
       `${marks.length ? "，有" + marks.map((x) => x[2]).join("、") : ""}" ${sp ? `title="${esc(sp.text)}"` : ""}` +
-      ` ${k > tk && !plansOn(k).length ? "disabled" : ""}>` +
+      ` ${k > tk && !datesOn(k).length ? "disabled" : ""}>` +
       `${sp ? `<span class="cal-sp" aria-hidden="true">${sp.emo}</span>` : ""}${d}` +
       `<span class="dots">${marks.map((x) => `<i class="d-${x[1]}"></i>`).join("")}</span>` +
       `</button>`;
@@ -3527,14 +3903,14 @@ function renderCalDetail() {
     rs = store.rounds.filter((r) => roundDay(r) === k && pairOf(r.id).length >= need()).sort(byAt),
     revs = store.reviews.filter((r) => r.date === k).sort(byAt),
     caps = store.capsules.filter((c) => c.openDate === k && c.openDate <= tk),
-    pls = plansOn(k);
+    pls = datesOn(k);
   if (!es.length && !ps.length && !ws.length && !rs.length && !revs.length && !caps.length && !pls.length) {
     box.innerHTML = `<div class="empty">${label} 還沒有紀錄。</div>`;
     return;
   }
   box.innerHTML =
     `<article class="entry"><header><b>📅 ${label}</b></header>` +
-    `${pls.map((w) => `<div>📅 約好要：${escLink(w.text)}</div>`).join("")}` +
+    `${pls.map((d) => `<div class="cal-date"><b>🗓️ ${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
     `${ws.map((w) => `<div>🌠 達成願望：${esc(w.text)}</div>`).join("")}` +
     `${caps.map((c) => `<div>💌 打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</div>`).join("")}` +
     `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>` +
@@ -4074,6 +4450,7 @@ function trashLabel(c, x) {
   if (c === "photos")
     return `<img src="${esc(x.th)}" alt="" loading="lazy" decoding="async">📷 ${esc(x.date)} ${esc(x.by)} 的照片${x.replaced ? "（被換掉的）" : ""}`;
   if (c === "wishes") return `🌠 ${esc(x.text)}`;
+  if (c === "dates") return `🗓️ ${esc(x.date)} 的約會${x.title ? "：" + esc(x.title) : ""}`;
   if (c === "capsules")
     return x.openDate > key(today()) ? `🔒 封存中的膠囊（${esc(x.openDate)} 打開）` : `⏳ ${esc(x.text)}`;
   return x.kind === "q" ? `💬 ${esc(x.text)}` : `📌 ${esc(x.name)}：${esc(x.text)}`;
@@ -5891,22 +6268,26 @@ function renderRemind() {
     )
     .catch(() => {});
 }
-// 願望約定日期提醒：今天或明天有約好的願望就提醒（明天的那則也推播，跟每晚的自動提醒共用同一筆紀錄，不會重複）
+// 約會提醒：明天有約會就提醒（也推播，跟每晚的自動提醒共用同一筆紀錄，不會重複）；過了日期還沒變成回憶也提醒
 const PLAN_SEEN = "love-base-plan-seen";
 function renderPlanNudge() {
   const t = today(),
     tk = key(t),
     tmr = key(addDays(t, 1)),
-    td = plansOn(tk),
-    tm = plansOn(tmr),
-    list = (ws) => ws.map((w) => `「${esc(String(w.text).slice(0, 24))}」`).join("、"),
-    text = td.length
-      ? `📅 今天約好要${list(td)}，完成後記得在願望清單打勾`
-      : tm.length
-        ? `📅 明天 ${mdw(tmr)} 約好要${list(tm)}`
+    tm = datesOn(tmr).filter((d) => !d.done),
+    // 過了日期還沒按「變成回憶」的約會
+    late = store.dates
+      .filter((d) => !d.done && isDay(d.date) && d.date < tk)
+      .sort((a, b) => b.date.localeCompare(a.date)),
+    nm = (d) => (d.title ? `「${String(d.title).slice(0, 16)}」` : ""),
+    n = (d) => ((d.stops || []).length ? `，${d.stops.length} 站` : "，行程還沒排"),
+    text = tm.length
+      ? `🗓️ 明天 ${mdw(tmr)} 要約會${tm.map((d) => nm(d) + n(d)).join("、")}`
+      : late.length
+        ? `💞 ${mdw(late[0].date)} 的約會${nm(late[0])}結束了嗎？去按「變成回憶」，排進去的願望會一起完成`
         : "",
-    tag = (td.length ? tk : tmr) + ":" + [...td, ...tm].map((w) => w.id).join(",");
-  setNudge("planNudge", !!(text && dataReady && lsGet(PLAN_SEEN) !== tag), text, "wishes", "看願望", "知道了", () => {
+    tag = (tm.length ? tmr : "late") + ":" + [...tm, ...late].map((d) => d.id).join(",");
+  setNudge("planNudge", !!(text && dataReady && lsGet(PLAN_SEEN) !== tag), text, "wishes", "看約會", "知道了", () => {
     lsSet(PLAN_SEEN, tag);
     renderPlanNudge();
   });
@@ -5917,8 +6298,8 @@ function renderPlanNudge() {
     .then(() =>
       sendPush(
         {
-          title: "📅 明天約好了！",
-          body: `明天 ${mdw(tmr)} 約好要${tm.map((w) => `「${String(w.text).slice(0, 20)}」`).join("、")}`,
+          title: "🗓️ 明天要約會！",
+          body: `明天 ${mdw(tmr)} 要約會${tm.map((d) => nm(d) + n(d)).join("、")}`,
           url: "./#wishes",
           tag: rid,
         },
@@ -7749,6 +8130,8 @@ function renderOpen() {
   if (needRender("today")) {
     safeRun(renderStreak);
     safeRun(renderToday);
+    safeRun(migrateWishPlans);
+    safeRun(renderDateToday);
   }
   if (needRender("quests")) {
     safeRun(renderQuests);
@@ -7760,7 +8143,11 @@ function renderOpen() {
     safeRun(renderCalendar);
     if ($("diaryMore").open) safeRun(renderEntries);
   }
-  if (needRender("wishes")) safeRun(renderWishes);
+  if (needRender("wishes")) {
+    safeRun(migrateWishPlans);
+    safeRun(renderDates);
+    safeRun(renderWishes);
+  }
   if (needRender("draw")) {
     safeRun(renderDraw);
     safeRun(renderCustom);
@@ -8049,7 +8436,7 @@ $("logout").onclick = () => {
           });
         } else {
           Object.keys(store).forEach((c) => (store[c] = []));
-          ["wishes", "capsules", "custom"].forEach((c) => (trash[c] = []));
+          ["wishes", "capsules", "custom", "dates"].forEach((c) => (trash[c] = []));
           s.docs.forEach((d) => {
             const parsed = parseXId(d.id);
             if (!parsed) return;

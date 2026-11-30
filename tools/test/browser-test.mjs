@@ -346,39 +346,89 @@ for (const [theme, width] of [
     await page.waitForTimeout(400);
     const updated = await page.evaluate(([p, id]) => window.__store[p][id], [room("done"), wish[0]]);
     updated?.done ? ok("許願並完成願望正常") : fail("完成願望沒有存進資料庫");
-    // 約定日期：選明天，月曆明天的格子要能點、有「約定」圓點，取消後清掉
+    // 約會計畫：開一個明天的約會 → 從願望排進去 → 自己加一站（有時間的照時間排）→ 月曆明天有圓點
+    // → 改到今天 → 今天頁看得到行程 → 變成回憶：願望自動完成、月曆看得到行程
     const tmrD = new Date();
     tmrD.setDate(tmrD.getDate() + 1);
-    const tmrK = keyOf(tmrD);
-    await page.evaluate(
-      ([id, v]) => {
-        const w = window.__store[`rooms/test-only-123/done`]["x~wishes~" + id];
-        if (w) w.done = false;
-      },
-      [wid, tmrK],
-    );
-    await page.evaluate((id) => toggleWish(id), wid);
+    const tmrK = keyOf(tmrD),
+      tdK = keyOf(new Date());
+    await page.evaluate((id) => toggleWish(id), wid); // 先改回還沒完成
     await page.waitForTimeout(300);
-    await page.fill(`input[data-plan="${wid}"]`, tmrK);
-    await page.locator(`input[data-plan="${wid}"]`).blur();
+    await page.fill("#dnDate", tmrK);
+    await page.dispatchEvent("#dnDate", "change");
+    await page.fill("#dnTitle", "測試約會");
+    await page.click("#dnSave");
+    await page.waitForTimeout(400);
+    const dEntry = () =>
+      page.evaluate(
+        (p) =>
+          Object.entries(window.__store[p] || {}).find(
+            ([id, d]) => id.startsWith("x~dates~") && d.title === "測試約會",
+          ),
+        room("done"),
+      );
+    let de = await dEntry();
+    const did = de && de[0].split("~")[2];
+    await page.click(`[data-todate="${wid}"]`);
+    await page.click(`.date-choose [data-did="${did}"]`);
     await page.waitForTimeout(300);
-    const planSaved = await page.evaluate(([p, id]) => window.__store[p][id].plan, [room("done"), wish[0]]);
+    const card = `.date-card[data-did="${did}"]`;
+    await page.fill(`${card} .stop-add [name=x]`, "吃晚餐");
+    await page.fill(`${card} .stop-add [name=t]`, "18:30");
+    await page.click(`${card} .stop-add button`);
+    await page.waitForTimeout(300);
+    await page.fill(`${card} .stop-add [name=x]`, "吃午餐");
+    await page.fill(`${card} .stop-add [name=t]`, "12:00");
+    await page.click(`${card} .stop-add button`);
+    await page.waitForTimeout(300);
+    de = await dEntry();
+    const order = (de?.[1].stops || []).map((st) => st.text).join(">");
+    const fromWish = (de?.[1].stops || []).some((st) => st.wish === wid);
     await go(page, "calendar");
-    if (tmrK.slice(0, 7) !== keyOf(new Date()).slice(0, 7)) await page.click("#calNext");
+    if (tmrK.slice(0, 7) !== tdK.slice(0, 7)) await page.click("#calNext");
     await page.waitForTimeout(200);
     const cellOk = await page.evaluate((k) => {
       const b = document.querySelector(`#calGrid [data-d="${k}"]`);
       return !!b && !b.disabled && !!b.querySelector(".d-plan");
     }, tmrK);
     await go(page, "wishes");
-    await page.click(`[data-planx="${wid}"]`);
+    await page.fill(`${card} input[data-ddate]`, tdK);
+    await page.dispatchEvent(`${card} input[data-ddate]`, "change");
     await page.waitForTimeout(300);
-    const planCleared = await page.evaluate(([p, id]) => !window.__store[p][id].plan, [room("done"), wish[0]]);
-    planSaved === tmrK && cellOk && planCleared
-      ? ok("願望約定日期：存得進去、月曆看得到、可以取消")
-      : fail(`約定日期不正常（存 ${planSaved}，月曆 ${cellOk}，取消 ${planCleared}）`);
-    await page.evaluate((id) => toggleWish(id), wid);
+    await go(page, "today");
+    const todayShows = await page.evaluate(() => {
+      const b = document.getElementById("dateToday");
+      return !b.hidden && b.textContent.includes("吃午餐") && b.textContent.includes("測試約會");
+    });
+    await go(page, "wishes");
+    await page.click(`${card} [data-memo]`);
+    await page.click(`${card} [data-memo]`);
+    await page.waitForTimeout(400);
+    de = await dEntry();
+    const wishDone = await page.evaluate(([p, id]) => window.__store[p][id], [room("done"), wish[0]]);
+    await go(page, "calendar");
+    await page.evaluate((k) => {
+      const t = document.getElementById("calToday");
+      if (!t.hidden) return t.click(); // 月曆還停在下個月：回到今天（會自動選今天）
+      const b = document.querySelector(`#calGrid [data-d="${k}"]`);
+      if (b && b.getAttribute("aria-pressed") !== "true") b.click();
+    }, tdK);
     await page.waitForTimeout(300);
+    const calShows = await page.evaluate(() => document.getElementById("calDetail").textContent.includes("吃晚餐"));
+    await go(page, "wishes");
+    order === "測試願望>吃午餐>吃晚餐" && // 沒時間的那站留在原位，有時間的照時間排
+    fromWish &&
+    cellOk &&
+    todayShows &&
+    de?.[1].done &&
+    wishDone?.done &&
+    wishDone.doneDate === tdK &&
+    calShows
+      ? ok("約會計畫：開約會、從願望排進去、照時間排、月曆、今天頁、變成回憶都正常")
+      : fail(
+          `約會計畫不正常（順序 ${order}，從願望 ${fromWish}，月曆 ${cellOk}，今天頁 ${todayShows}，` +
+            `變成回憶 ${de?.[1].done}，願望完成 ${wishDone?.done}/${wishDone?.doneDate}，月曆行程 ${calShows}）`,
+        );
     // 完成的願望收在「已完成」裡，直接按它的刪除（要按兩次確認）
     await page.evaluate((id) => {
       const b = document.querySelector(`.wish .del[data-id="${id}"]`);
@@ -856,7 +906,9 @@ for (const [theme, width] of [
   await page.goto(BASE + "#photos");
   await page.waitForTimeout(1200);
   const moreVisible = await page.evaluate(() => !document.getElementById("wallMore").hidden);
-  moreVisible ? ok("照片牆最近 30 張有刪除時，「看更早的照片」按鈕仍正常顯示") : fail("照片牆有刪除時「看更早的照片」按鈕消失了");
+  moreVisible
+    ? ok("照片牆最近 30 張有刪除時，「看更早的照片」按鈕仍正常顯示")
+    : fail("照片牆有刪除時「看更早的照片」按鈕消失了");
 
   await go(page, "quests");
   await page.click('#todayPhotos [data-who="mine"]');

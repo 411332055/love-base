@@ -167,3 +167,10 @@
 
 `git log` 有完整紀錄，每一筆的訊息都用中文寫了改了什麼。目前的版本號看 `sw.js` 第 2 行。
 - body 有 `overflow-wrap:anywhere`：使用者打的長網址、一串表情符號或沒空格的字一律可以換行。新加的卡片不用再自己設；不要拿掉，不然回憶書、今天的照片說明會被撐出螢幕右邊。
+- 約會計畫（v183）：`done/x~dates~id` = `{date, title, stops:[{id, t, text, wish}], by, at, done, doneAt}`，放在願望清單頁最上面（`renderDates`）。
+  - 一站可以自己打或從願望挑（`wish` 是願望 id）；有時間的照時間插進去（`insertStop`），沒時間的留在原位，可以 ↑↓ 調順序。
+  - 願望上的「📅 約定日期」已拿掉，改成「＋ 排進約會」；舊的 `plan` 欄位會被 `migrateWishPlans` 搬進 id 固定為 `w日期` 的約會（兩支手機同時搬也不會重複），再把 `plan` 清掉。`remind.mjs` 還認得舊的 `plan`，以防萬一。
+  - 今天頁 `#dateToday` 顯示今天的行程；前一天 `planNudge` 提醒並推播（`x~remind~plan-日期`）；過了日期還沒變成回憶也會提醒。00:00 的 `remind.mjs` 推播今天的行程（`planday-日期`）。
+  - 「變成回憶」：`done:true`，有 `wish` 的願望自動完成、`doneDate` = 約會那天；月曆那天顯示行程（`datesOn`），圓點沿用 `d-plan`、圖例叫「約會」。
+  - `renderDates` 內容沒變就不重畫（`datesSig`），重畫時會保留正在打的下一站，避免對方一改就把字清掉。
+

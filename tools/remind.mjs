@@ -207,22 +207,36 @@ const td = todayTWDate(),
   md = `${td.getUTCMonth() + 1}/${td.getUTCDate()}`,
   sp = specialOf(td, birthdays);
 
-// 願望約定日期：今天有約好、還沒完成的願望（網站前一天提醒「明天」用 plan-日期，這裡用 planday-日期）
+// 約會計畫：今天有約會（x~dates~，還沒變成回憶的）就推播行程；舊的「願望約定日期」也一起算
+// （網站前一天提醒「明天」用 plan-日期，這裡用 planday-日期）
+const stopText = (st) => (st.t ? st.t + " " : "") + String(st.text || "").slice(0, 16);
+const dates = Object.entries(done)
+  .filter(([id, v]) => id.startsWith("x~dates~") && !v.trashed && !v.done && v.date === tk)
+  .map(([, v]) => v);
 const plans = Object.entries(done)
   .filter(([id, v]) => id.startsWith("x~wishes~") && !v.trashed && !v.done && v.plan === tk)
   .map(([, v]) => String(v.text || "").slice(0, 20));
-if (plans.length && canPush && !done["x~remind~planday-" + tk]) {
+if ((dates.length || plans.length) && canPush && !done["x~remind~planday-" + tk]) {
+  const stops = dates.flatMap((d) => d.stops || []);
+  const body = dates.length
+    ? `今天（${md}）${dates.map((d) => (d.title ? `「${String(d.title).slice(0, 16)}」` : "")).join("")}` +
+      (stops.length
+        ? `：${stops.slice(0, 4).map(stopText).join(" → ")}${stops.length > 4 ? " …" : ""}`
+        : "，行程還沒排，一起排一下吧")
+    : `今天（${md}）約好要${plans.map((t) => `「${t}」`).join("、")}，完成後記得打勾`;
   const sent = await pushAll(
     cfg,
     subs,
     JSON.stringify({
-      title: "📅 今天約好了！",
-      body: `今天（${md}）約好要${plans.map((t) => `「${t}」`).join("、")}，完成後記得打勾`,
+      title: dates.length ? "🗓️ 今天要約會！" : "📅 今天約好了！",
+      body,
       url: "./#wishes",
       tag: "planday-" + tk,
     }),
   );
-  console.log(`今天（${tk}）有 ${plans.length} 個約好的願望，推播送出 ${sent} / ${subs.length} 台。`);
+  console.log(
+    `今天（${tk}）有 ${dates.length} 個約會、${plans.length} 個約好的願望，推播送出 ${sent} / ${subs.length} 台。`,
+  );
   if (sent) await markSent("x~remind~planday-" + tk, tk);
 }
 
