@@ -694,7 +694,8 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 .plan-pill input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
 /* 線條圖示（Tabler Icons，MIT）：顏色跟著文字走，深淺色模式自動配 */
 svg.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;margin-right:.3em}
-.btn svg.ic{margin-right:4px}
+.btn svg.ic{margin:0}
+.btn:has(>svg.ic){gap:8px}
 .tabbar svg.ic,.side svg.ic,.stop-map svg.ic,.dc-more svg.ic,.hearts svg.ic,.set-ic svg{margin:0}
 .note svg.ic,.sub>svg.ic,#gachaBox svg.ic,.recap-i svg.ic{color:var(--pink)}
 /* 設定列：iOS 設定 App 那種彩色小方塊＋白色圖示 */
