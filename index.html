@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>我們的戀愛遊戲基地</title>
-<link rel="manifest" href="manifest.webmanifest?v=213">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=213">
+<link rel="manifest" href="manifest.webmanifest?v=214">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=214">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="戀愛基地">
@@ -14,7 +14,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0811">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&text=0123456789XP%2B%2F%25&display=swap">
-<link rel="stylesheet" href="style.css?v=213">
+<link rel="stylesheet" href="style.css?v=214">
 </head>
 <body>
 
@@ -257,7 +257,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
     <details class="month" id="onThisDay"><summary id="otdTitle">一週前的今天<span id="otdN"></span></summary><div class="month-body"><div class="entries" id="otdBody"></div></div></details>
     <details class="month" id="reviewBox"><summary>每週回顧<span id="reviewN"></span></summary><div class="month-body"><div class="entries" id="reviewPast"></div></div></details>
     <div class="panel">
-      <h3>幸福指數 · 最近 30 天</h3>
+      <div class="chart-head"><h3><span id="hTitle">幸福指數</span><small id="hMean" class="h-mean"></small></h3><div class="filter seg-sm" id="hRange" role="group" aria-label="時間長短"><button type="button" data-v="7">7 天</button><button type="button" data-v="30">30 天</button><button type="button" data-v="90">90 天</button><button type="button" data-v="all">全部</button></div></div>
       <div class="chart" id="hChart"></div>
     </div>
     <div class="panel">
@@ -290,6 +290,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
   <section id="tools" class="fold">
     <div><h2>設定與備份</h2></div>
     <h3 class="sec-grp">個人與外觀</h3>
+    <div class="set-group">
     <details class="rules" id="prefs">
       <summary><i class="set-ic" style="--ic:#8e7cf0"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25"/><path d="M8.5 10.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M16.5 10.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></i>外觀與版面</summary>
       <div class="custom">
@@ -317,7 +318,9 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <button class="btn" type="button" id="installBtn" hidden>加到主畫面</button>
       </div>
     </details>
+    </div>
     <h3 class="sec-grp">通知與資料</h3>
+    <div class="set-group">
     <details class="rules" id="pushBox">
       <summary><i class="set-ic" style="--ic:#ff3b30"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></svg></i>手機推播通知<span id="pushState">未開啟</span></summary>
       <div class="custom">
@@ -409,7 +412,9 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <div class="log" id="trashList"></div>
       </div>
     </details>
+    </div>
     <h3 class="sec-grp">基地安全</h3>
+    <div class="set-group">
     <details class="rules" id="roomBox">
       <summary><i class="set-ic" style="--ic:#5e5ce6"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></i>更換基地暗號</summary>
       <div class="custom">
@@ -418,6 +423,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
         <p class="sub" id="moveRoomMsg"></p>
       </div>
     </details>
+    </div>
     <p class="sub" id="appVer"></p>
   </section>
 
@@ -452,7 +458,7 @@ if(location.hash.length>1)document.documentElement.classList.add("no-anchor");
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gateForm" autocomplete="off">
-    <img class="gate-logo" src="icon-192.png?v=213" alt="" width="76" height="76">
+    <img class="gate-logo" src="icon-192.png?v=214" alt="" width="76" height="76">
     <h2>進入你們的基地</h2>
     <p class="sub">兩個人輸入同一組暗號，就會進到同一個基地、看到同一份進度。暗號只有你們知道，別人猜不到就進不來。</p>
     <label>暗號<input id="gateCode" placeholder="例：bear-and-bunny-2026"></label>
@@ -478,6 +484,6 @@ const FIREBASE_CONFIG = {
   appId: "1:252296258877:web:a2e5600c3d5e693361d154"
 };
 </script>
-<script src="app.js?v=213"></script>
+<script src="app.js?v=214"></script>
 </body>
 </html>

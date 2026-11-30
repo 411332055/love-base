@@ -62,7 +62,18 @@ const ICONS = {
   plus: '<path d="M12 5l0 14"/><path d="M5 12l14 0"/>',
   laughcry:
     '<path d="M5.5 9.5l2 -2l2 2"/><path d="M14.5 9.5l2 -2l2 2"/><path d="M7 13.5h10a5 5 0 0 1 -10 0z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M4 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M20 12.2c-.8 1.1 -1.3 1.9 -1.3 2.6a1.3 1.3 0 0 0 2.6 0c0 -.7 -.5 -1.5 -1.3 -2.6z"/>',
-  cry: '<path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15.25a3.5 3.5 0 0 1 5 0"/><path d="M17.566 17.606a2 2 0 1 0 2.897 .03l-1.463 -1.636l-1.434 1.606z"/><path d="M20.865 13.517a8.937 8.937 0 0 0 .135 -1.517a9 9 0 1 0 -9 9c.69 0 1.36 -.076 2 -.222"/>',
+  cry: '<path d="M5.5 9.6l3.5 -1.6"/><path d="M18.5 9.6l-3.5 -1.6"/><path d="M8.5 18.2a4.2 4.2 0 0 1 7 0"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M7.5 11.8c-.9 1.2 -1.4 2.1 -1.4 2.9a1.4 1.4 0 0 0 2.8 0c0 -.8 -.5 -1.7 -1.4 -2.9z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M16.5 11.8c-.9 1.2 -1.4 2.1 -1.4 2.9a1.4 1.4 0 0 0 2.8 0c0 -.8 -.5 -1.7 -1.4 -2.9z"/>',
+  "r-drop": '<path d="M12 4c-2.6 3.4 -4.2 6 -4.2 8.3a4.2 4.2 0 0 0 8.4 0c0 -2.3 -1.6 -4.9 -4.2 -8.3z"/>',
+  "r-love":
+    '<path d="M7.5 11l-2.3 -2.3a1.4 1.4 0 0 1 2.3 -1.6a1.4 1.4 0 0 1 2.3 1.6z"/><path d="M16.5 11l-2.3 -2.3a1.4 1.4 0 0 1 2.3 -1.6a1.4 1.4 0 0 1 2.3 1.6z"/><path d="M7 14.5h10a5 5 0 0 1 -10 0z"/>',
+  "r-hug":
+    '<path d="M12 15.6l-3.1 -3.1a2 2 0 0 1 3.1 -2.5a2 2 0 0 1 3.1 2.5z"/><path d="M3.5 8.5c-1.2 6 2.6 11.5 8.5 11.5s9.7 -5.5 8.5 -11.5"/><path d="M3.5 8.5l2.4 4"/><path d="M20.5 8.5l-2.4 4"/>',
+  "r-clap":
+    '<path d="M4 20l3.5 -9.5l6 6z"/><path d="M13 4.5c.6 1.6 .2 3 -1 4"/><path d="M19.5 11c-1.6 -.6 -3 -.2 -4 1"/><path d="M16 4l.01 0"/><path d="M20 7.5l.01 0"/><path d="M19 15.5l.01 0"/><path d="M9 4.5l.01 0"/>',
+  "r-fire":
+    '<path d="M12 21a6 6 0 0 0 6 -6c0 -4 -3 -6 -4 -11c-2 2 -3 4 -3 6c-1 -.5 -1.6 -1.5 -1.8 -2.6c-1.8 1.8 -3.2 4.4 -3.2 7.6a6 6 0 0 0 6 6z"/><path d="M12 21a2.5 2.5 0 0 1 -2.5 -2.5c0 -1.6 1.3 -2.6 2.5 -4.5c1.2 1.9 2.5 2.9 2.5 4.5a2.5 2.5 0 0 1 -2.5 2.5z"/>',
+  "r-star":
+    '<path d="M12 4.2l2.3 4.6l5.1 .8l-3.7 3.6l.9 5.1l-4.6 -2.4l-4.6 2.4l.9 -5.1l-3.7 -3.6l5.1 -.8z"/><path d="M20 3.5v2.4"/><path d="M18.8 4.7h2.4"/>',
   moodheart:
     '<path d="M21 12a9 9 0 1 0 -8.012 8.946"/><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M9.5 15a3.59 3.59 0 0 0 2.774 .99"/><path d="M18.994 21.5l2.518 -2.58a1.74 1.74 0 0 0 .004 -2.413a1.627 1.627 0 0 0 -2.346 -.005l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 -.004a1.74 1.74 0 0 0 -.004 2.412l2.51 2.59z"/>',
   hug: '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/><path d="M12 6l-3.293 3.293a1 1 0 0 0 0 1.414l.543 .543c.69 .69 1.81 .69 2.5 0l1 -1a3.182 3.182 0 0 1 4.5 0l2.25 2.25"/><path d="M12.5 15.5l2 2"/><path d="M15 13l2 2"/>',
@@ -400,22 +411,43 @@ function sliderTick(force = false) {
 function sliderDragEndTick(changed) {
   if (changed && !navigator.vibrate) sliderTick(true);
 }
+// 按表情時飄出來的小圖示：每種表情的飄法不同（往上飄／搖晃／眼淚往下滴／向四周炸開）
+const FLOAT_KIND = { laughcry: "wob", cry: "drip", "r-clap": "burst", "r-star": "burst", "r-fire": "flick" };
 function popFloat(el, ic = "💞") {
   haptic(25);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
   const x0 = r && r.width ? r.left + r.width / 2 : innerWidth / 2;
   const y0 = r && r.height ? r.top + r.height / 2 : innerHeight * 0.7;
-  for (let i = 0; i < 6; i++) {
+  const em = typeof reN === "function" ? reN(String(ic)) : String(ic);
+  const ri = typeof REACT_IC !== "undefined" ? REACT_IC[em] : null;
+  const name = ri ? ri[0] : EMO_IC[String(ic).replace(/\uFE0F/g, "")] || "heart";
+  const kind = FLOAT_KIND[name] || "up";
+  const n = kind === "burst" ? 8 : 6;
+  for (let i = 0; i < n; i++) {
     const s = document.createElement("span");
-    s.className = "float-pop";
-    s.innerHTML = ico(EMO_IC[String(ic).replace(/\uFE0F/g, "")] || "heart");
+    s.className = "float-pop fp-" + kind;
+    if (ri) s.style.setProperty("--rc", ri[1]);
+    s.innerHTML = ico(kind === "drip" ? "r-drop" : name);
     s.style.left = x0 + (Math.random() * 44 - 22) + "px";
     s.style.top = y0 + (Math.random() * 16 - 8) + "px";
-    s.style.setProperty("--dx", (Math.random() * 70 - 35).toFixed(1) + "px");
-    s.style.setProperty("--dy", (-55 - Math.random() * 55).toFixed(1) + "px");
+    let dx = Math.random() * 70 - 35,
+      dy = -55 - Math.random() * 55;
+    if (kind === "burst") {
+      const ang = (i / n) * Math.PI * 2 + Math.random() * 0.5,
+        d = 48 + Math.random() * 30;
+      dx = Math.cos(ang) * d;
+      dy = Math.sin(ang) * d - 14;
+    } else if (kind === "drip") {
+      dx = Math.random() * 40 - 20;
+      dy = 40 + Math.random() * 40;
+    }
+    s.style.setProperty("--dx", dx.toFixed(1) + "px");
+    s.style.setProperty("--dy", dy.toFixed(1) + "px");
+    s.style.setProperty("--rot", (Math.random() * 360 - 180).toFixed(0) + "deg");
+    s.style.animationDelay = (kind === "drip" ? i * 60 : i * 25) + "ms";
     document.body.append(s);
-    setTimeout(() => s.remove(), 850);
+    setTimeout(() => s.remove(), 1300);
   }
 }
 
@@ -2136,7 +2168,8 @@ let who = "all";
 function byChip(n) {
   if (!n) return '<span class="by">未署名</span>';
   const me = n === myName();
-  return `<span class="by ${me ? "me" : "them"}">${avatar(n)}${esc(n)}${me ? "（我）" : ""}</span>`;
+  const who = n === NAMES[0] ? " ice" : n === NAMES[1] ? " leaf" : "";
+  return `<span class="by ${me ? "me" : "them"}${who}">${avatar(n)}${esc(n)}${me ? "（我）" : ""}</span>`;
 }
 function diaryDl(e) {
   return [
@@ -2160,6 +2193,7 @@ function diaryCard(e, where, n) {
   const me = myName(),
     cls =
       (e.by ? (e.by === me ? "me" : "them") : "") +
+      (e.by === NAMES[0] ? " by-ice" : e.by === NAMES[1] ? " by-leaf" : "") +
       (justIn && !justIn.popped && justIn.id === e.id && where === "today" ? " just-in" : ""),
     star = e.happy ? `${ico("star")}${esc(e.happy)}/10` : "";
   const head = n
@@ -3830,10 +3864,28 @@ function renderTodayFlashback() {
   btn.hidden = !hits.length;
   if (hits.length) btn.innerHTML = ico("history") + esc(hits[0][0]);
 }
+// 幸福指數曲線：可切換 7 天／30 天／90 天／全部；超過 60 天改成每週平均，線條用平滑曲線
+let hRange = lsGet("love-base-hrange") || "30";
+function smoothPath(P) {
+  if (P.length < 3) return "M" + P.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L");
+  // 單調三次曲線：不會衝過最高、最低點
+  const n = P.length,
+    d = [],
+    m = [];
+  for (let k = 0; k < n - 1; k++) d.push((P[k + 1][1] - P[k][1]) / (P[k + 1][0] - P[k][0] || 1));
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+  for (let k = 1; k < n - 1; k++) m[k] = d[k - 1] * d[k] <= 0 ? 0 : (d[k - 1] + d[k]) / 2;
+  let s = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for (let k = 0; k < n - 1; k++) {
+    const h = (P[k + 1][0] - P[k][0]) / 3;
+    s += `C${(P[k][0] + h).toFixed(1)},${(P[k][1] + m[k] * h).toFixed(1)} ${(P[k + 1][0] - h).toFixed(1)},${(P[k + 1][1] - m[k + 1] * h).toFixed(1)} ${P[k + 1][0].toFixed(1)},${P[k + 1][1].toFixed(1)}`;
+  }
+  return s;
+}
 function renderChart() {
   const box = $("hChart"),
     t = today(),
-    days = [...Array(30)].map((_, i) => addDays(t, i - 29)),
     fmt = (d) => d.getMonth() + 1 + "/" + d.getDate();
   const happyByDay = new Map();
   entries.forEach((e) => {
@@ -3841,35 +3893,93 @@ function renderChart() {
     if (!happyByDay.has(e.date)) happyByDay.set(e.date, []);
     happyByDay.get(e.date).push(+e.happy);
   });
-  const pts = days
-    .map((d, i) => {
-      const v = happyByDay.get(key(d));
-      return v ? { i, d, v: v.reduce((a, b) => a + b, 0) / v.length } : null;
-    })
-    .filter(Boolean);
+  const allKeys = [...happyByDay.keys()].sort(),
+    first = allKeys.length ? new Date(allKeys[0] + "T00:00:00") : t,
+    span = Math.max(1, Math.round((t - first) / 864e5) + 1),
+    want = hRange === "all" ? span : +hRange || 30,
+    nDays = Math.min(want, span),
+    weekly = nDays > 60,
+    start = addDays(t, 1 - nDays),
+    avg = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+  let pts = [];
+  if (weekly) {
+    const wk = new Map();
+    for (let k = 0; k < nDays; k++) {
+      const d = addDays(start, k),
+        v = happyByDay.get(key(d));
+      if (!v) continue;
+      const w = Math.floor(k / 7);
+      if (!wk.has(w)) wk.set(w, { d, vs: [] });
+      wk.get(w).vs.push(...v);
+    }
+    pts = [...wk.entries()].map(([w, o]) => ({ i: w * 7 + 3, d: o.d, v: avg(o.vs), week: true }));
+  } else
+    for (let k = 0; k < nDays; k++) {
+      const d = addDays(start, k),
+        v = happyByDay.get(key(d));
+      if (v) pts.push({ i: k, d, v: avg(v) });
+    }
+  $("hTitle").textContent = weekly ? "幸福指數 · 每週平均" : "幸福指數";
+  $("hMean").textContent = "";
   if (pts.length < 2) {
     box.innerHTML = '<div class="empty">至少兩天的日記有打幸福指數，就會畫出曲線。</div>';
     return;
   }
   const W = Math.max(280, box.clientWidth || 640),
-    H = 180,
+    H = 190,
     L = 24,
-    R = 10,
-    T = 20,
-    B = 22;
-  const x = (i) => L + (i / 29) * (W - L - R),
+    R = 12,
+    T = 14,
+    B = 24,
+    last = Math.max(1, nDays - 1);
+  const x = (i) => L + 6 + (Math.min(i, last) / last) * (W - L - R - 12),
     y = (v) => T + ((10 - v) / 9) * (H - T - B),
-    polyPts = pts.map((p) => x(p.i) + "," + y(p.v)).join(" "),
-    areaPts = `${x(pts[0].i)},${H - B} ${polyPts} ${x(pts[pts.length - 1].i)},${H - B}`;
+    P = pts.map((p) => [x(p.i), y(p.v)]),
+    line = smoothPath(P),
+    // 點太多時，加一條 7 天移動平均的趨勢線，每天的線變淡
+    busy = !weekly && pts.length > 18,
+    trend = busy
+      ? smoothPath(
+          pts.map((p, n) => {
+            const win = pts.filter((q) => Math.abs(q.i - p.i) <= 3);
+            return [P[n][0], y(avg(win.map((q) => q.v)))];
+          }),
+        )
+      : "",
+    area = `${line}L${P[P.length - 1][0].toFixed(1)},${H - B}L${P[0][0].toFixed(1)},${H - B}Z`,
+    mean = avg(pts.map((p) => p.v)),
+    showDots = pts.length <= 16,
+    mid = addDays(start, Math.round(last / 2));
+  $("hMean").textContent = "平均 " + Math.round(mean * 10) / 10;
   box.innerHTML =
-    `<svg viewBox="0 0 ${W} ${H}` +
-    `" role="img" aria-label="最近 30 天幸福指數曲線"><defs><linearGradient id="hGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--pink)" stop-opacity=".34"/><stop offset="100%" stop-color="var(--pink)" stop-opacity="0"/></linearGradient></defs>${[1, 5, 10].map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 4}` + `" text-anchor="end">${v}</text>`).join("")}` +
-    `<text class="axis" x="${L}" y="${H - 4}">${fmt(days[0])}</text><text class="axis" x="${W - R}" y="${H - 4}` +
-    `" text-anchor="end">今天</text><polygon points="${areaPts}" fill="url(#hGrad)"/><polyline class="line" points="${polyPts}` +
-    `"/>${pts.map((p, n) => `<circle class="dot" data-n="${n}" cx="${x(p.i)}" cy="${y(p.v)}" r="5"/>`).join("")}</svg>` +
-    `<button type="button" class="tip hint">${ico("pointer")}在曲線上左右滑，看每一天</button>`;
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="幸福指數曲線"><defs>` +
+    `<linearGradient id="hGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--pink);stop-opacity:.3"/><stop offset="100%" style="stop-color:var(--pink);stop-opacity:0"/></linearGradient>` +
+    `<linearGradient id="hStroke" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" style="stop-color:var(--pink)"/><stop offset="100%" style="stop-color:color-mix(in srgb,var(--pink) 45%,var(--gold))"/></linearGradient></defs>` +
+    [1, 5, 10]
+      .map(
+        (v) =>
+          `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`,
+      )
+      .join("") +
+    `<line class="mean" x1="${L}" x2="${W - R}" y1="${y(mean).toFixed(1)}" y2="${y(mean).toFixed(1)}"/>` +
+    `<text class="axis" x="${L + 6}" y="${H - 5}">${fmt(start)}</text>` +
+    (nDays >= 7
+      ? `<text class="axis" x="${x(Math.round(last / 2))}" y="${H - 5}" text-anchor="middle">${fmt(mid)}</text>`
+      : "") +
+    `<text class="axis" x="${W - R}" y="${H - 5}" text-anchor="end">今天</text>` +
+    `<path d="${area}" fill="url(#hGrad)"/><path class="line${busy ? " faint" : ""}" d="${line}"/>` +
+    (busy ? `<path class="line trend" d="${trend}"/>` : "") +
+    `<line class="cursor" y1="${T}" y2="${H - B}" x1="-9" x2="-9"/>` +
+    pts
+      .map(
+        (p, n) =>
+          `<circle class="dot${showDots ? "" : " quiet"}${n === pts.length - 1 ? " end" : ""}" data-n="${n}" cx="${P[n][0].toFixed(1)}" cy="${P[n][1].toFixed(1)}" r="${showDots ? 4 : 3.5}"/>`,
+      )
+      .join("") +
+    `</svg><button type="button" class="tip hint">${ico("pointer")}在曲線上左右滑，看每一天</button>`;
   const svg = box.querySelector("svg"),
-    tip = box.querySelector(".tip");
+    tip = box.querySelector(".tip"),
+    cur = svg.querySelector(".cursor");
   // 手指在曲線上左右滑（或滑鼠移過去），經過哪一天就顯示那天的分數；點提示就跳到月曆的那一天
   let picked = null;
   const pick = (ev) => {
@@ -3879,10 +3989,18 @@ function renderChart() {
     if (p === picked) return;
     if (picked) sliderTick();
     picked = p;
-    tip.innerHTML = `${fmt(p.d)} · 幸福指數 ${Math.round(p.v * 10) / 10} · 看那天${ico("chevR")}`;
+    const n = pts.indexOf(p),
+      v = Math.round(p.v * 10) / 10;
+    tip.innerHTML = `${fmt(p.d)}${p.week ? " 那週" : ""} · 幸福指數 ${v}${ico("chevR")}`;
     tip.classList.remove("hint");
-    tip.style.left = Math.min(80, Math.max(20, (x(p.i) / W) * 100)) + "%";
-    svg.querySelectorAll(".dot").forEach((c) => c.classList.toggle("sel", +c.dataset.n === pts.indexOf(p)));
+    cur.setAttribute("x1", P[n][0]);
+    cur.setAttribute("x2", P[n][0]);
+    svg.querySelectorAll(".dot").forEach((c) => c.classList.toggle("sel", +c.dataset.n === n));
+    // 提示框跟著點走，但不超出卡片
+    const bw = box.clientWidth,
+      tw = tip.offsetWidth,
+      cx = (P[n][0] / W) * bw;
+    tip.style.left = Math.min(bw - tw / 2, Math.max(tw / 2, cx)) + "px";
   };
   svg.onpointerdown = (ev) => {
     pick(ev);
@@ -5502,6 +5620,12 @@ function syncThemeMeta() {
   });
 }
 bindSeg(
+  "hRange",
+  "love-base-hrange",
+  () => hRange,
+  (v) => (hRange = v),
+);
+bindSeg(
   "segTheme",
   "love-base-theme",
   () => R.dataset.theme || "system",
@@ -6285,11 +6409,11 @@ const REACT_IC = {
   "❤️": ["heart", "var(--pink)", "愛心"],
   "😂": ["laughcry", "var(--gold)", "笑哭"],
   "😭": ["cry", "var(--ice)", "哭哭"],
-  "😍": ["moodheart", "var(--pink)", "好喜歡"],
-  "🤗": ["hug", "var(--pink)", "抱抱"],
-  "👏": ["confetti", "var(--gold)", "拍手"],
-  "🔥": ["flame", "#ff6b2c", "好棒"],
-  "💯": ["star", "var(--gold)", "滿分"],
+  "😍": ["r-love", "var(--pink)", "好喜歡"],
+  "🤗": ["r-hug", "var(--pink)", "抱抱"],
+  "👏": ["r-clap", "var(--gold)", "拍手"],
+  "🔥": ["r-fire", "#ff6b2c", "好棒"],
+  "💯": ["r-star", "var(--gold)", "滿分"],
 };
 const reactLabel = (em) => (REACT_IC[em] || [, , em])[2];
 const reactIco = (em) => (REACT_IC[em] ? ico(REACT_IC[em][0]) : esc(em));
