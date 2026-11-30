@@ -89,18 +89,19 @@
 | 照片大圖（雙指與雙擊縮放、左右滑、存到手機、寫一句話） | `openPhoto`、`lbStep`、`closePhoto`、`lbResetZoom` |
 | 寫日記、編輯、草稿 | `renderDiaryToday`、`diaryCard`、`diaryDl`、`diaryQuote`、`startEdit`、`endEdit`、`resetDiaryFields`、`saveDraft`、`restoreDraft` |
 | 全部日記、搜尋（含留言與照片說明） | `renderEntries`（只畫打開的月份，搜尋一次顯示 30 篇） |
-| 日記回應與表情貼圖 | `entryExtras`、`bindEntryActs`、`attachReply`、`popFloat`；表情資料照舊存表情符號（`replies` 的 `text`），畫面用 `REACT_IC` 換成線條圖示（愛心、笑哭、哭哭，按了變那個表情的顏色），`REACT_ALIAS` 把舊表情併到相近的（🥺→哭哭）；`REACTS` 主要三個、`MORE_REACTS` 在「＋」裡 |
+| 日記回應與表情貼圖 | `entryExtras`、`bindEntryActs`、`attachReply`、`popFloat`（每種表情飄法不同，`FLOAT_KIND`）；表情資料照舊存表情符號（`replies` 的 `text`），畫面用 `REACT_IC` 換成線條圖示（愛心、笑哭、哭哭，按了變那個表情的顏色），`REACT_ALIAS` 把舊表情併到相近的（🥺→哭哭）；`REACTS` 主要三個（愛心、笑哭、哭哭）、`MORE_REACTS` 在「＋」裡（好喜歡、抱抱、拍手、好棒、滿分，圖示是 `r-love` 等）；按過的按鈕：有人按＝`.has`、自己按＝`.on` |
 | 抽題 | `monthBank`、`turnOf`、`todayRound`、`shownRound`、`drawQ`、`renderDraw`、`renderLog` |
 | 約會（「互動」→「約會」，section id 還是 `wishes`） | `renderDates`、`dateMemory`（變成回憶：排進去的想做的事自動完成，`doneBy`＝約會 id；按「還沒結束」會改回去）、`insertStop`（有時間的照時間插、沒時間的留原位）、`openStop`（點一站才展開改時間／上移／下移／刪除）、`showDateNew`（「＋ 新約會」展開表單）、`migrateWishPlans`（舊的約定日期搬進約會）、`renderDateToday`（今天頁的行程）、`renderPlanNudge`（明天要約會、過期沒變成回憶的提醒）、`datesOn`、`upcomingDates`；內容沒變就不重畫（`datesSig`），重畫時保留正在打的下一站 |
 | 加到行事曆 | `addToCalendar`：Android 開 Google 日曆新增畫面（網址帶 `ctz=Asia/Taipei`），iPhone（`isIOS`）下載 .ics 讓 Safari 直接加入行事曆（提前 2 小時提醒）；`calTimes` 有填時間就從第一站到最後一站多 1 小時，都沒填就是整天 |
 | Google 地圖 | `mapOf`（每站 📍：文字裡有 Google 地圖分享連結就用它，否則用站名搜尋）、`routeOf`（整天路線 `maps/dir/?api=1`，最多 10 站）、`stopName`（顯示時藏起地圖連結只留店名）；不用 API 金鑰 |
 | 想一起做的事 | `renderWishes`、分類 `WCAT`／`catOf`／`catIco`、`renderWCatPick`（清單上方的分類篩選）、`catOpen`（點左邊圖示展開分類選擇 `.cat-pick`）、`wishDates`（排進了哪幾次約會）、`openDatePicker`（「＋ 排進約會」）；不能直接打勾，只能靠約會「變成回憶」完成 |
-| 月曆、回顧、那年今天、時光膠囊、回憶書 | `renderChart`（幸福指數曲線，手指左右滑看每一天）、`renderCalendar`、`renderCalDetail`、`onThisDayHits`、`renderOnThisDay`、`renderTodayFlashback`、`renderMemories`、`renderCapsules`、`renderCapNudge`、`setNudge`、`renderBook`、`renderBookShell` |
-| 星期日這週回顧 | `renderWeekRecap` |
+| 月曆、回顧、回憶書 | `renderCalendar`、`renderCalDetail`（月曆下面那一天，內容由 `dayDetailHtml` 畫）、`renderMemories`（回顧頁只剩 `renderChart` 幸福指數曲線〔7 天／30 天／90 天／全部，超過 60 天改每週平均〕和 `renderMonth` 月度回顧）、`renderBook`、`renderBookShell` |
+| 浮動卡片（今天頁功能表） | `openPop`／`closePop`（返回鍵只關卡片）、功能表 `#menuPop`；一週前的今天 `onThisDayHits`／`renderOnThisDay`／`renderTodayFlashback`；抽一個回憶 `drawGacha`；時光膠囊 `openCapsule`／`renderCapsules`／`renderCapNudge`；看這一天 `openDay`／`renderDayPop` |
+| 每週回顧（月曆頁） | `renderSundayReview`（星期日寫這週回顧，`#todayBox`）、`renderWeekRecap`（這週的你們）、`renderReviewsPast`（以前的回顧） |
 | 垃圾桶、二次確認 | `confirmTap`、`armDelete`、`renderTrash`、`restoreItem`、`archivePhoto`、`restoreReplaced`、`hardDelete`、`purgeExpired` |
 | 備份、補回、更換暗號 | `exportBackup`、`backupHtml`、`prepRestore`、`applyRestore`、`moveRoomBtn`；整月照片壓縮檔 `fillZipMonths`、`makeZip`（瀏覽器裡打包不壓縮的 zip，檔名 UTF-8） |
 | 選單、區塊順序、外觀 | `CATS`、`SEC_META`（區塊名稱）、`SEC_IC`（設定裡區塊順序的圖示）、`renderNav`、`applyLayout`、`setView` |
-| 換頁與捲動位置 | `setView` 換頁時依前後順序設 `data-dir`（f／b），新頁從右或左滑進來；把舊頁的捲動位置存進 `scrollPos`，`restoreScroll` 切回來時捲回去；`openFor("calendar:日期")` 會捲到那天的日記並閃一下（`#calDetail.flash`） |
+| 換頁與捲動位置 | `setView` 換頁時依前後順序設 `data-dir`（f／b），新頁從右或左滑進來；把舊頁的捲動位置存進 `scrollPos`，`restoreScroll` 切回來時捲回去；`openFor("calendar:日期")` 會捲到那天的日記並閃一下（`#calDetail.flash`，通知連結用）；網站裡的「看這一天」都用 `openDay` 浮出卡片，不跳頁 |
 | 開場與打開網站 | `index.html` 開頭的小程式：開場動畫（`#splash`＋`boot-in`）一天只播一次（`love-base-splash` 記日期）；網址有 `#區塊` 時加 `no-anchor`（CSS 把 scroll-margin 拉很大），擋住瀏覽器打開時自己跳到那個區塊，`load` 後或 `openFor` 要捲到中間區塊時拿掉 |
 | 對方新東西提醒 | 今天頁 `#newNudge`（`renderNewNudge`）：對方今天的日記（`NEW_SEEN_KEY`）或照片（`PH_SEEN_KEY`）我還沒看過就提醒；進日記頁（`setView`）或停在日記頁時對方寫新的（`renderDiaryToday`）算看過 |
 | 照片原圖 | 網站上存壓小的版本（`pics`，最長邊 1280）；設定「照片原圖」後（`x~orig~cfg` 存 Apps Script 網址），`savePhoto` 會 `origEnqueue` 把原圖放進 IndexedDB（`love-base-orig`），`origFlush` 在背景 POST 到 Apps Script（`GAS_BACKUP_CODE` 的 `doPost`，用暗號 SHA-256 驗證）存進雲端硬碟「戀愛基地原圖」，成功後照片紀錄加 `orig`（檔案 id）；下載／長按／打包用 `origFetch` 拿原圖，失敗就用壓小的版本；Apps Script 沒填暗號時，第一次 ping 會記住暗號的 SHA-256（Script Properties `ROOM_HASH`），之後只認它 |

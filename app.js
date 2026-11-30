@@ -878,7 +878,8 @@ function renderHUD() {
   $("ladderN").textContent = `${TITLES.length - 1} 個`;
 }
 
-function renderQuests() {
+// 星期日的「寫這週回顧」（在月曆頁的每週回顧裡）
+function renderSundayReview() {
   const t = today(),
     tk = key(t),
     ti = dow(t),
@@ -888,8 +889,8 @@ function renderQuests() {
     both = new Set(revs.map((r) => r.by)).size >= need();
   $("todayBox").hidden = ti !== 6;
   // 星期日一進月曆就看得到寫這週回顧的地方（一天只自動展開一次，之後照使用者的開關）
-  if (ti === 6 && renderQuests.opened !== tk) {
-    renderQuests.opened = tk;
+  if (ti === 6 && renderSundayReview.opened !== tk) {
+    renderSundayReview.opened = tk;
     $("reviewBox").open = true;
   }
   if (ti === 6) renderWeekRecap(t);
@@ -916,7 +917,7 @@ function renderQuests() {
   if (myRev)
     $("reviewEdit").onclick = () => {
       reviewEditing = !reviewEditing;
-      renderQuests();
+      renderSundayReview();
       if (reviewEditing) {
         $("reviewText").value = myRev.text;
         grow($("reviewText"));
@@ -926,7 +927,6 @@ function renderQuests() {
         grow($("reviewText"));
       }
     };
-  renderTodayPhotos();
 }
 
 /* ===== 生活紀錄照片 =====
@@ -4201,10 +4201,8 @@ function renderReviewsPast() {
     })
     .join("");
 }
+// 回顧頁只剩幸福指數和月度回顧（一週前的今天、時光膠囊在功能表，每週回顧在月曆頁，各自打開時才畫）
 function renderMemories() {
-  renderOnThisDay();
-  renderReviewsPast();
-  renderCapsules();
   renderChart();
   renderMonth();
 }
@@ -9053,7 +9051,7 @@ function renderOpen() {
     safeRun(renderDateToday);
   }
   if (needRender("quests")) {
-    safeRun(renderQuests);
+    safeRun(renderTodayPhotos);
     safeRun(renderDiaryToday);
     safeRun(growAll);
   }
@@ -9061,7 +9059,7 @@ function renderOpen() {
   if (needRender("calendar")) {
     safeRun(renderCalendar);
     // 每週回顧在月曆頁（星期日最上面是寫這週回顧）
-    safeRun(renderQuests);
+    safeRun(renderSundayReview);
     safeRun(renderReviewsPast);
     if ($("diaryMore").open) safeRun(renderEntries);
   }

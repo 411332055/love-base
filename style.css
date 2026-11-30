@@ -931,7 +931,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 /* 週年和生日倒數三顆排同一行：窄手機上字和留白跟著縮 */
 .bdays{gap:5px;font-size:clamp(11.5px,3.2vw,12.5px)}
 .bdays span{padding:3px clamp(6px,1.8vw,9px)}
-.bdays b.num{font-size:clamp(12.5px,3.5vw,13.5px);margin:0 1px 0 3px}
+.bdays b.num{font-size:clamp(12.5px,3.5vw,13.5px);margin:0 2px 0 2px}
 .bdays svg.ic{margin-right:3px!important;width:14px;height:14px}
 /* 寫日記：「多寫一點」收起日期和吃了什麼 */
 .more-f>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:700;color:var(--muted);padding:6px 0}
