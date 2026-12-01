@@ -1632,8 +1632,8 @@ function myPhoto(d) {
 }
 // ===== 縮圖把重點放中間 =====
 // 照片裁成方形或橫的時，預設切正中間，重點（一碗麵、人）常常被切掉。
-// 找重點：縮到 48 像素，每一點算「顏色鮮豔度＋邊緣多寡」（食物、人、花通常比桌面、牆、天空鮮豔、細節多），
-// 取分數前 30% 的點的重心，再往正中間拉一點點，得到 0～1 的位置（fx, fy）。
+// 找重點：縮到 48 像素，每一點算「跟整張照片的平均顏色差多少」（桌面、牆、天空這種背景佔最多、最接近平均；
+// 一碗麵、人、花跟背景顏色不一樣）再加一點邊緣，取分數前 25% 的點的重心，得到 0～1 的位置（fx, fy）。
 // 新照片上傳時算好存在照片資料（兩個人看到一樣）；以前的照片第一次顯示時算，存在這台手機（love-base-focus）。
 function focusOf(img) {
   try {
@@ -1647,25 +1647,48 @@ function focusOf(img) {
     const ctx = cv.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(img, 0, 0, w, h);
     const d = ctx.getImageData(0, 0, w, h).data,
-      lum = new Float32Array(w * h),
-      e = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) {
-      const r = d[i * 4],
-        g = d[i * 4 + 1],
-        b = d[i * 4 + 2],
-        mx = Math.max(r, g, b),
-        mn = Math.min(r, g, b);
-      lum[i] = 0.3 * r + 0.59 * g + 0.11 * b;
-      e[i] = mx ? ((mx - mn) / mx) * (mx / 255) : 0; // 鮮豔度（暗的不算）
+      n = w * h,
+      L = new Float32Array(n),
+      A = new Float32Array(n),
+      B = new Float32Array(n);
+    // 轉成接近人眼感覺的顏色座標（Lab），才能比「跟整張照片的平均顏色差多少」
+    const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)),
+      f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    let mL = 0,
+      mA = 0,
+      mB = 0;
+    for (let i = 0; i < n; i++) {
+      const r = lin(d[i * 4]),
+        g = lin(d[i * 4 + 1]),
+        b = lin(d[i * 4 + 2]),
+        x = f((r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.9505),
+        y = f(r * 0.2126 + g * 0.7152 + b * 0.0722),
+        z = f((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.089);
+      L[i] = 116 * y - 16;
+      A[i] = 500 * (x - y);
+      B[i] = 200 * (y - z);
+      mL += L[i];
+      mA += A[i];
+      mB += B[i];
     }
+    mL /= n;
+    mA /= n;
+    mB /= n;
+    // 每一點的分數＝跟平均顏色差多少（背景通常佔最多、最接近平均）＋一點點邊緣
+    const e = new Float32Array(n);
+    let mx = 0;
+    for (let i = 0; i < n; i++) {
+      e[i] = Math.hypot((L[i] - mL) * 0.6, A[i] - mA, B[i] - mB);
+      mx = Math.max(mx, e[i]);
+    }
+    if (!mx) return null;
+    for (let i = 0; i < n; i++) e[i] = (e[i] / mx) * 0.8;
     for (let y = 1; y < h - 1; y++)
       for (let x = 1; x < w - 1; x++) {
-        const i = y * w + x,
-          gx = lum[i + 1] - lum[i - 1],
-          gy = lum[i + w] - lum[i - w];
-        e[i] = e[i] * 0.6 + Math.min(1, Math.hypot(gx, gy) / 90) * 0.4;
+        const i = y * w + x;
+        e[i] += Math.min(1, Math.hypot(L[i + 1] - L[i - 1], L[i + w] - L[i - w]) / 40) * 0.2;
       }
-    const cut = [...e].sort((a, b) => a - b)[Math.floor(e.length * 0.7)];
+    const cut = [...e].sort((a, b) => a - b)[Math.floor(n * 0.75)];
     let sx = 0,
       sy = 0,
       sw = 0;
@@ -1678,13 +1701,13 @@ function focusOf(img) {
         sw += v;
       }
     if (!sw) return null;
-    const pull = (v) => Math.round((0.5 + (v - 0.5) * 0.85) * 100) / 100;
+    const pull = (v) => Math.round((0.5 + (v - 0.5) * 0.95) * 100) / 100;
     return [pull(sx / sw / w), pull(sy / sw / h)];
   } catch (e) {
     return null;
   }
 }
-const FOCUS_KEY = "love-base-focus";
+const FOCUS_KEY = "love-base-focus2"; // 換了找重點的方法，舊的結果不用
 let focusMap = null;
 function focusFor(id) {
   const p = calAllPhotos().find((x) => x.id === id);
