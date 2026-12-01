@@ -1295,8 +1295,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .badge i svg.ic{width:24px;height:24px;margin:0}
 .badge b{font-size:13px;line-height:1.3}
 .badge small{font-size:11px;color:var(--muted);line-height:1.35;text-wrap:balance;word-break:keep-all}
-.badge:not(.on){opacity:.62}
-.badge:not(.on) b{color:var(--muted)}
+/* 還沒拿到：圖示淡一點，字用 --muted 但不整塊變透明（不然字太淡看不清楚） */
+.badge:not(.on) i{opacity:.55}
+.badge:not(.on) b,.badge:not(.on) small{color:color-mix(in srgb,var(--muted) 80%,var(--fg))}
 .badge.on{background:linear-gradient(160deg,color-mix(in srgb,var(--bc) 16%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--bc) 35%,var(--line))}
 .badge.on i{background:linear-gradient(145deg,color-mix(in srgb,var(--bc) 75%,#fff),var(--bc));color:#fff;box-shadow:0 6px 14px -5px color-mix(in srgb,var(--bc) 70%,transparent)}
 /* 還沒傳上雲端的日記 */
@@ -1319,9 +1320,12 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 /* 2：幸福月曆：每天依兩個人的平均幸福指數上色，越幸福越粉、越深 */
 .cal-mode{margin:2px 0 8px}
 .cal.happy button .dots{display:none}
-.cal.happy button[style*="--hp"]{background:color-mix(in srgb,var(--pink) calc(var(--hp) * 78% + 10%),var(--sunk));border-color:color-mix(in srgb,var(--pink) calc(var(--hp) * 60% + 20%),var(--line));color:var(--fg);font-weight:800}
+.cal.happy button[style*="--hp"]{background:color-mix(in srgb,var(--hp-c,var(--pink)) calc(var(--hp) * 78% + 10%),var(--sunk));border-color:color-mix(in srgb,var(--pink) calc(var(--hp) * 60% + 20%),var(--line));color:var(--fg);font-weight:800}
 .cal.happy button[style*="--hp"]:is([data-hp^="8"],[data-hp^="9"],[data-hp^="10"]){color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
-.cal.happy button.today{background:color-mix(in srgb,var(--pink) calc(var(--hp,0) * 78% + 10%),var(--sunk))}
+.cal.happy button.today{background:color-mix(in srgb,var(--hp-c,var(--pink)) calc(var(--hp,0) * 78% + 10%),var(--sunk))}
+/* 淺色模式上色用深一點的粉，白色數字才看得清楚 */
+:root:not([data-theme="dark"]) .cal.happy{--hp-c:#c22d63}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cal.happy{--hp-c:var(--pink)}}
 .cal-happy-legend{display:none;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--muted);margin-top:8px}
 .cal-happy-legend .hp-bar{width:120px;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--sunk),color-mix(in srgb,var(--pink) 50%,var(--sunk)),var(--pink));border:.5px solid var(--line)}
 .happy-mode .cal-legend{display:none}
@@ -1346,17 +1350,27 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .mem-title{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 14px;display:flex;flex-direction:column;gap:2px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));text-align:left}
 .mem-title b{font-size:22px;line-height:1.25;text-shadow:0 2px 8px rgba(0,0,0,.35)}
 .mem-title span{font-size:13px;font-weight:700;opacity:.9}
-.mem-h{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:14px;color:var(--muted)}
+.mem-h{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:14px;color:color-mix(in srgb,var(--muted) 70%,var(--fg))}
 .mem-h svg.ic{width:17px;height:17px;margin:0;color:var(--pink)}
 .mem-card .rv-b+.rv-b{margin-top:8px}
 /* 5：禮物點子 */
 .gift-form input{flex:1;min-width:0}
-.gift-item{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--sunk);border:.5px solid var(--line);transition:transform .28s cubic-bezier(.22,1,.36,1);touch-action:pan-y}
+.gift-item{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--surface);border:.5px solid var(--line);transition:transform .28s cubic-bezier(.22,1,.36,1);touch-action:pan-y}
 .gift-item>span{flex:1;min-width:0}
-.gift-item small{color:var(--muted);font-size:12px}
+.gift-item small{color:color-mix(in srgb,var(--muted) 75%,var(--fg));font-size:12px}
 .gift-item.done>span{text-decoration:line-through;color:var(--muted)}
 .gift-chk{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--pink) 55%,var(--line));background:none;display:grid;place-items:center;padding:0;color:transparent}
 .gift-chk svg.ic{width:16px;height:16px;margin:0}
 .gift-item.done .gift-chk{background:var(--pink);border-color:var(--pink);color:#fff}
 #giftList{display:flex;flex-direction:column;gap:8px}
 #giftList .swipe{border-radius:16px}
+/* 照片縮圖右上角的回應數 */
+.ph-rc{position:absolute;right:6px;top:6px;display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:99px;background:rgba(20,10,18,.68);border:.5px solid rgba(255,255,255,.3);color:#fff;font-size:11.5px;font-weight:700;line-height:1.6}
+.ph-rc svg.ic{width:12px;height:12px;margin:0}
+.ph-big .ph-rc{right:10px;top:10px;font-size:13px;padding:2px 9px}
+/* 幸福月曆點一天：兩個人的分數 */
+.cal-hp{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:var(--r);background:color-mix(in srgb,var(--pink) 12%,var(--sunk));border:.5px solid color-mix(in srgb,var(--pink) 30%,var(--line));font-weight:700}
+.cal-hp svg.ic{color:var(--pink);margin:0}
+.cal-hp .num{color:var(--pink);font-size:18px}
+.mem-acts{justify-content:center;margin-top:6px}
+#giftPop .sub{color:color-mix(in srgb,var(--muted) 80%,var(--fg))}

@@ -1400,8 +1400,11 @@ async function saveRecapImage(d) {
     0.95,
   );
   text("我們的戀愛遊戲基地", W / 2, H - 100, 36, 600, 0.75);
-  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-  const name = `戀愛基地_第${d.n}${d.span}回顧.png`,
+  await shareOrSave(c, `戀愛基地_第${d.n}${d.span}回顧.png`);
+}
+// 做好的圖：手機能分享就叫分享選單（可以存到相簿、傳 LINE），不行就下載
+async function shareOrSave(canvas, name) {
+  const blob = await new Promise((r) => canvas.toBlob(r, "image/png")),
     file = new File([blob], name, { type: "image/png" });
   try {
     if (canShareFiles() && navigator.canShare({ files: [file] })) {
@@ -1413,6 +1416,103 @@ async function saveRecapImage(d) {
   }
   downloadBlob(name, blob);
   toast("存好了 ⬇️");
+}
+// 4：約會回憶卡存成一張圖（1080×1920）：上半封面照＋名稱日期，下面行程、兩個人那天的一句話
+async function saveMemImage(id) {
+  const d = store.dates.find((x) => x.id === id);
+  if (!d) return;
+  const W = 1080,
+    H = 1920,
+    c = document.createElement("canvas"),
+    g = c.getContext("2d"),
+    font = getComputedStyle(document.body).fontFamily,
+    F = (px, wgt = 800) => `${wgt} ${px}px ${font}`,
+    ps = calAllPhotos()
+      .filter((p) => p.date === d.date && !p.trashed)
+      .sort(byAt),
+    cover = ps.find((p) => p.cap) || ps[0],
+    es = entries.filter((e) => e.date === d.date).sort(byAt),
+    line = (e) => e.say || e.mood || e.funny || e.food || e.s1 || e.s2 || "",
+    n = Math.round((fromKey(d.date) - LOVE_START) / 864e5) + 1;
+  c.width = W;
+  c.height = H;
+  await document.fonts?.ready;
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#2a1220");
+  bg.addColorStop(1, "#14080f");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+  const text = (t, x, y, px, wgt, col = "#fff", align = "left") => {
+    g.font = F(px, wgt);
+    g.fillStyle = col;
+    g.textAlign = align;
+    g.fillText(t, x, y);
+  };
+  const cut = (t, px, maxW) => {
+    g.font = F(px, 600);
+    let o = "";
+    for (const ch of String(t)) {
+      if (g.measureText(o + ch + "…").width > maxW) return o + "…";
+      o += ch;
+    }
+    return o;
+  };
+  // 封面
+  const CH = 1000;
+  const im = cover
+    ? await new Promise((res) => {
+        const x = new Image();
+        x.onload = () => res(x);
+        x.onerror = () => res(null);
+        x.src = picCache.get(cover.id) || cover.th;
+      })
+    : null;
+  if (im) {
+    const r = Math.max(W / im.naturalWidth, CH / im.naturalHeight),
+      w = im.naturalWidth * r,
+      h = im.naturalHeight * r;
+    g.drawImage(im, (W - w) / 2, (CH - h) / 2, w, h);
+  } else {
+    const pg = g.createLinearGradient(0, 0, W, CH);
+    pg.addColorStop(0, "#ff8db4");
+    pg.addColorStop(1, "#e83f7a");
+    g.fillStyle = pg;
+    g.fillRect(0, 0, W, CH);
+  }
+  const sh = g.createLinearGradient(0, CH * 0.45, 0, CH);
+  sh.addColorStop(0, "rgba(20,8,15,0)");
+  sh.addColorStop(1, "rgba(20,8,15,1)");
+  g.fillStyle = sh;
+  g.fillRect(0, 0, W, CH);
+  text(cut(d.title || "約會", 84, W - 160), 80, CH - 110, 84, 800);
+  text(`${fullDate(d.date)}・在一起第 ${n} 天`, 80, CH - 40, 40, 700, "rgba(255,255,255,.85)");
+  // 行程（最多 6 站）
+  let y = CH + 90;
+  const stops = (d.stops || []).slice(0, 6);
+  stops.forEach((st, i) => {
+    g.fillStyle = "#ff6b9e";
+    g.beginPath();
+    g.arc(110, y - 14, 10, 0, Math.PI * 2);
+    g.fill();
+    if (i < stops.length - 1) g.fillRect(108, y, 4, 58);
+    if (st.t) text(st.t, 80 + 60, y, 36, 700, "rgba(255,255,255,.7)");
+    text(cut(stopName(st), 40, W - 360), st.t ? 280 : 140, y, 40, 700);
+    y += 72;
+  });
+  // 兩個人那天的一句話
+  const said = NAMES.map((nm) => es.find((e) => e.by === nm && line(e))).filter(Boolean);
+  y += stops.length ? 30 : 0;
+  said.slice(0, 2).forEach((e) => {
+    g.fillStyle = e.by === NAMES[0] ? "rgba(56,180,234,.16)" : "rgba(52,199,89,.16)";
+    g.beginPath();
+    g.roundRect(80, y, W - 160, 130, 30);
+    g.fill();
+    text(e.by, 120, y + 52, 32, 800, e.by === NAMES[0] ? "#8fdcff" : "#7ee29b");
+    text(cut("「" + line(e), 38, W - 280) + "」", 120, y + 104, 38, 600);
+    y += 160;
+  });
+  text("我們的戀愛遊戲基地", W / 2, H - 80, 34, 600, "rgba(255,255,255,.55)", "center");
+  await shareOrSave(c, `戀愛基地_${d.date}_${String(d.title || "約會").slice(0, 12)}.png`);
 }
 function openRecap(year, month) {
   const yrs = bookCount();
@@ -1779,13 +1879,24 @@ function myPhotos(d) {
 function myPhoto(d) {
   return myPhotos(d)[0];
 }
+// 1：照片的回應數（表情＋回一句話），縮圖右下角顯示；每次重畫算一次
+let phReplyN = null,
+  phReplyVer = -1;
+function photoReplies(id) {
+  if (phReplyVer !== renderVer || !phReplyN) {
+    phReplyVer = renderVer;
+    phReplyN = new Map();
+    store.replies.forEach((r) => phReplyN.set(r.entry, (phReplyN.get(r.entry) || 0) + 1));
+  }
+  return phReplyN.get(id) || 0;
+}
 function photoBtn(p, cls, editable = false, eager = false) {
   const editBadge = editable
     ? `<span class="ph-edit" role="button" tabindex="0" data-capedit="${esc(p.id)}" aria-label="${p.cap ? "修改這張照片的一句話" : "幫這張照片寫一句話"}" title="${p.cap ? "改這句話" : "寫一句話"}">${p.cap ? "💬" : "✏️"}</span>`
     : "";
   return (
     `<button type="button" class="${cls}" data-open="${esc(p.id)}" aria-label="${esc(p.by)} 的照片${p.cap ? "：" + esc(p.cap) : ""}"><img src="${p.th}` +
-    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async"><span class="nm">${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>`
+    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async">${photoReplies(p.id) ? `<span class="ph-rc">${ico("message")}${photoReplies(p.id)}</span>` : ""}<span class="nm">${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>`
   );
 }
 // 今天的照片是大圖，縮圖（420 像素）放大會糊：先顯示縮圖，背景載網站上的清楚版本（pics，最長邊 1280）換上。
@@ -4975,7 +5086,9 @@ function renderMemCard() {
           )
           .join("")
       : "") +
-    (!ps.length && !es.length ? `<p class="sub mem-hint">那天傳的照片、寫的日記都會出現在這裡。</p>` : "");
+    (!ps.length && !es.length ? `<p class="sub mem-hint">那天傳的照片、寫的日記都會出現在這裡。</p>` : "") +
+    `<div class="row mem-acts"><button type="button" class="btn ghost" data-memsave>${ico("download")}存成圖片</button></div>`;
+  box.querySelector("[data-memsave]").onclick = (ev) => busyBtn(ev.currentTarget, () => saveMemImage(memId));
 }
 function openMemCard(id) {
   memId = id;
@@ -6308,7 +6421,17 @@ function renderCalDetail() {
     box.innerHTML = "";
     return;
   }
-  box.innerHTML = dayDetailHtml(k, "cal");
+  // 3：幸福指數模式：點一天，最上面先寫兩個人當天的分數
+  const hs = calHappy() ? entries.filter((e) => e.date === k && e.happy).sort(byAt) : [],
+    hpLine = hs.length
+      ? `<div class="cal-hp">${ico("star")}${NAMES.map((n) => {
+          const v = hs.filter((e) => e.by === n).map((e) => +e.happy);
+          return v.length ? `${esc(n)} <b class="num">${esc(Math.max(...v))}</b>` : "";
+        })
+          .filter(Boolean)
+          .join("・")}</div>`
+      : "";
+  box.innerHTML = hpLine + dayDetailHtml(k, "cal");
   bindEntryActs(box, "cal");
 }
 // 某一天的全部紀錄（月曆下面、「看這一天」的浮動卡片共用）：約會、一起做到的事、膠囊、照片、抽題、回顧、日記
@@ -7219,7 +7342,16 @@ function renderAway() {
       .filter(Boolean)
       .sort()
       .pop(),
-    replyTarget = !replyDate || replyDate === tk ? "diary" : "calendar";
+    replyTarget = !replyDate || replyDate === tk ? "diary" : "calendar",
+    myPh = new Set(
+      calAllPhotos()
+        .filter((p) => p.by === me)
+        .map((p) => p.id),
+    ),
+    freshPhReplies = store.replies.filter(fresh).filter((r) => myPh.has(r.entry)),
+    freshMiss = store.hugs.filter(fresh),
+    missN = freshMiss.reduce((n, h) => n + (h.n || 1), 0),
+    missSup = freshMiss.some((h) => h.sup);
   const groups = [
     [freshEntries, (n) => `💌 寫了 ${n} 篇日記`, entryTarget, entryTarget === "calendar" ? entryDate : ""],
     [photos.filter(fresh), (n) => `📷 傳了 ${n} 張照片`, "photos"],
@@ -7228,7 +7360,8 @@ function renderAway() {
     [store.capsules.filter(fresh), (n) => `⏳ 封存了 ${n} 顆膠囊`, "capsule"],
     [freshReplies, (n) => `💬 回應了你的日記（${n}）`, replyTarget, replyTarget === "calendar" ? replyDate : ""],
     [store.reviews.filter(fresh), () => "📝 寫了這週回顧", dow(today()) === 6 ? "todayBox" : "reviewBox"],
-    [store.hugs.filter(fresh), () => "💗 說想你", "hugCard"],
+    [freshPhReplies, (n) => `💬 回應了你的照片（${n}）`, "photos"],
+    [freshMiss, () => `💗 想了你 ${missN} 次${missSup ? "，還超級想你" : ""}`, "hugCard"],
     [
       store.hugs.filter((h) => h.by === me && h.backBy && new Date(h.backAt).getTime() > seenMs),
       () => "💞 抱了你",
