@@ -9284,6 +9284,12 @@ $("giftForm").addEventListener("submit", async (ev) => {
     toast(NOSAVE);
   }
 });
+// 禮物點子在今天頁的「功能表」裡（浮動卡片）
+function openGifts() {
+  renderGifts();
+  openPop("giftPop");
+}
+$("giftBtn").onclick = openGifts;
 // 禮物點子不放垃圾桶（垃圾桶兩個人都看得到）：直接刪，提示裡可以「復原」
 async function giftDel(id) {
   const g = store.gifts.find((x) => x.id === id);
@@ -9332,15 +9338,18 @@ function renderGiftNudge() {
     "giftNudge",
     show,
     near ? `${near[1]}${near[0] ? `還有 ${near[0]} 天` : "就是今天"}，翻翻你的 ${ideas.length} 個禮物點子` : "",
-    "giftBox",
+    "today",
     "去看看",
     "知道了",
     () => {
       lsSet("love-base-gift-seen", tag);
       renderGiftNudge();
     },
-    () => {
-      setTimeout(() => ($("giftBox").open = true), 300);
+    (ev) => {
+      // 不要讓「換頁」的連結處理接著跑（它會把浮動卡片全部關掉）
+      ev.preventDefault();
+      ev.stopPropagation();
+      openGifts();
     },
   );
 }
@@ -11450,12 +11459,12 @@ function renderOpen() {
   if (!$("otdPop").hidden) safeRun(renderOnThisDay);
   if (!$("lightbox").hidden && lbId) safeRun(renderLbTalk);
   if (!$("memPop").hidden) safeRun(renderMemCard);
+  if (!$("giftPop").hidden) safeRun(renderGifts);
 
   if (needRender("tools")) {
     safeRun(renderTrash);
     safeRun(renderPush);
     safeRun(renderOrigState);
-    safeRun(renderGifts);
   }
   if (needRender("book")) safeRun(renderBook);
 }
