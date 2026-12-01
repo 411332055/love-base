@@ -339,14 +339,18 @@ for (const [theme, width] of [
     ? ok("過關紀錄搜尋會標亮關鍵字，點 ✕ 可一鍵清除")
     : fail(`過關紀錄搜尋標亮或清除不正常（搜 ${JSON.stringify(lHl1)}，清 ${JSON.stringify(lHl2)}）`);
 
-  // 討抱抱
+  // 想你（以前的討抱抱）：今天頁右下角的愛心，按住 0.5 秒打開卡片多寫一句
   await go(page, "today");
-  // 討抱抱收在今天頁的「功能表」裡
-  await page.click("#menuBtn");
-  await page.waitForTimeout(300);
-  await page.click("#hugOpen");
-  await page.waitForTimeout(300);
-  await page.waitForTimeout(200);
+  const mb = await page.evaluate(() => {
+    const r = document.getElementById("missBtn").getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2, getComputedStyle(document.getElementById("missBtn")).display];
+  });
+  mb[2] !== "none" ? ok("今天頁右下角有「想你」愛心按鈕") : fail("今天頁看不到「想你」按鈕");
+  await page.mouse.move(mb[0], mb[1]);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await page.waitForTimeout(400);
   await page.fill("#hugText", "今天好累想抱抱");
   await page.click("#hugSave");
   await page.waitForTimeout(400);
@@ -357,7 +361,7 @@ for (const [theme, width] of [
       ),
     room("done"),
   );
-  hugOk ? ok("討抱抱正常") : fail("討抱抱沒有存進資料庫");
+  hugOk ? ok("按住「想你」多寫一句正常") : fail("想你（多寫一句）沒有存進資料庫");
 
   await go(page, "wishes");
   await page.fill("#wText", "測試願望");

@@ -1111,8 +1111,13 @@ function recapData(year, month) {
   store.replies
     .filter((r) => r.kind === "emo" && esIds.has(r.entry))
     .forEach((r) => emo.set(reN(r.text), (emo.get(reN(r.text)) || 0) + 1));
+  // 每月回顧的「最幸福的一天」看對方的日記（對方哪天最開心）；對方這個月沒打分數才用兩個人的
   const rated = es.filter((e) => e.happy),
-    best = [...rated].sort((x, y) => y.happy - x.happy || String(y.date).localeCompare(String(x.date)))[0],
+    other = NAMES.find((n) => n !== myName()),
+    theirs = month ? rated.filter((e) => e.by === other) : [],
+    best = [...(theirs.length ? theirs : rated)].sort(
+      (x, y) => y.happy - x.happy || String(y.date).localeCompare(String(x.date)),
+    )[0],
     funs = es.filter((e) => e.funny),
     rounds = store.rounds.filter((r) => inR(roundDay(r)) && pairOf(r.id).length >= need());
   return {
@@ -1131,6 +1136,7 @@ function recapData(year, month) {
     hugs: store.hugs.filter((h) => h.backAt && inR(dayOf(h.backAt))).length,
     avg: rated.length ? (rated.reduce((s, e) => s + +e.happy, 0) / rated.length).toFixed(1) : "",
     best,
+    bestWho: theirs.length ? nameOf(other) : "",
     foods: top(es.map((e) => [e.date, e.food])),
     moods: top(
       es.map((e) => [e.date + e.by, e.mood]),
@@ -1164,7 +1170,7 @@ function recapPages(d) {
     P.push({
       c: "c3",
       h:
-        `<div class="rc-ic">${ico("star")}</div><p class="rc-k">最幸福的一天</p><h2 class="rc-big">${esc(mdw(d.best.date))}</h2>` +
+        `<div class="rc-ic">${ico("star")}</div><p class="rc-k">${d.bestWho ? `${esc(d.bestWho)}最幸福的一天` : "最幸福的一天"}</p><h2 class="rc-big">${esc(mdw(d.best.date))}</h2>` +
         `<p class="rc-stars">${esc(d.best.happy)} / 10</p>` +
         (bookSay(d.best)
           ? `<blockquote>${esc(bookSay(d.best))}<small>— ${esc(d.best.by || "")}</small></blockquote>`
