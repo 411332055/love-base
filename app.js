@@ -1872,8 +1872,14 @@ function badgeTap(ev) {
   b.classList.add("go");
 }
 function renderBadges() {
-  safeRun(renderWardrobe);
-  safeRun(renderXmasKeep);
+  // 換裝間、聖誕樹紀念不急：等手機有空再畫（打開網站時不跟其他東西搶時間）
+  (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(
+    () => {
+      safeRun(renderWardrobe);
+      safeRun(renderXmasKeep);
+    },
+    { timeout: 1200 },
+  );
   const box = $("badgeGrid");
   if (!box) return;
   if (!box._tap) {
@@ -4038,13 +4044,20 @@ const WEAR = [
   ["glasses", "圓眼鏡", "round-10"],
   ["crown", "皇冠", "day-100"],
 ];
+// 解鎖了哪些配件：要把徽章進度全部算一次，同一次畫面（renderVer 沒變）只算一次就記住
+let wearCache = { v: -1, s: null };
 function wearUnlocked() {
+  const v = typeof renderVer === "number" ? renderVer : 0;
+  if (wearCache.s && wearCache.v === v) return wearCache.s;
+  let set;
   try {
     const st = badgeStats();
-    return new Set(BADGES.filter((b) => b[6](st) >= b[5]).map((b) => b[0]));
+    set = new Set(BADGES.filter((b) => b[6](st) >= b[5]).map((b) => b[0]));
   } catch (e) {
-    return new Set();
+    set = new Set();
   }
+  wearCache = { v, s: set };
+  return set;
 }
 function avWear(n) {
   try {
@@ -4287,9 +4300,48 @@ document.addEventListener(
     a.classList.add("poke");
     setTimeout(() => a.classList.remove("poke"), 700);
     avBits(a, a.classList.contains("av-i") ? "ice" : "leaf");
+    if (a.closest(".stk-who")) avSay(a);
   },
   true,
 );
+// 今天頁點小角色：冒出對話泡泡，說那個人今天日記寫的（想對你說＞心情）；還沒寫就說還沒寫
+let sayEl = null,
+  sayT = 0;
+function avSay(a) {
+  const n = a.dataset.av,
+    e = entries
+      .filter((x) => x.by === n && x.date === key(today()))
+      .sort((x, y) => String(y.at || "").localeCompare(String(x.at || "")))[0],
+    raw = e ? e.say || e.mood || bookSay(e) : "",
+    txt = raw
+      ? String(raw).length > 40
+        ? String(raw).slice(0, 39) + "…"
+        : String(raw)
+      : n === myName()
+        ? "今天還沒寫日記喔"
+        : "我今天還沒寫日記～";
+  if (!sayEl) {
+    sayEl = document.createElement("div");
+    sayEl.setAttribute("role", "status");
+    document.body.append(sayEl);
+    document.addEventListener("pointerdown", (ev) => {
+      if (sayEl && !ev.target.closest(".av,.av-say")) sayEl.classList.remove("on");
+    });
+    addEventListener("scroll", () => sayEl.classList.remove("on"), { passive: true });
+  }
+  sayEl.className = "av-say " + (n === NAMES[0] ? "s-i" : "s-l");
+  sayEl.textContent = txt;
+  const r = a.getBoundingClientRect(),
+    w = Math.min(240, innerWidth - 24),
+    left = Math.max(12, Math.min(innerWidth - 12 - w, r.left + r.width / 2 - 30));
+  sayEl.style.maxWidth = w + "px";
+  sayEl.style.left = left + "px";
+  sayEl.style.top = r.top - 8 + "px";
+  sayEl.style.setProperty("--ax", r.left + r.width / 2 - left + "px");
+  requestAnimationFrame(() => sayEl.classList.add("on"));
+  clearTimeout(sayT);
+  sayT = setTimeout(() => sayEl.classList.remove("on"), 3500);
+}
 // 送出想你：自己的小角色丟一顆愛心飛到對方的小角色，對方接到時臉紅（兩個都在畫面上才播）
 function missFly() {
   const me = myName(),
@@ -4333,7 +4385,74 @@ function missFly() {
   };
 }
 // 離線提示條：兩個小角色打瞌睡；每一頁滑到最底：兩個小角色從下面的選單後面探出頭揮手
+// 在頁面最上面往下拉：兩個小角色被拉長，放開彈回去並重新整理（重畫畫面、檢查網站有沒有新版）
+function bindPull() {
+  const el = document.createElement("div");
+  el.className = "ptr";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = face(NAMES[0], { mood: "happy", deco: "" }) + face(NAMES[1], { mood: "happy", deco: "" });
+  document.body.append(el);
+  let y0 = null,
+    dy = 0;
+  const skip = (t) =>
+    t.closest(
+      "select,input,textarea,[contenteditable],#hearts,.chart,.ph-stage,.swipe,.pop-wrap,.lightbox,.recap,.tabbar",
+    ) ||
+    document.documentElement.classList.contains("lb-lock") ||
+    document.documentElement.classList.contains("pop-lock") ||
+    document.documentElement.classList.contains("boot-in");
+  document.addEventListener(
+    "touchstart",
+    (ev) => {
+      y0 = ev.touches.length === 1 && scrollY <= 0 && !skip(ev.target) ? ev.touches[0].clientY : null;
+      dy = 0;
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    "touchmove",
+    (ev) => {
+      if (y0 == null) return;
+      dy = ev.touches[0].clientY - y0;
+      if (dy <= 0 || scrollY > 0) {
+        el.classList.remove("on", "ready");
+        el.style.removeProperty("--d");
+        return;
+      }
+      const d = Math.min(110, dy * 0.5);
+      el.classList.add("on");
+      el.classList.toggle("ready", d > 62);
+      el.style.setProperty("--d", d.toFixed(1));
+    },
+    { passive: true },
+  );
+  document.addEventListener("touchend", () => {
+    if (y0 == null) return;
+    const go = el.classList.contains("ready");
+    y0 = null;
+    el.classList.remove("on", "ready");
+    el.style.removeProperty("--d");
+    if (!go) return;
+    el.classList.add("boing");
+    setTimeout(() => el.classList.remove("boing"), 700);
+    haptic(20);
+    renderVer++;
+    safeRun(renderAll);
+    try {
+      navigator.serviceWorker?.getRegistration?.().then((r) => r && r.update());
+    } catch (e) {}
+    toast(navigator.onLine ? "都是最新的了" : "目前離線，先顯示手機裡的資料");
+  });
+}
 function bootPals() {
+  safeRun(bindPull);
+  // 背景跟著時間換顏色：每 10 分鐘看一次現在是早上、白天、傍晚還是晚上
+  const tod = () => {
+    const hh = new Date().getHours();
+    document.documentElement.dataset.tod =
+      hh >= 5 && hh < 10 ? "morning" : hh < 16 ? "day" : hh < 19 ? "dusk" : "night";
+  };
+  setInterval(tod, 600000);
   const ob = $("offlineBar");
   if (ob)
     ob.innerHTML =

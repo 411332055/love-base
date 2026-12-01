@@ -1544,7 +1544,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 
 /* ===== 照片牆：拍立得風（白邊、底下寫名字、每張歪一點點、偶爾貼一條紙膠帶）；只有「照片」頁的照片牆，其他地方的照片格子不變 ===== */
 #wall .wall-grid{gap:16px 12px;padding:12px 4px 4px}
-#wall .wall-grid button{aspect-ratio:auto;overflow:visible;border-radius:4px;padding:6px 6px 0;background:#fffaf6;box-shadow:0 8px 18px -8px rgba(120,30,70,.35),0 1px 2px rgba(120,30,70,.12);transform:rotate(var(--tilt,0deg));transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+#wall .wall-grid button{aspect-ratio:auto;overflow:visible;border-radius:4px;padding:6px 6px 0;background:#fffaf6;box-shadow:0 3px 8px -3px rgba(120,30,70,.32);transform:rotate(var(--tilt,0deg));transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
 #wall .wall-grid button:active{transform:rotate(0deg) scale(.97)}
 #wall .wall-grid button::after{display:none}
 #wall .wall-grid img{aspect-ratio:1;height:auto;border-radius:2px}
@@ -1558,8 +1558,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 #wall .wall-grid button:nth-child(5n+1)::before,#wall .wall-grid button:nth-child(5n+4)::before{content:"";position:absolute;z-index:2;top:-8px;left:50%;width:42px;height:15px;margin-left:-21px;transform:rotate(-5deg);border-radius:2px;background:repeating-linear-gradient(135deg,rgba(255,170,200,.8) 0 6px,rgba(255,200,220,.8) 6px 12px);box-shadow:0 1px 2px rgba(120,30,70,.15)}
 #wall .wall-grid button:nth-child(5n+4)::before{transform:rotate(6deg);left:auto;right:-10px;margin:0;background:repeating-linear-gradient(135deg,rgba(150,210,245,.8) 0 6px,rgba(190,228,250,.8) 6px 12px)}
 #wall .wall-grid .ph-rc{top:10px;right:10px}
-:root[data-theme="dark"] #wall .wall-grid button{background:#efe4ea;box-shadow:0 10px 22px -10px rgba(0,0,0,.7)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wall .wall-grid button{background:#efe4ea;box-shadow:0 10px 22px -10px rgba(0,0,0,.7)}}
+:root[data-theme="dark"] #wall .wall-grid button{background:#efe4ea;box-shadow:0 3px 8px -3px rgba(0,0,0,.6)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wall .wall-grid button{background:#efe4ea;box-shadow:0 3px 8px -3px rgba(0,0,0,.6)}}
 @media (prefers-reduced-motion:reduce){#wall .wall-grid button{transition:none}}
 
 /* ===== 幸福曲線：第一次畫出來時一筆畫過去，底下漸層慢慢浮出來，10 分的小愛心彈出來 ===== */
@@ -1737,3 +1737,24 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .xk-item small i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-left:6px}
 .xk-item small i:first-child{margin-left:0}
 .xk-item .o-i{background:#5ec4f5}.xk-item .o-l{background:#ff6fa3}
+
+/* ===== 小角色的對話泡泡（今天頁點小角色） ===== */
+.av-say{position:fixed;z-index:60;transform:translateY(-100%) scale(.85);transform-origin:var(--ax,30px) 100%;opacity:0;pointer-events:none;padding:8px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--card-shadow);font-size:13.5px;font-weight:600;line-height:1.45;color:var(--fg);transition:opacity .18s ease,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.av-say::after{content:"";position:absolute;bottom:-6px;left:calc(var(--ax,30px) - 6px);width:12px;height:12px;background:inherit;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.av-say.s-i{border-color:color-mix(in srgb,var(--ice) 45%,var(--line))}.av-say.s-l{border-color:color-mix(in srgb,var(--leaf) 45%,var(--line))}
+.av-say.on{opacity:1;transform:translateY(-100%) scale(1)}
+/* ===== 背景跟著時間：早上暖黃、白天照舊、傍晚橘紅、晚上深藍帶星點（疊在原本背景最上面一層，--tod） ===== */
+[data-tod="morning"]{--tod:radial-gradient(ellipse 120% 55% at 85% 0%,rgba(255,206,120,.42),transparent 70%)}
+[data-tod="dusk"]{--tod:radial-gradient(ellipse 120% 55% at 15% 0%,rgba(255,130,80,.4),transparent 70%),radial-gradient(ellipse 90% 45% at 95% 12%,rgba(255,100,150,.26),transparent 70%)}
+[data-tod="night"]{--tod:radial-gradient(1px 1px at 12% 8%,rgba(255,255,255,.75),transparent 60%),radial-gradient(1px 1px at 34% 15%,rgba(255,255,255,.6),transparent 60%),radial-gradient(1.5px 1.5px at 66% 5%,rgba(255,255,255,.75),transparent 60%),radial-gradient(1px 1px at 84% 19%,rgba(255,255,255,.55),transparent 60%),radial-gradient(1px 1px at 52% 24%,rgba(255,255,255,.5),transparent 60%),radial-gradient(1px 1px at 22% 30%,rgba(255,255,255,.45),transparent 60%),radial-gradient(ellipse 120% 55% at 50% 0%,rgba(80,90,210,.34),transparent 70%)}
+:root[data-theme="light"][data-tod="night"]{--tod:radial-gradient(ellipse 120% 55% at 50% 0%,rgba(140,140,235,.3),transparent 70%)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"])[data-tod="night"]{--tod:radial-gradient(ellipse 120% 55% at 50% 0%,rgba(140,140,235,.3),transparent 70%)}}
+body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--bg-glow)}
+/* ===== 往下拉重新整理：兩個小角色被拉長，放開彈一下 ===== */
+.ptr{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);display:flex;gap:6px;transform:translate3d(-50%,calc(var(--d,0) * 1px - 60px),0);opacity:0;pointer-events:none;transition:opacity .15s ease}
+.ptr .av svg{width:34px;height:38px;transform-origin:50% 0;transform:scaleY(calc(1 + var(--d,0) / 260))}
+.ptr.on{opacity:1;transition:none}
+.ptr.ready .av svg{filter:drop-shadow(0 0 6px rgba(255,120,170,.7))}
+.ptr.boing{opacity:1;animation:ptrBoing .7s cubic-bezier(.34,1.56,.64,1) forwards}
+@keyframes ptrBoing{0%{transform:translate3d(-50%,0,0)}40%{transform:translate3d(-50%,8px,0)}100%{transform:translate3d(-50%,-70px,0);opacity:0}}
+@media (prefers-reduced-motion:reduce){.av-say{transition:none}.ptr.boing{animation:none}}
