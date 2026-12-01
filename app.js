@@ -2880,6 +2880,12 @@ document.addEventListener("click", (ev) => {
   if (b) openRecap(+b.dataset.recap);
 });
 $("phPlay").onclick = () => {
+  // 篩選用手指滑動切換時，畫面上的選項會先亮、真正切換晚一點才生效：照畫面上亮的那一個來播
+  const on = $("phFilter").querySelector('[aria-pressed="true"]');
+  if (on && on.dataset.pf !== phFilter) {
+    phFilter = on.dataset.pf;
+    renderWall();
+  }
   const me = myName(),
     list = photos
       .filter((p) =>
