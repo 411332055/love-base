@@ -381,3 +381,29 @@ else {
   console.log(`今天（${tk}）是${sp.text}，推播送出 ${sent} / ${subs.length} 台。`);
   if (sent) await markSent("x~remind~day-" + tk, tk);
 }
+
+// 清掉 40 天前的「已經發過」記號（每天會多好幾筆、之後用不到；網站每次打開都要讀全部，越多越慢、也越吃免費額度）。
+// 時光膠囊的 cap-膠囊id 要一直留著（不然到期提醒會重發）。順便印出資料筆數，方便看有沒有長太快。
+{
+  const cutoff = keyOf(new Date(td.getTime() - 40 * 864e5));
+  const all = Object.keys(done),
+    old = Object.entries(done).filter(
+      ([id, v]) => id.startsWith("x~remind~") && !id.startsWith("x~remind~cap-") && v.date && String(v.date) < cutoff,
+    );
+  let n = 0;
+  for (const [id] of old) {
+    const res = await fetch(`${BASE}/${encodeURIComponent(id)}?key=${API_KEY}`, { method: "DELETE" });
+    if (res.ok) n++;
+  }
+  const kinds = {};
+  for (const id of all) {
+    const k = id.split("~")[1] || "?";
+    kinds[k] = (kinds[k] || 0) + 1;
+  }
+  console.log(
+    `資料：done 共 ${all.length} 筆（${Object.entries(kinds)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, c]) => `${k} ${c}`)
+      .join("、")}）；清掉 ${n} / ${old.length} 筆 40 天前的提醒記號。`,
+  );
+}
