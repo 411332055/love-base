@@ -6966,6 +6966,7 @@ const STAT_HINT = {
   一起完成: "今天一起",
   抽題過關: "抽一題吧",
   達成願望: "挑一個吧",
+  想你: "想一下吧",
   抱抱: "抱一下吧",
   回應貼圖: "回應一下",
   平均幸福: "打個分數",
@@ -8551,17 +8552,7 @@ function renderHug() {
   $("hugState").hidden = !busy;
   $("hugCard").classList.toggle("mini", !busy);
   if (!$("hugPop").hidden) renderHugPop();
-  // 這個月：兩個人各想了幾次、抱回去幾次
-  const n = store.hugs.filter((h) => h.backAt).length,
-    mk = key(today()).slice(0, 7),
-    mc = missCount(mk + "-01", mk + "-31"),
-    other = NAMES.find((x) => x !== me);
-  $("hugN").textContent =
-    mc[me] || mc[other]
-      ? `這個月：你想了 ${mc[me] || 0} 次・${nameOf(other)}想了 ${mc[other] || 0} 次${n ? `・抱了 ${n} 次` : ""}`
-      : n
-        ? `已經抱了 ${n} 次`
-        : "";
+  // 這個月想了幾次、抱了幾次：放在「回顧」頁的月度回顧（想你、抱抱兩格），今天頁不放
   $("hugState")
     .querySelectorAll("[data-hugback]")
     .forEach((b) => (b.onclick = () => hugBack(b.dataset.hugback, b)));
@@ -11447,6 +11438,11 @@ function bookSummaryData(es, ps, inR) {
     ["一起完成", togetherDays().filter(inR).length + " 天"],
     ["抽題過關", store.rounds.filter((r) => inR(roundDay(r)) && pairOf(r.id).length >= need()).length + " 題"],
     ["達成願望", doneWishes.length + " 個"],
+    [
+      "想你",
+      [...missDays()].filter(([d]) => inR(d)).reduce((s, [, o]) => s + Object.values(o).reduce((a, c) => a + c, 0), 0) +
+        " 次",
+    ],
     ["抱抱", store.hugs.filter((h) => h.backAt && inR(dayOf(h.backAt))).length + " 次"],
     ["回應貼圖", store.replies.filter((r) => esIds.has(r.entry)).length + " 則"],
     ["平均幸福", avg],
