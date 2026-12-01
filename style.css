@@ -26,10 +26,10 @@
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-fill:#cf2d66; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
   --ok:#5cd696; --ok-soft:rgba(24,72,50,.72);
-  --glass-bg:linear-gradient(160deg,rgba(64,37,59,.9) 0%,rgba(50,28,47,.86) 55%,rgba(56,31,50,.88) 100%);
+  --glass-bg:linear-gradient(160deg,rgba(74,43,68,.92) 0%,rgba(57,32,53,.88) 55%,rgba(63,35,57,.9) 100%);
   --glass-rim:inset 0 1px .5px rgba(255,240,248,.16),inset 0 -1px 1px rgba(0,0,0,.22);
   --soft-rim:inset 0 1px 0 rgba(255,242,248,.16);
-  --card-shadow:var(--glass-rim),0 0 0 .5px rgba(255,200,225,.1),0 10px 24px -12px rgba(0,0,0,.55);
+  --card-shadow:var(--glass-rim),0 0 0 1px rgba(255,200,225,.13),0 12px 26px -12px rgba(0,0,0,.65);
   --in-shadow:inset 0 1.5px 3px rgba(0,0,0,.38),inset 0 -1px 1px rgba(255,220,240,.1);
   --bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 16%,rgba(255,85,155,.26) 0%,transparent 48%),radial-gradient(circle at 88% 20%,rgba(247,185,75,.18) 0%,transparent 46%),radial-gradient(circle at 82% 80%,rgba(165,90,235,.2) 0%,transparent 50%),radial-gradient(circle at 16% 84%,rgba(255,115,170,.16) 0%,transparent 46%);
   --top-shine:linear-gradient(90deg,transparent,rgba(255,235,245,.68) 50%,transparent); --card-shine:rgba(255,220,240,.08);
@@ -42,10 +42,10 @@
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-fill:#cf2d66; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
   --ok:#5cd696; --ok-soft:rgba(24,72,50,.72);
-  --glass-bg:linear-gradient(160deg,rgba(64,37,59,.9) 0%,rgba(50,28,47,.86) 55%,rgba(56,31,50,.88) 100%);
+  --glass-bg:linear-gradient(160deg,rgba(74,43,68,.92) 0%,rgba(57,32,53,.88) 55%,rgba(63,35,57,.9) 100%);
   --glass-rim:inset 0 1px .5px rgba(255,240,248,.16),inset 0 -1px 1px rgba(0,0,0,.22);
   --soft-rim:inset 0 1px 0 rgba(255,242,248,.16);
-  --card-shadow:var(--glass-rim),0 0 0 .5px rgba(255,200,225,.1),0 10px 24px -12px rgba(0,0,0,.55);
+  --card-shadow:var(--glass-rim),0 0 0 1px rgba(255,200,225,.13),0 12px 26px -12px rgba(0,0,0,.65);
   --in-shadow:inset 0 1.5px 3px rgba(0,0,0,.38),inset 0 -1px 1px rgba(255,220,240,.1);
   --bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 16%,rgba(255,85,155,.26) 0%,transparent 48%),radial-gradient(circle at 88% 20%,rgba(247,185,75,.18) 0%,transparent 46%),radial-gradient(circle at 82% 80%,rgba(165,90,235,.2) 0%,transparent 50%),radial-gradient(circle at 16% 84%,rgba(255,115,170,.16) 0%,transparent 46%);
   --top-shine:linear-gradient(90deg,transparent,rgba(255,235,245,.68) 50%,transparent); --card-shine:rgba(255,220,240,.08);
@@ -1775,3 +1775,21 @@ body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--
 /* 換裝間：每件配件下面寫它的位置（帽子、髮飾、眼鏡、脖子） */
 .wd-it em{font-style:normal;font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.1}
 .wd-it[aria-pressed="true"] em{color:var(--pink)}
+
+/* ===== 換裝間的小舞台：地板＋聚光燈；戴上新配件時自己的小角色轉一圈登場 ===== */
+.wd-stage{position:relative;padding:18px 0 22px;border-radius:20px;background:radial-gradient(ellipse 60% 70% at 50% 0%,color-mix(in srgb,var(--gold) 22%,transparent),transparent 70%),radial-gradient(ellipse 70% 22% at 50% 100%,color-mix(in srgb,var(--pink) 22%,transparent),transparent 75%)}
+.wd-stage .av::after{content:"";position:absolute;left:12%;right:12%;bottom:-5px;height:8px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--fg) 18%,transparent),transparent);z-index:-1;pointer-events:none}
+.wd-stage>div{position:relative;z-index:1}
+.wd-me.debut .av svg{animation:wdDebut .75s cubic-bezier(.34,1.4,.64,1)}
+@keyframes wdDebut{0%{transform:scale(.7) rotate(-200deg);opacity:.2}60%{transform:scale(1.12) rotate(15deg);opacity:1}100%{transform:none}}
+/* ===== 月曆：兩個人都完成的日子整格填滿粉紅＋右上角小愛心 ===== */
+.cal button.tg{background:linear-gradient(150deg,color-mix(in srgb,var(--pink) 46%,var(--surface)),color-mix(in srgb,var(--pink) 26%,var(--gold-soft,var(--pink-soft))));color:var(--fg);border-color:color-mix(in srgb,var(--pink) 60%,var(--line));font-weight:800;position:relative}
+.cal button.tg::before{content:"";position:absolute;top:3px;right:3px;width:9px;height:9px;background:var(--pink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572'/%3E%3C/svg%3E") center/contain no-repeat}
+/* ===== 剛拿到的徽章：一道光掃過去 ===== */
+.badge.shine{overflow:hidden;position:relative}
+.badge.shine::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.65) 48%,transparent 66%);transform:translateX(-120%);animation:bShine 1.2s ease .4s 2;pointer-events:none}
+@keyframes bShine{to{transform:translateX(120%)}}
+/* ===== 提醒區：對方的小頭像 ===== */
+.nudge-t .av{pointer-events:none;margin-right:6px;vertical-align:middle}
+.nudge-t .av svg{width:22px;height:24px}
+@media (prefers-reduced-motion:reduce){.wd-me.debut .av svg,.badge.shine::after{animation:none}}

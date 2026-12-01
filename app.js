@@ -1866,6 +1866,21 @@ function badgeTap(ev) {
   void b.offsetWidth;
   b.classList.add("go");
 }
+// 剛拿到的徽章：第一次在成就頁看到時，一道光從左到右掃過去（只掃一次，記在手機上）
+const BADGE_SHINE_KEY = "love-base-badge-shine";
+function badgeShine(box) {
+  const on = [...box.querySelectorAll(".badge.on[data-id]")].map((b) => b.dataset.id),
+    raw = lsGet(BADGE_SHINE_KEY);
+  if (raw == null) return lsSet(BADGE_SHINE_KEY, JSON.stringify(on));
+  let seen = [];
+  try {
+    seen = JSON.parse(raw) || [];
+  } catch (e) {}
+  const fresh = on.filter((id) => !seen.includes(id));
+  if (!fresh.length) return;
+  fresh.forEach((id) => box.querySelector(`.badge[data-id="${id}"]`)?.classList.add("shine"));
+  lsSet(BADGE_SHINE_KEY, JSON.stringify([...seen, ...fresh]));
+}
 function renderBadges() {
   // 換裝間、聖誕樹紀念不急：等手機有空再畫（打開網站時不跟其他東西搶時間）
   (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(
@@ -1892,7 +1907,7 @@ function renderBadges() {
       const v = Math.min(b[6](st), b[5]),
         on = got.includes(b);
       return (
-        `<div class="badge${on ? " on" : ""}" style="--bc:${b[4]};--p:${(v / b[5]).toFixed(3)}" data-a="${badgeAnim(b[1])}" title="${esc(b[3])}"${on ? ' role="button" tabindex="0"' : ""}><i>${ico(b[1])}</i><b>${esc(b[2])}</b>` +
+        `<div class="badge${on ? " on" : ""}" data-id="${b[0]}" style="--bc:${b[4]};--p:${(v / b[5]).toFixed(3)}" data-a="${badgeAnim(b[1])}" title="${esc(b[3])}"${on ? ' role="button" tabindex="0"' : ""}><i>${ico(b[1])}</i><b>${esc(b[2])}</b>` +
         `<small>${on ? esc(b[3]) : `${v} / ${b[5]}`}</small></div>`
       );
     })
@@ -1901,6 +1916,7 @@ function renderBadges() {
     box._html = html;
     box.innerHTML = html; // esc-ok: 名稱和說明都是程式裡固定的字
   }
+  if (dataReady && $("ladder").classList.contains("open")) badgeShine(box);
   // 新拿到的徽章慶祝一次（第一次打開這個功能只記下來，不慶祝以前就有的）
   if (!dataReady) return;
   const seenRaw = lsGet(BADGE_SEEN_KEY),
@@ -4182,6 +4198,7 @@ function avWear(n) {
     return "";
   }
 }
+let wdDebut = false;
 function renderWardrobe() {
   const box = $("wardrobe"),
     me = myName();
@@ -4193,7 +4210,7 @@ function renderWardrobe() {
     bName = (id) => (BADGES.find((b) => b[0] === id) || [, , ""])[2];
   const html =
     `<div class="row between"><h3>換裝間</h3><small class="sub">帽子、髮飾、眼鏡、脖子各可以戴一件</small></div>` +
-    `<div class="wd-stage"><div>${face(me, { mood: "happy", deco: "" })}<b>${esc(me)}（我）</b></div><div>${face(other, { mood: "happy", deco: "" })}<b>${esc(other)}</b></div></div>` +
+    `<div class="wd-stage"><div class="wd-me${wdDebut ? " debut" : ""}">${face(me, { mood: "happy", deco: "" })}<b>${esc(me)}（我）</b></div><div>${face(other, { mood: "happy", deco: "" })}<b>${esc(other)}</b></div></div>` +
     `<div class="wd-items" role="group" aria-label="選配件">` +
     `<button type="button" class="wd-it" data-wear="" aria-pressed="${!cur}">${face(me, { wear: "", deco: "" })}<span>全部拿下</span></button>` +
     WEAR.map(([id, label, badge]) =>
@@ -4235,7 +4252,9 @@ function renderWardrobe() {
         haptic(15);
         if (old) old.wear = v;
         else store.prefs.push({ id: me, wear: v });
+        wdDebut = !!id && !was;
         renderWardrobe();
+        wdDebut = false;
         renderStreak.html = "";
         safeRun(renderStreak);
         try {
@@ -7573,13 +7592,17 @@ function renderCalendar() {
         : "";
     h +=
       `<button type="button" data-d="${k}" class="${marks.length ? "has" : ""} ${isToday ? "today" : ""}` +
-      `${both ? " both" : ""}${half ? " half" : ""}${sp ? " special" : ""}" aria-pressed="${k === calDay}"` +
+      `${both ? " both" : ""}${half ? " half" : ""}${!isToday && together.has(k) ? " tg" : ""}${sp ? " special" : ""}" aria-pressed="${k === calDay}"` +
       ` aria-label="${isToday ? "今天，" : ""}${m} 月 ${d} 日${halfText}${sp ? "，" + esc(sp.text) : ""}` +
       `${marks.length ? "，有" + marks.map((x) => x[2]).join("、") : ""}" ${sp ? `title="${esc(sp.text)}"` : ""}` +
       `${k > tk && !datesOn(k).length ? ' data-later=""' : ""}` +
       `${avg ? ` style="--hp:${((avg - 1) / 9).toFixed(2)}" data-hp="${avg.toFixed(1)}"` : ""}>` +
       `${sp ? `<span class="cal-sp" aria-hidden="true">${emoIco(sp.emo)}</span>` : ""}${d}` +
-      `<span class="dots">${marks.map((x) => `<i class="d-${x[1]}"></i>`).join("")}</span>` +
+      // 兩個人都完成的日子整格填滿粉紅＋小愛心，就不再多畫「一起完成」那顆點
+      `<span class="dots">${marks
+        .filter((x) => !(x[1] === "task" && together.has(k)))
+        .map((x) => `<i class="d-${x[1]}"></i>`)
+        .join("")}</span>` +
       `</button>`;
   }
   $("calGrid").innerHTML = h;
@@ -10257,6 +10280,14 @@ bindForm(
 );
 
 // 首頁提醒列共用產生器（時光膠囊到期、備份提醒、照片空間提醒）
+// 「對方今天寫了日記」那則提醒：前面放對方的小頭像
+const nudgePal = () => {
+  try {
+    return face(NAMES.find((n) => n !== myName()) || NAMES[1], { mood: "happy", deco: "" });
+  } catch (e) {
+    return ico("heart");
+  }
+};
 function setNudge(id, show, text, href, goLabel, laterLabel, onLater, onGo) {
   const box = $(id);
   if (!box) return;
@@ -10282,7 +10313,7 @@ function setNudge(id, show, text, href, goLabel, laterLabel, onLater, onGo) {
   box.innerHTML =
     `<div class="swipe nudge-swipe"><button class="swipe-del nudge-later" type="button" tabindex="-1">${laterLabel}</button>` +
     `<a class="nudge-row swipe-card" href="#${href}" aria-label="${esc(String(text).replace(/^(?:\p{Extended_Pictographic}\uFE0F?\u200d?)+\s*/u, ""))}，${goLabel}">` +
-    `<span class="nudge-t">${NUDGE_IC[id] ? ico(NUDGE_IC[id]) : ""}${body}</span><span class="nudge-go">${goLabel}${ico("chevR")}</span></a>` +
+    `<span class="nudge-t">${id === "newNudge" ? nudgePal() : NUDGE_IC[id] ? ico(NUDGE_IC[id]) : ""}${body}</span><span class="nudge-go">${goLabel}${ico("chevR")}</span></a>` +
     `<button class="nudge-x" type="button" aria-label="${laterLabel}">${ico("x")}</button></div>`;
   box.hidden = false;
   syncNotices();
@@ -10410,7 +10441,7 @@ function renderRemind() {
     sp = specialOf(tmr);
   let seen = lsGet(REMIND_SEEN);
   const [, m, d] = tmr.split("-").map(Number),
-    text = sp ? `${sp.emo} 明天（${m}/${d}）是${sp.text}，記得準備一下喔` : "";
+    text = sp ? `${sp.emo} 明天 ${m}/${d} 是${sp.text}` : "";
   setNudge("remindNudge", !!(sp && dataReady && seen !== tmr), text, "calendar", "看月曆", "知道了", () => {
     lsSet(REMIND_SEEN, tmr);
     renderRemind();
