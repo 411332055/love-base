@@ -867,7 +867,11 @@ function renderStreak() {
     `<div class="stk-top"><div class="stk-n${n ? "" : " zero"}">${ico("flame")}<span>連續</span><b class="num">${n}</b><span>天</span></div>` +
     `<div class="stk-week" aria-label="這週的簽到">${week.join("")}</div></div>` +
     `<div class="stk-sub"><span>再 ${STREAK_STEP - (n % STREAK_STEP)} 天 +${STREAK_BONUS} XP</span><span>${ico("ticket")}補簽卡 ${Math.max(0, cards)} 張</span>` +
-    `<span class="stk-who">今天：${NAMES.map((nm) => `${avatar(nm)}${nm}${todayWho.has(nm) ? ico("check") : "還沒"}`).join("　")}</span></div>` +
+    `<span class="stk-who">今天：${NAMES.map((nm) => {
+      const ok = todayWho.has(nm),
+        love = nm !== myName() && store.hugs.some((h) => h.by === nm && !h.backAt);
+      return `<span class="pal${ok ? " ok" : ""}">${face(nm, { mood: love ? "love" : ok ? "happy" : "sleepy", deco: avDeco(nm) })}<b>${nm}</b>${ok ? ico("check") : "<small>還沒</small>"}</span>`;
+    }).join("")}</span></div>` +
     `${repair ? `<button class="btn" type="button" id="fixBtn">補上 ${gap.length > 1 ? `${md(gap[gap.length - 1])}～${md(gap[0])}（用 ${gap.length} 張）` : md(c)}</button>` : ""}`;
   if (renderStreak.html !== stkHtml) {
     renderStreak.html = stkHtml;
@@ -3779,6 +3783,238 @@ const avatar = (n) =>
 function myName() {
   return lsGet(NAME_KEY);
 }
+// ===== 兩個人的小角色（開場、今天頁那排用；其他地方的小頭像太小，還是用 avatar()） =====
+// face(名字, { mood, deco })：mood＝normal 平常／happy 今天完成了（眼睛彎彎）／sleepy 還沒完成（打瞌睡）／love 在想你（愛心眼）
+// deco＝xmas 聖誕帽＋圍巾（12 月）／bday 派對帽（壽星）／heart 捧著愛心（情人節等）／party 派對眼鏡（跨年、元旦）
+const AV_PINK = "#ff5c93";
+function face(n, o = {}) {
+  const ice = n === NAMES[0],
+    mood = o.mood || "normal",
+    deco = o.deco || "",
+    E = ice ? [9.6, 12.05, 14.4] : [9.8, 14.25, 14.2], // 左眼 x、眼睛 y、右眼 x
+    M = ice ? [12, 15.3] : [12, 17.1],
+    C = ice ? [8, 14.3, 16] : [8.3, 16.3, 15.7],
+    top = ice ? 4.5 : 8.6,
+    p = (d, st = "") => `<path d="${d}"${st ? ` style="${st}"` : ""}/>`;
+  const eye = (x) => {
+    const y = E[1];
+    if (mood === "happy") return p(`M${x - 1} ${y + 0.45}l1 -1l1 1`);
+    if (mood === "sleepy") return p(`M${x - 1} ${y - 0.1}q1 .9 2 0`);
+    if (mood === "love")
+      return p(
+        `M${x} ${y + 1.2}l-1.3 -1.3a.78 .78 0 0 1 1.3 -1a.78 .78 0 0 1 1.3 1z`,
+        `fill:${AV_PINK};stroke:${AV_PINK};stroke-width:.7`,
+      );
+    return p(`M${x} ${y - 0.65}v1.3`);
+  };
+  const [mx, my] = M,
+    mouth =
+      mood === "happy"
+        ? p(`M${mx - 2.1} ${my - 0.3}c1.2 1.5 3 1.5 4.2 0`)
+        : mood === "sleepy"
+          ? p(`M${mx - 0.55} ${my + 0.1}a.55 .55 0 1 0 1.1 0a.55 .55 0 1 0 -1.1 0`)
+          : p(ice ? `M${mx - 1.9} ${my - 0.1}c1.1 .9 2.7 .9 3.8 0` : `M${mx - 1.6} ${my - 0.1}c.9 .7 2.3 .7 3.2 0`);
+  const cheek = (x) => `<circle class="ck" cx="${x}" cy="${C[1]}" r="1.15" style="fill:${AV_PINK};stroke:none"/>`;
+  const body = ice
+    ? p("M7 4.5h10a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3z") +
+      p("M7.3 9c.15 -1.1 .85 -1.8 1.9 -2")
+    : p("M6 14.6a6 6 0 1 0 12 0a6 6 0 1 0 -12 0");
+  const sprout = ice
+    ? ""
+    : `<g class="sprout">${p("M12 8.6v-2.4")}${p("M12 6.3c-.4 -1.9 -1.9 -3.1 -4.1 -3.1c.3 2 1.8 3.2 4.1 3.1z")}${p("M12 6.3c.4 -1.6 1.8 -2.7 3.6 -2.7c-.3 1.7 -1.6 2.8 -3.6 2.7z")}</g>`;
+  // 帽子畫在頭頂（夏夏的小芽從帽子上穿出來）
+  const hatL = ice ? 5 : 6.6,
+    hatR = ice ? 19 : 17.4,
+    yb = top + 0.6;
+  let behind = "",
+    front = "";
+  if (deco === "xmas") {
+    behind += p(
+      `M${hatL + 0.8} ${yb - 1}c.4 -4.4 3 -7 6.3 -7c2.6 0 4.6 1.8 5.6 5l-.8 2z`,
+      "fill:#ff4d5e;stroke:#d92f45;stroke-width:.8",
+    );
+    front +=
+      `<rect x="${hatL}" y="${yb - 1.6}" width="${hatR - hatL}" height="2.7" rx="1.35" style="fill:#fff;stroke:#e9d6dc;stroke-width:.6"/>` +
+      `<circle cx="${hatR + 0.6}" cy="${yb - 3.6}" r="1.5" style="fill:#fff;stroke:#e9d6dc;stroke-width:.6"/>`;
+    front += ice
+      ? p(
+          "M4.2 16.6h15.6v2.4a.9 .9 0 0 1 -.9 .9h-13.8a.9 .9 0 0 1 -.9 -.9z",
+          "fill:#ff4d5e;stroke:#d92f45;stroke-width:.7",
+        ) + p("M15 19.6l.8 3.4l2.2 -.4l-.9 -3", "fill:#ff4d5e;stroke:#d92f45;stroke-width:.7")
+      : p("M7.6 19.7h8.8a1 1 0 0 1 0 2h-8.8a1 1 0 0 1 0 -2z", "fill:#ff4d5e;stroke:#d92f45;stroke-width:.7") +
+        p("M13.8 21.5l.6 2.6l1.9 -.3l-.7 -2.4", "fill:#ff4d5e;stroke:#d92f45;stroke-width:.7");
+  } else if (deco === "bday") {
+    const cx = (hatL + hatR) / 2;
+    behind += p(
+      `M${cx - 3.4} ${yb}L${cx} ${yb - 7.5}L${cx + 3.4} ${yb}z`,
+      "fill:#ffb300;stroke:#e08a00;stroke-width:.7",
+    );
+    front +=
+      p(`M${cx - 2.2} ${yb - 2.6}l4.4 -1.4M${cx - 1.2} ${yb - 5}l2.4 -.8`, "stroke:#ff4d8b;stroke-width:1") +
+      `<circle cx="${cx}" cy="${yb - 7.9}" r="1.2" style="fill:#ff4d8b;stroke:none"/>`;
+  } else if (deco === "heart") {
+    front += p(
+      `M21.2 22.4l-2.6 -2.6a1.6 1.6 0 0 1 2.6 -2a1.6 1.6 0 0 1 2.6 2z`,
+      `fill:${AV_PINK};stroke:#e8467f;stroke-width:.7`,
+    );
+  } else if (deco === "party") {
+    const [lx, y, rx] = E;
+    front +=
+      `<circle cx="${lx}" cy="${y}" r="2.2" style="stroke:#ffb300;stroke-width:1.1"/><circle cx="${rx}" cy="${y}" r="2.2" style="stroke:#ffb300;stroke-width:1.1"/>` +
+      p(`M${lx + 2.2} ${y}h${rx - lx - 4.4}`, "stroke:#ffb300;stroke-width:1.1");
+  }
+  const zz =
+    mood === "sleepy"
+      ? `<g class="zz" style="stroke-width:1.1">${p("M20.5 2.2h2l-2 2h2")}${p("M23.3 -1.4h1.5l-1.5 1.5h1.5")}</g>`
+      : "";
+  const blush = mood === "love" || mood === "happy" ? `${cheek(C[0])}${cheek(C[2])}` : "";
+  return (
+    `<span class="av ${ice ? "av-i" : "av-l"} m-${mood}${deco ? " d-" + deco : ""}" data-av="${esc(n)}" role="img" aria-label="${esc(n)}">` +
+    `<svg viewBox="-2 -6 28 31" aria-hidden="true">${behind}<g class="bd">${body}${sprout}${blush}${eye(E[0])}${eye(E[2])}${mouth}</g>${front}${zz}</svg></span>`
+  );
+}
+// 今天適合的裝扮：壽星戴派對帽＞跨年元旦派對眼鏡＞情人節等捧愛心＞12 月聖誕帽
+function avDeco(n) {
+  const t = today(),
+    m = t.getMonth() + 1,
+    d = t.getDate(),
+    md = m * 100 + d,
+    qx = { 2027: 808, 2028: 826, 2029: 816, 2030: 805, 2031: 824, 2032: 812 }[t.getFullYear()];
+  if (lsJson("love-base-bdays", []).some((b) => b[0] === n && b[1] === m && b[2] === d)) return "bday";
+  if (md === 1231 || md === 101) return "party";
+  if ([214, 314, 520, qx].includes(md)) return "heart";
+  if (m === 12) return "xmas";
+  return "";
+}
+// 點小角色：冰塊抖一下掉冰屑、小芽的葉子轉一圈冒出新葉子；2.5 秒內連點 5 下＝彩蛋（畫面上的小角色一起轉圈、中間冒愛心）
+let avTaps = [];
+function avBits(el, kind) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = el.getBoundingClientRect(),
+    n = kind === "ice" ? 5 : 3;
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement("i");
+    b.className = "av-bit " + kind;
+    b.style.left = r.left + r.width / 2 + "px";
+    b.style.top = r.top + (kind === "ice" ? r.height * 0.7 : r.height * 0.15) + "px";
+    document.body.append(b);
+    const dx = (Math.random() - 0.5) * 46,
+      dy = kind === "ice" ? 22 + Math.random() * 20 : -(18 + Math.random() * 16);
+    b.animate(
+      [
+        { transform: "translate(-50%,-50%) scale(1) rotate(0)", opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.6) rotate(${dx * 6}deg)`,
+          opacity: 0,
+        },
+      ],
+      { duration: 650 + Math.random() * 250, easing: "cubic-bezier(.2,.7,.4,1)" },
+    ).onfinish = () => b.remove();
+  }
+}
+document.addEventListener(
+  "click",
+  (ev) => {
+    const a = ev.target.closest(".av[data-av]");
+    if (!a || a.closest(".splash")) return;
+    ev.stopPropagation();
+    haptic(15);
+    const now = Date.now();
+    avTaps = avTaps.filter((t) => now - t < 2500).concat(now);
+    if (avTaps.length >= 5) {
+      avTaps = [];
+      document.querySelectorAll(".av[data-av]").forEach((x) => {
+        x.classList.remove("egg");
+        void x.offsetWidth;
+        x.classList.add("egg");
+        setTimeout(() => x.classList.remove("egg"), 1100);
+      });
+      popFloat(a, "💞");
+      return;
+    }
+    a.classList.remove("poke");
+    void a.offsetWidth;
+    a.classList.add("poke");
+    setTimeout(() => a.classList.remove("poke"), 700);
+    avBits(a, a.classList.contains("av-i") ? "ice" : "leaf");
+  },
+  true,
+);
+// 送出想你：自己的小角色丟一顆愛心飛到對方的小角色，對方接到時臉紅（兩個都在畫面上才播）
+function missFly() {
+  const me = myName(),
+    other = NAMES.find((x) => x !== me),
+    vis = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return r.width && r.bottom > 0 && r.top < innerHeight ? r : null;
+    },
+    to = document.querySelector(`#streak .av[data-av="${other}"]`),
+    from = document.querySelector(`#streak .av[data-av="${me}"]`),
+    a = vis(from) || vis($("missBtn")),
+    b = vis(to);
+  if (!a || !b || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const h = document.createElement("i");
+  h.className = "av-fly";
+  h.innerHTML = ico("heart");
+  h.style.left = a.left + a.width / 2 + "px";
+  h.style.top = a.top + a.height / 2 + "px";
+  document.body.append(h);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2),
+    dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  h.animate(
+    [
+      { transform: "translate(-50%,-50%) scale(.4)", opacity: 0 },
+      {
+        transform: `translate(calc(-50% + ${dx * 0.5}px),calc(-50% + ${dy * 0.5 - 46}px)) scale(1.25)`,
+        opacity: 1,
+        offset: 0.5,
+      },
+      { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.7)`, opacity: 0.9 },
+    ],
+    { duration: 820, easing: "cubic-bezier(.4,0,.3,1)" },
+  ).onfinish = () => {
+    h.remove();
+    to.classList.add("blush");
+    to.classList.remove("poke");
+    void to.offsetWidth;
+    to.classList.add("poke");
+    setTimeout(() => to.classList.remove("blush", "poke"), 1800);
+  };
+}
+// 開場：兩個小頭像換成小角色（有節日裝扮）。app.js 跑完、開場開始播之前先換一次
+function splashFaces(love) {
+  const sp = $("splash");
+  if (!sp) return;
+  [".sn1", ".sn2"].forEach((sel, i) => {
+    const el = sp.querySelector(sel),
+      n = NAMES[i];
+    if (!el) return;
+    const old = el.querySelector("svg, .av");
+    if (old) old.remove();
+    el.insertAdjacentHTML("afterbegin", face(n, { mood: love === n ? "love" : "normal", deco: avDeco(n) }));
+  });
+}
+// 開場的小劇場（資料到了、卡片飛走前演一段）：對方在想你→對方變愛心眼、跑過來蹭一下；昨天兩個人都完成→一起跳、冒愛心；
+// 三天以上兩個人都沒寫日記→先背對背再轉回來碰頭。有演就回傳 true（卡片多停一下）
+function splashAct(sp) {
+  const me = myName(),
+    other = NAMES.find((x) => x !== me),
+    miss = NAMES.includes(me) && store.hugs.some((h) => h.by === other && !h.backAt),
+    tk = key(today()),
+    both = activeDays().has(key(addDays(today(), -1))),
+    apart = entries.length > 0 && !entries.some((e) => e.date && e.date >= key(addDays(today(), -3)) && e.date <= tk),
+    play = miss ? "miss" : both ? "both" : apart ? "apart" : "";
+  if (!play || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if (miss) splashFaces(other);
+  const names = sp.querySelector(".splash-names");
+  if (names && play !== "apart" && !names.querySelector(".sn-h"))
+    names.insertAdjacentHTML("beforeend", `<i class="sn-h">${ico("heart")}</i>`);
+  sp.classList.add("st-" + play);
+  if (miss) sp.classList.add(other === NAMES[0] ? "st-from1" : "st-from2");
+  return true;
+}
+
 let who = "all";
 function byChip(n) {
   if (!n) return '<span class="by">未署名</span>';
@@ -7687,6 +7923,7 @@ async function sendMiss(btn) {
   btn.classList.remove("beat");
   void btn.offsetWidth;
   btn.classList.add("beat");
+  missFly();
   try {
     if (mine) {
       const n = (mine.n || 1) + 1,
@@ -11762,6 +11999,7 @@ booted = true;
 setTimeout(() => document.documentElement.classList.remove("no-anchor"), 3000);
 // 開場動畫：等這支程式跑完、手機有空了才開始播（sp-go），不然慢的手機在載入程式時動畫會卡住、數字一口氣跳完
 // 流程：開始播 1.3 秒後（首頁資料還沒到就最多再等 1.5 秒）卡片飛到首頁的數字 → 飛完 0.55 秒才收掉（一個接一個，不會擠在一起）
+safeRun(splashFaces);
 if (window.__spGo) window.__spGo();
 (function endBoot() {
   if (!R.classList.contains("sp-go")) return requestAnimationFrame(endBoot);
@@ -11793,6 +12031,7 @@ function splashNews() {
 function splashFly(sp) {
   const t0 = Date.now();
   let news = false,
+    acted = false,
     done = false,
     tm = 0;
   // 點一下就跳過：不等資料、不等新動態，數字直接跳到今天
@@ -11806,6 +12045,10 @@ function splashFly(sp) {
   const fly = (skip) => {
     if (sp.hidden || done) return;
     if (!skip && !dataReady && Date.now() - t0 < 2800) return (tm = setTimeout(fly, 120));
+    if (!skip && !acted) {
+      acted = true;
+      if (splashAct(sp)) return (tm = setTimeout(fly, 1500));
+    }
     const sub = $("splashSub"),
       txt = !skip && !news && !R.classList.contains("sp-day") ? splashNews() : "";
     if (txt && sub) {
@@ -11852,6 +12095,9 @@ document.addEventListener("visibilitychange", () => {
     sp.style.removeProperty("--fx");
     sp.style.removeProperty("--fy");
     sp.classList.add("sp-wait");
+    sp.classList.remove("st-miss", "st-both", "st-apart", "st-from1", "st-from2");
+    sp.querySelector(".sn-h")?.remove();
+    splashFaces();
     sp.hidden = false;
     const sub = $("splashSub");
     if (sub && sub.classList.contains("news")) {

@@ -1012,7 +1012,10 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .stk-sub>span:not(.stk-who){padding:3px 10px;border-radius:99px;background:var(--sunk);border:.5px solid var(--line)}
 .stk-sub svg.ic{width:14px;height:14px;margin:0!important;color:var(--muted)!important}
 .stk-sub svg.who{width:14px;height:14px}
-.stk-who{flex-basis:100%}
+.stk-who{flex-basis:100%;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.stk-who .pal{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.stk-who .pal b{font-weight:700}.stk-who .pal small{font-size:12px;color:var(--muted)}
+.stk-who .pal .av svg{width:30px;height:33px}
 .streak .btn{align-self:flex-start;padding:6px 14px;font-size:13px}
 .stk-who svg.ic:not(.who){color:var(--pink)!important;margin-left:2px!important}
 /* 月度回顧、回憶書：0 的格子調淡 */
@@ -1482,3 +1485,56 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .dc-title-edit{margin-top:-2px}
 .tl li .inline-edit{grid-column:2/-1}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tabbar a[aria-current="true"],.todo .row.between .num){color:color-mix(in srgb,var(--pink) 72%,#fff)}}
+
+/* ===== 兩個人的小角色（face()） ===== */
+.av{display:inline-flex;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative}
+.av svg{display:block;width:28px;height:31px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.av-i{color:var(--ice)}.av-l{color:var(--leaf)}
+.av .ck{opacity:.45}
+.av .bd{transform-origin:50% 85%;transform-box:fill-box}
+.av .sprout{transform-origin:50% 100%;transform-box:fill-box}
+/* 完成了：偶爾開心地跳一下；打瞌睡：慢慢呼吸、頭上的 z 飄起來；愛心眼：輕輕晃 */
+.av.m-happy .bd{animation:avHop 4.5s ease-in-out infinite}
+.av.m-sleepy .bd{animation:avBreath 3.2s ease-in-out infinite}
+.av .zz{animation:avZz 2.6s ease-in-out infinite;transform-box:fill-box}
+.av.m-love .bd{animation:avSway 2.4s ease-in-out infinite}
+@keyframes avHop{0%,82%,100%{transform:none}86%{transform:translateY(-3px) scale(1.04,.97)}90%{transform:translateY(0) scale(1.05,.94)}94%{transform:translateY(-1.5px)}}
+@keyframes avBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.025,.975)}}
+@keyframes avZz{0%{opacity:0;transform:translate(-2px,2px)}30%,70%{opacity:.85}100%{opacity:0;transform:translate(2px,-3px)}}
+@keyframes avSway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+/* 點一下：冰塊抖、小芽的葉子轉一圈；臉紅（接到想你）；彩蛋轉圈 */
+.av-i.poke .bd{animation:avShake .5s ease}
+.av-l.poke .sprout{animation:avSpin .6s cubic-bezier(.34,1.4,.64,1)}
+.av-l.poke .bd{animation:avBoing .5s ease}
+.av.blush .ck{opacity:.9;animation:avBlush 1.6s ease}
+.av.egg svg{animation:avEgg 1s cubic-bezier(.34,1.3,.64,1)}
+@keyframes avShake{0%,100%{transform:none}20%{transform:translateX(-2px) rotate(-6deg)}40%{transform:translateX(2px) rotate(6deg)}60%{transform:translateX(-1.5px) rotate(-4deg)}80%{transform:translateX(1px) rotate(2deg)}}
+@keyframes avSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes avBoing{0%,100%{transform:none}35%{transform:scale(1.08,.92)}65%{transform:scale(.96,1.05)}}
+@keyframes avBlush{0%{opacity:.45}30%{opacity:1}100%{opacity:.9}}
+@keyframes avEgg{0%{transform:none}60%{transform:rotate(380deg) scale(1.15)}100%{transform:rotate(360deg)}}
+.av-bit{position:fixed;z-index:80;pointer-events:none;width:5px;height:5px;border-radius:1.5px;background:color-mix(in srgb,var(--ice) 75%,#fff)}
+.av-bit.leaf{width:8px;height:5px;border-radius:0 6px 0 6px;background:var(--leaf)}
+.av-fly{position:fixed;z-index:80;pointer-events:none;color:#ff5c93;filter:drop-shadow(0 0 6px rgba(255,92,147,.6))}
+.av-fly svg.ic{width:24px;height:24px;margin:0;fill:#ff5c93}
+/* 開場：小角色大一點 */
+.splash-names{position:relative}
+.splash-names .av svg{width:30px;height:33px}
+.splash-names .sn{gap:4px}
+/* 開場小劇場（資料到了才加 st-*，所以動畫從加上去那一刻算；動在 .av 上，不影響滑進來的動畫） */
+.sn-h{position:absolute;left:50%;top:-22px;margin-left:-11px;color:#ff5c93;opacity:0}
+.sn-h svg.ic{width:22px;height:22px;margin:0;fill:#ff5c93;filter:drop-shadow(0 0 6px rgba(255,92,147,.6))}
+.st-miss .sn-h{animation:snHeart .8s cubic-bezier(.34,1.56,.64,1) .55s forwards}
+.st-both .sn-h{animation:snHeart .8s cubic-bezier(.34,1.56,.64,1) .45s forwards}
+@keyframes snHeart{0%{opacity:0;transform:translateY(8px) scale(.3)}60%{opacity:1;transform:translateY(-4px) scale(1.2)}100%{opacity:1;transform:none}}
+.st-miss.st-from2 .sn2 .av{animation:snNuz2 1s ease-in-out .1s}
+.st-miss.st-from1 .sn1 .av{animation:snNuz1 1s ease-in-out .1s}
+@keyframes snNuz2{0%,100%{transform:none}25%{transform:translateX(-10px) rotate(-12deg)}50%{transform:translateX(-8px) rotate(4deg)}75%{transform:translateX(-10px) rotate(-9deg)}}
+@keyframes snNuz1{0%,100%{transform:none}25%{transform:translateX(10px) rotate(12deg)}50%{transform:translateX(8px) rotate(-4deg)}75%{transform:translateX(10px) rotate(9deg)}}
+.st-both .splash-names .av{animation:snHopB .9s ease-out .1s}
+@keyframes snHopB{0%,100%{transform:none}25%{transform:translateY(-9px) scale(1.06,.95)}50%{transform:none}72%{transform:translateY(-5px)}}
+.st-apart .sn1 .av{animation:snAp1 1.4s ease-in-out .05s}
+.st-apart .sn2 .av{animation:snAp2 1.4s ease-in-out .05s}
+@keyframes snAp1{0%{transform:none}25%,60%{transform:translateX(-10px) rotate(-30deg) scale(.9);opacity:.7}85%{transform:translateX(4px) rotate(8deg)}100%{transform:none}}
+@keyframes snAp2{0%{transform:none}25%,60%{transform:translateX(10px) rotate(30deg) scale(.9);opacity:.7}85%{transform:translateX(-4px) rotate(-8deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.av .bd,.av .zz,.av .sprout,.av svg,.sn-h{animation:none!important}.sn-h{opacity:1}}
