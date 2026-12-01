@@ -2862,6 +2862,8 @@ async function showGo(i) {
   bar.classList.remove("run");
   void bar.offsetWidth;
   bar.classList.add("run");
+  s.start = Date.now();
+  s.left = SHOW_MS;
   if (!s.paused) s.t = setTimeout(() => showGo(s.i + 1), SHOW_MS);
 }
 function showToggle() {
@@ -2898,41 +2900,68 @@ $("showClose").onclick = (e) => {
   stopShowByUser();
 };
 (() => {
+  // 跟 IG 限時動態一樣：點右邊下一張、點左邊上一張、按住暫停（放開繼續）、左右滑換張、往下滑結束
   const w = $("slideshow");
   let x0 = null,
-    y0 = 0;
-  w.addEventListener(
-    "touchstart",
-    (e) => {
-      if (e.target.closest(".show-btn")) return;
-      x0 = e.touches[0].clientX;
-      y0 = e.touches[0].clientY;
-    },
-    { passive: true },
-  );
-  w.addEventListener("touchend", (e) => {
-    if (x0 === null) return;
-    const t = e.changedTouches[0],
-      dx = t.clientX - x0,
-      dy = t.clientY - y0;
+    y0 = 0,
+    t0 = 0,
+    holdT = 0,
+    held = false;
+  const hold = (on) => {
+    if (!show || held === on || show.paused) return;
+    held = on;
+    w.classList.toggle("paused", on);
+    if (on) {
+      clearTimeout(show.t);
+      show.left -= Date.now() - show.start;
+    } else {
+      show.start = Date.now();
+      const s = show;
+      s.t = setTimeout(() => showGo(s.i + 1), Math.max(300, s.left));
+    }
+  };
+  const down = (x, y, ev) => {
+    if (ev.target.closest(".show-btn")) return;
+    x0 = x;
+    y0 = y;
+    t0 = Date.now();
+    holdT = setTimeout(() => hold(true), 220);
+  };
+  const up = (x, y) => {
+    clearTimeout(holdT);
+    if (x0 === null || !show) return;
+    const dx = x - x0,
+      dy = y - y0,
+      wasHeld = held;
     x0 = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-      e.preventDefault();
+    if (wasHeld) {
+      hold(false);
+      return;
+    }
+    if (dy > 90 && dy > Math.abs(dx)) stopShowByUser();
+    else if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
       haptic(10);
       showGo(show.i + (dx < 0 ? 1 : -1));
-    } else if (dy > 90 && dy > Math.abs(dx)) {
-      e.preventDefault();
-      stopShowByUser();
-    } else if (Math.hypot(dx, dy) < 10) {
-      e.preventDefault();
-      showToggle();
+    } else if (Date.now() - t0 < 400 && Math.hypot(dx, dy) < 12) {
+      haptic(8);
+      // 暫停中點一下就繼續；不然點左邊三分之一上一張、其他地方下一張
+      if (show.paused) showToggle();
+      else showGo(show.i + (x < innerWidth / 3 ? -1 : 1));
     }
-  });
-  // 電腦：點畫面暫停、方向鍵換張、Esc 結束
-  w.addEventListener("click", (e) => {
+  };
+  w.addEventListener("touchstart", (e) => down(e.touches[0].clientX, e.touches[0].clientY, e), { passive: true });
+  w.addEventListener("touchend", (e) => {
     if (e.target.closest(".show-btn")) return;
-    showToggle();
+    e.preventDefault();
+    up(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
   });
+  w.addEventListener("touchcancel", () => {
+    clearTimeout(holdT);
+    x0 = null;
+    hold(false);
+  });
+  w.addEventListener("mousedown", (e) => !e.button && down(e.clientX, e.clientY, e));
+  w.addEventListener("mouseup", (e) => !e.target.closest(".show-btn") && up(e.clientX, e.clientY));
   document.addEventListener("keydown", (e) => {
     if (!show) return;
     if (e.key === "Escape") stopShowByUser();

@@ -225,7 +225,7 @@
 - 慶祝畫面 `celebrate({icon, title, sub, btn, act, tone, color})`：全螢幕撒彩帶（`confettiBurst`）＋中間卡片彈出，好幾個會排隊，開場動畫還在播時會等。用在：升到新稱號（`checkTitleUp`，`love-base-title-seen` 記這台手機看過的最高稱號，第一次打開只記下不慶祝）、特別的日子（`maybeDayParty`，用月曆的 `specialOf()` 判斷週年／生日／紀念日／滿月／七夕，`love-base-party-day` 一天一次，那天首頁卡片 `.party-day` 會發光）。
 - 週年回顧（`openRecap(第幾年)`，`#recap`）：像限時動態一頁一頁滑，`recapData()` 算資料、`recapPages()` 組每一頁（封面、數字、最幸福的一天、最常吃的、最常按的表情和心情、最好笑的一刻和一題抽題、完成的心願、照片拼貼），沒資料的頁自動跳過。每頁 6.5 秒，點右邊下一頁、左邊上一頁、按住暫停、往下滑或返回鍵結束。入口：回憶書年度總結封面下的「播放這一年的回顧」、週年那天的慶祝畫面。「最常吃的」同一天兩個人都寫同一樣只算一次。
 - 沒網路也能看最近的照片：最近 40 張的大圖存在 `love-base-pics-1` 快取（`picKeep`／`picKept`／`picKeepTrim`），看過的順便存，打開網站 20 秒後在背景補齊（省數據、行動網路不補）；沒網路時 `fetchPicImg` 先從這裡拿。
-- 照片牆上面有篩選（`phFilter`：全部／我的／對方的／有一句話）和輪播按鈕 `#phPlay`。輪播（`startShow`／`showGo`／`stopShow`，`#slideshow`）照篩選從最舊播到最新，每張 4.6 秒淡入淡出加慢慢放大，點畫面暫停、左右滑換張、往下滑或返回鍵結束（`pushState({show:1})`），切到背景會自動暫停；照片放在上下兩條字中間，說明不疊在照片上。
+- 照片牆上面有篩選（`phFilter`：全部／我的／對方的／有一句話）和輪播按鈕 `#phPlay`。輪播（`startShow`／`showGo`／`stopShow`，`#slideshow`）照篩選從最舊播到最新，每張 4.6 秒淡入淡出加慢慢放大，操作跟 IG 限時動態一樣：點右邊下一張、點左邊三分之一上一張、按住暫停放開繼續、左右滑換張、往下滑或返回鍵結束（`pushState({show:1})`），切到背景會自動暫停；照片放在上下兩條字中間，說明不疊在照片上。
 - 今天的心情下面一排快速選（`MOODS`、`#moodChips`）：點了用「、」接進輸入框，再點拿掉；程式改輸入框的值之後要呼叫 `syncMoodChips()`。
 - 約會提醒（`renderPlanNudge`）三種：明天有約會、今天有約會且傍晚 6 點後（提醒傳照片、變成回憶）、過了日期還沒變成回憶；點了捲到那張約會卡（`scrollToDate`）。
 - 照片牆往下滑快到底（800px 內）就自動載入更早的 30 張（`loadMorePhotos`，IntersectionObserver 看 `#wallMore`）；載完內容還不夠長時會接著再載。`#wallMore` 按鈕留著當備用。照片牆一天一組比對（`wallDayHtml`，每組有 `data-day`）：沒變的日期整組留著，只重畫新的或有變動的那天，載入更多時前面的照片不會重新解碼。
