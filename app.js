@@ -4387,7 +4387,7 @@ function renderDraw() {
     $("reveal").innerHTML = shownAns
       .map(
         (a) =>
-          `<div class="rev-row"><span><b>${esc(nameOf(a.by))}</b>${esc(a.text)}</span>` +
+          `<div class="rev-row${a.by === NAMES[0] ? " rev-ice" : a.by === NAMES[1] ? " rev-leaf" : ""}"><span><b>${esc(nameOf(a.by))}</b>${esc(a.text)}</span>` +
           `${a.by === myName() && !over ? `<button type="button" class="btn ghost small ans-edit" id="ansEditBtn">${ansEditing ? ico("x") + "取消修改" : ico("pencil") + "修改答案"}</button>` : ""}</div>`,
       )
       .join("");
@@ -5230,7 +5230,7 @@ function renderDates() {
       `<div class="dc-title"><b>${esc(d.title || "約會")}</b><span class="date-when${late ? " late" : ""}">${dateWhen(d.date)}` +
       `${stops.length ? ` · ${stops.length} 站` : ""}</span></div>` +
       `<button type="button" class="dc-more" data-more aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button></header>` +
-      `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost" type="button" data-dtitle="${esc(d.id)}">改名稱</button><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
+      `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost small" type="button" data-dtitle="${esc(d.id)}">改名稱</button><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
       (stops.length
         ? `<ol class="stops tl edit">${stops
             .map(
@@ -6603,8 +6603,8 @@ function dayDetailHtml(k, where) {
     (head || where === "cal"
       ? `<article class="entry">${where === "cal" ? `<header><b>${label}</b></header>` : ""}` +
         `${pls.map((d) => `<div class="cal-date"><b>${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
-        `${ws.map((w) => `<div>${ico("check")}一起做到了：${esc(w.text)}</div>`).join("")}` +
-        `${caps.map((c) => `<div>${ico("hourglass")}打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</div>`).join("")}` +
+        `${ws.map((w) => `<div class="cal-tag cal-ok">${ico("check")}<span>一起做到了：${esc(w.text)}</span></div>`).join("")}` +
+        `${caps.map((c) => `<div class="cal-tag cal-cap">${ico("hourglass")}<span>打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</span></div>`).join("")}` +
         `${miss.length ? `<div class="cal-miss">${ico("heart")}${miss.map(([n, c]) => `${esc(n)}想${esc(NAMES.find((x) => x !== n) || "對方")} ${c} 次`).join("、")}</div>` : ""}` +
         `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>`
       : "") +

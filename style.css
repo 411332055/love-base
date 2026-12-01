@@ -10,7 +10,7 @@
   --card-shadow:var(--glass-rim),0 10px 24px -10px rgba(190,65,115,.14),0 2px 8px -2px rgba(190,65,115,.06);
   --in-shadow:inset 0 1px 2px rgba(175,50,100,.06),inset 0 -1px 1px rgba(255,255,255,.82);
   --bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 14%,rgba(255,140,185,.28) 0%,transparent 48%),radial-gradient(circle at 88% 18%,rgba(255,205,145,.24) 0%,transparent 48%),radial-gradient(circle at 84% 78%,rgba(255,165,200,.22) 0%,transparent 52%),radial-gradient(circle at 16% 84%,rgba(255,218,175,.2) 0%,transparent 50%);
-  --top-shine:linear-gradient(90deg,transparent,rgba(255,255,255,.98) 50%,transparent);
+  --top-shine:linear-gradient(90deg,transparent,rgba(255,255,255,.98) 50%,transparent); --card-shine:rgba(255,255,255,.72);
   --seg-bg:var(--sunk); --seg-shadow:var(--in-shadow); --sub-shadow:var(--in-shadow),0 10px 24px -8px rgba(205,60,115,.14);
   --seg-pill-shadow:inset 0 1px .5px rgba(255,255,255,.55),0 1px 4px rgba(195,45,95,.25);
   --tab-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(235,69,126,.14),0 0 0 1px rgba(235,69,126,.12),0 14px 34px -6px rgba(90,20,55,.22);
@@ -32,7 +32,7 @@
   --card-shadow:var(--glass-rim),0 0 0 .5px rgba(255,200,225,.1),0 10px 24px -12px rgba(0,0,0,.55);
   --in-shadow:inset 0 1.5px 3px rgba(0,0,0,.38),inset 0 -1px 1px rgba(255,220,240,.1);
   --bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 16%,rgba(255,85,155,.26) 0%,transparent 48%),radial-gradient(circle at 88% 20%,rgba(247,185,75,.18) 0%,transparent 46%),radial-gradient(circle at 82% 80%,rgba(165,90,235,.2) 0%,transparent 50%),radial-gradient(circle at 16% 84%,rgba(255,115,170,.16) 0%,transparent 46%);
-  --top-shine:linear-gradient(90deg,transparent,rgba(255,235,245,.68) 50%,transparent);
+  --top-shine:linear-gradient(90deg,transparent,rgba(255,235,245,.68) 50%,transparent); --card-shine:rgba(255,220,240,.08);
   --seg-bg:var(--glass-bg); --seg-shadow:var(--card-shadow); --sub-shadow:var(--card-shadow);
   --seg-pill-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),0 4px 12px -2px color-mix(in srgb,var(--pink) 42%,transparent);
   --tab-shadow:var(--glass-rim),0 0 0 1px rgba(235,69,126,.14),0 14px 34px -6px rgba(90,20,55,.24);
@@ -48,7 +48,7 @@
   --card-shadow:var(--glass-rim),0 0 0 .5px rgba(255,200,225,.1),0 10px 24px -12px rgba(0,0,0,.55);
   --in-shadow:inset 0 1.5px 3px rgba(0,0,0,.38),inset 0 -1px 1px rgba(255,220,240,.1);
   --bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 16%,rgba(255,85,155,.26) 0%,transparent 48%),radial-gradient(circle at 88% 20%,rgba(247,185,75,.18) 0%,transparent 46%),radial-gradient(circle at 82% 80%,rgba(165,90,235,.2) 0%,transparent 50%),radial-gradient(circle at 16% 84%,rgba(255,115,170,.16) 0%,transparent 46%);
-  --top-shine:linear-gradient(90deg,transparent,rgba(255,235,245,.68) 50%,transparent);
+  --top-shine:linear-gradient(90deg,transparent,rgba(255,235,245,.68) 50%,transparent); --card-shine:rgba(255,220,240,.08);
   --seg-bg:var(--glass-bg); --seg-shadow:var(--card-shadow); --sub-shadow:var(--card-shadow);
   --seg-pill-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),0 4px 12px -2px color-mix(in srgb,var(--pink) 42%,transparent);
   --tab-shadow:var(--glass-rim),0 0 0 1px rgba(235,69,126,.14),0 14px 34px -6px rgba(90,20,55,.24);
@@ -204,7 +204,7 @@ textarea{resize:none;min-height:44px;overflow:hidden;line-height:1.55}
 #dSay{min-height:80px}
 .summary{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--fg)}
 .summary .lbl{font-size:13px;color:var(--muted);font-weight:500}
-.hearts{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-items:center;max-width:340px}
+.hearts{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-items:center}
 .hearts button{border:0;background:none;color:var(--muted);min-width:0;height:38px;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;touch-action:pan-y;transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .14s ease}
 .hearts button svg.ic{width:min(24px,6.2vw);height:min(24px,6.2vw);stroke-width:1.6}
 .hearts button.on{color:var(--gold);transform:scale(1.06)}
@@ -234,10 +234,12 @@ textarea{resize:none;min-height:44px;overflow:hidden;line-height:1.55}
 /* iOS 26 Liquid Glass Segmented Control (.filter) — 支援點擊與手指拖曳滑塊 */
 .filter{position:relative;display:flex;align-items:center;gap:0;width:100%;background:var(--seg-bg);border:1px solid var(--line);box-shadow:var(--seg-shadow);padding:4px;border-radius:99px;touch-action:none;user-select:none;-webkit-user-select:none;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .filter:empty{display:none}
-.filter::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--fil-n,2));border-radius:99px;background:linear-gradient(135deg,var(--pink-fill),color-mix(in srgb,var(--pink-fill) 84%,var(--gold)));box-shadow:var(--seg-pill-shadow);transform:translate3d(calc(var(--fil-i,0) * 100%),0,0);transition:transform .26s cubic-bezier(.22,1.22,.36,1);will-change:transform;pointer-events:none;z-index:0}
+.filter::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--fil-n,2));border-radius:99px;background:var(--pink-soft);box-shadow:var(--tab-pill-shadow);transform:translate3d(calc(var(--fil-i,0) * 100%),0,0);transition:transform .26s cubic-bezier(.22,1.22,.36,1);will-change:transform;pointer-events:none;z-index:0}
 .filter.dragging::before{transition:none}
 .filter button:active:not(:disabled){transform:scale(.94);transition-duration:.08s}
-.filter button[aria-pressed="true"]{background:transparent;color:#fff;font-weight:700;box-shadow:none}
+.filter button[aria-pressed="true"]{background:transparent;color:var(--pink);font-weight:700;box-shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .filter button[aria-pressed="true"]{color:color-mix(in srgb,var(--pink) 72%,#fff)}}
+:root[data-theme="dark"] .filter button[aria-pressed="true"]{color:color-mix(in srgb,var(--pink) 72%,#fff)}
 .wish .nw{white-space:nowrap}
 
 .entry dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:14px}
@@ -254,11 +256,12 @@ form.diary.editing{border:1.5px solid var(--pink)}
 
 /* draw */
 .draw{background:var(--glass-bg);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--card-shadow)}
-.card{background:radial-gradient(circle at 15% 15%,rgba(255,255,255,.72),transparent 52%),radial-gradient(circle at 85% 85%,color-mix(in srgb,var(--gold) 22%,transparent),transparent 55%),linear-gradient(135deg,color-mix(in srgb,var(--pink) 22%,var(--pink-soft)),color-mix(in srgb,var(--gold) 20%,var(--pink-soft)));border:1.5px solid color-mix(in srgb,var(--pink) 48%,var(--line));box-shadow:var(--glass-rim),0 10px 24px -6px color-mix(in srgb,var(--pink) 28%,transparent);border-radius:20px;min-height:136px;display:grid;place-items:center;text-align:center;padding:22px 20px;font-size:clamp(18px,4.6vw,21px);font-weight:800;text-wrap:balance}
+.card{background:radial-gradient(circle at 15% 15%,var(--card-shine),transparent 52%),radial-gradient(circle at 85% 85%,color-mix(in srgb,var(--gold) 22%,transparent),transparent 55%),linear-gradient(135deg,color-mix(in srgb,var(--pink) 22%,var(--pink-soft)),color-mix(in srgb,var(--gold) 20%,var(--pink-soft)));border:1.5px solid color-mix(in srgb,var(--pink) 48%,var(--line));box-shadow:var(--glass-rim),0 10px 24px -6px color-mix(in srgb,var(--pink) 28%,transparent);border-radius:20px;min-height:136px;display:grid;place-items:center;text-align:center;padding:22px 20px;font-size:clamp(18px,4.6vw,21px);font-weight:800;text-wrap:balance}
 .card.flip{animation:flip .45s ease}
 @keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
 .draw .btn{width:100%}
 .hint{font-size:12px;color:var(--muted);text-align:center;text-wrap:balance;word-break:keep-all}
+#drawHint{align-self:center;padding:4px 12px;border-radius:99px;background:var(--sunk);border:.5px solid var(--line)}
 
 /* anniversary, wishes, streak, shared draw, capsules, memories */
 .anniv{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:20px;font-weight:800;letter-spacing:.02em}
@@ -310,6 +313,10 @@ a.plan-pill{text-decoration:none}
 .reveal{display:grid;gap:8px}
 .reveal:empty{display:none}
 .reveal div{background:linear-gradient(135deg,var(--pink-soft),color-mix(in srgb,var(--pink) 12%,var(--sunk)));border:1px solid var(--line);box-shadow:var(--glass-rim);border-radius:14px;padding:11px 14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.reveal div.rev-ice{background:linear-gradient(135deg,color-mix(in srgb,var(--ice) 16%,var(--sunk)),var(--sunk));border-color:color-mix(in srgb,var(--ice) 32%,var(--line))}
+.reveal div.rev-ice b{color:var(--ice)}
+.reveal div.rev-leaf{background:linear-gradient(135deg,color-mix(in srgb,var(--leaf) 16%,var(--sunk)),var(--sunk));border-color:color-mix(in srgb,var(--leaf) 32%,var(--line))}
+.reveal div.rev-leaf b{color:var(--leaf)}
 .reveal .rev-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .reveal .rev-row>span{flex:1 1 180px;min-width:0}
 .reveal b{margin-right:8px;color:var(--pink)}
@@ -338,7 +345,7 @@ a.plan-pill{text-decoration:none}
 .filter.seg-sm{width:auto;padding:3px}
 .filter.seg-sm::before{top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--fil-n,2))}
 .filter.seg-sm button{flex:1 0 auto;font-size:12px;padding:5px 11px;min-height:0}
-.h-mean{margin-left:8px;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--gold) 80%,var(--muted))}
+.h-mean{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:99px;background:var(--gold-soft);font-size:12px;font-weight:700;color:var(--gold)}
 .chart .tip{display:inline-flex;align-items:center;gap:2px}
 .chart .tip svg.ic{margin:0}
 .chart svg{display:block;width:100%;height:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:pan-y;-webkit-user-select:none;user-select:none}
@@ -354,6 +361,7 @@ a.plan-pill{text-decoration:none}
 .stat small{font-family:var(--f-body);font-size:12px;font-weight:600;margin-left:2px;-webkit-text-fill-color:var(--muted);color:var(--muted)}
 .stat b{font-family:var(--f-display);font-weight:600;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .best{font-size:14px;overflow-wrap:anywhere}
+.best:not(:empty){display:flex;flex-direction:column;gap:4px;padding:10px 13px;border-radius:14px;background:var(--sunk);border:.5px solid var(--line)}
 .best p{margin:0}
 
 /* iOS Disclosure Lists (details.month & details.rules) */
@@ -621,6 +629,9 @@ details.rules{background:var(--glass-bg);border:.5px solid var(--line);border-ra
 .set-group>details.rules+details.rules::before{content:"";position:absolute;top:0;left:56px;right:0;height:.5px;background:var(--line)}
 .set-group>details.rules[open]{background:color-mix(in srgb,var(--fg) 3%,transparent)}
 details.rules ol{margin:10px 0 4px;padding-left:1.4em}
+#rules details.rules ol{list-style:none;counter-reset:rule;padding:0;margin:12px 0;display:flex;flex-direction:column;gap:10px}
+#rules details.rules ol li{counter-increment:rule;display:flex;align-items:flex-start;gap:10px;line-height:1.55}
+#rules details.rules ol li::before{content:counter(rule);flex:none;width:22px;height:22px;border-radius:50%;background:var(--pink-soft);color:var(--pink);font-size:12px;font-weight:800;display:grid;place-items:center;margin-top:1px}
 @keyframes toastIn{from{opacity:0;transform:translate3d(-50%,14px,0) scale(.92)}to{opacity:1;transform:translate3d(-50%,0,0) scale(1)}}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate3d(-50%,0,0);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid color-mix(in srgb,var(--pink) 34%,var(--line));box-shadow:var(--card-shadow);color:var(--fg);padding:10px 22px;border-radius:99px;font-weight:700;font-size:14px;z-index:55;width:max-content;max-width:calc(100% - 32px);text-align:center;text-wrap:balance;animation:toastIn .26s cubic-bezier(.34,1.56,.64,1)}
 .gate{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);z-index:30;display:grid;place-items:center;padding:16px}
@@ -683,7 +694,8 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 .ph-edit:active{transform:scale(.9)}
 .ph-slot.editing{box-shadow:0 0 0 2.5px var(--pink),0 8px 20px -6px rgba(155,40,85,.24)}
 .ph-slot.editing .ph-edit{background:var(--pink);border-color:#fff}
-.ph-note{font-size:13px;color:var(--muted)}
+.ph-note{font-size:13px;color:var(--fg);padding:7px 12px;border-radius:12px;background:var(--sunk);border:.5px solid var(--line)}
+.ph-note:empty{display:none}
 .wall{display:flex;flex-direction:column;gap:16px}
 .wall-day h3{font-size:14px;color:var(--muted);font-weight:700;margin:0 0 6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3;width:max-content;padding:1px 12px;border-radius:99px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim)}
 .wall-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
@@ -699,7 +711,8 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 .lightbox .nav:active:not(:disabled){transform:translateY(-50%) scale(.92);transition-duration:.08s}
 .lightbox .nav.prev{left:0}.lightbox .nav.next{right:0}
 .lightbox .count,.lightbox .cap,.lightbox form,.lightbox .row{position:relative;z-index:2}
-.lightbox .count{color:#fff;opacity:.8;font-size:13px}
+.lightbox .count{color:#fff;font-size:13px;font-weight:700;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.14);border:.5px solid rgba(255,255,255,.22)}
+#lbDel{color:#ff9494}
 .lightbox form{display:flex;gap:8px;width:100%;max-width:26em}
 .lightbox form input{flex:1;min-width:0;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.24)}
 .lightbox .cap{color:#fff;text-align:center;max-width:36em;font-size:15px;white-space:pre-wrap}
@@ -820,6 +833,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .dc-day b{display:block;font-size:26px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
 .dc-day span{display:block;font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap}
 .dc-day input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dc-day{background:var(--sunk)}}
+:root[data-theme="dark"] .dc-day{background:var(--sunk)}
 .done .dc-day{width:50px;border-top-color:var(--muted);cursor:default}
 .done .dc-day b{font-size:22px}
 .dc-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -884,10 +899,12 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 :root.pop-lock body{overflow:hidden}
 .pop-n{margin-left:8px;font-size:13px;font-weight:600;color:var(--muted)}
 .pop-card .diary{margin:0}
+.pop-card>form.diary{background:var(--sunk);box-shadow:none}
 /* 功能表：2×2 的彩色圖示格子（跟設定頁的圖示同一套） */
 .menu-card{width:min(360px,100%)}
 .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .tiles>.tile{flex:0 0 calc((100% - 8px) / 2)}
+.tiles>.tile:last-child:nth-child(odd){flex:0 0 100%;flex-direction:row;min-height:64px;gap:12px}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:92px;padding:12px 4px;border-radius:18px;border:.5px solid var(--line);background:var(--sunk);color:var(--fg);font:inherit;font-size:13.5px;font-weight:700;box-shadow:var(--soft-rim);cursor:pointer;transition:transform .15s}
 .tile:active{transform:scale(.95)}
 .tile .set-ic{width:42px;height:42px;border-radius:12px;margin:0}
@@ -952,8 +969,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .stk-d.later small{opacity:.85}
 .stk-d small{font-size:10.5px;color:var(--muted);font-weight:600}
 .stk-d.now small{color:var(--pink)}
-.stk-sub{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);padding-top:10px;border-top:.5px solid var(--line)}
-.stk-sub span{display:inline-flex;align-items:center;gap:3px}
+.stk-sub{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:12.5px;color:var(--muted);padding-top:10px;border-top:.5px solid var(--line)}
+.stk-sub span{display:inline-flex;align-items:center;gap:4px}
+.stk-sub>span:not(.stk-who){padding:3px 10px;border-radius:99px;background:var(--sunk);border:.5px solid var(--line)}
 .stk-sub svg.ic{width:14px;height:14px;margin:0!important;color:var(--muted)!important}
 .stk-sub svg.who{width:14px;height:14px}
 .stk-who{flex-basis:100%}
@@ -1061,7 +1079,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .cap-sealed .set-ic svg{width:20px;height:20px}
 .cap-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .cap-info b{font-size:15px;font-weight:800}
-.cap-info .num{font-size:22px;color:#30b0c7;margin:0 2px}
+.cap-info .num{font-size:22px;color:var(--ice);margin:0 2px}
 .cap-info small{font-size:12px;color:var(--muted)}
 /* 封存按鈕跟討抱抱的「送出抱抱」一樣撐滿整行 */
 .cap-act{display:flex;flex-direction:column;gap:6px}
@@ -1290,8 +1308,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 @media (prefers-reduced-motion:reduce){.miss-fab.waiting::after{animation:none}}
 @keyframes heartBeatBtn{0%{transform:scale(1)}30%{transform:scale(1.45)}55%{transform:scale(.9)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
 /* 徽章牆 */
-.badges-card{display:flex;flex-direction:column;gap:10px;margin:12px 0}
-.badges-card h3{margin:0}
+.badges-card{display:flex;flex-direction:column;gap:12px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--card-shadow)}
+.badges-card h3{margin:0;font-size:15px;font-weight:800}
+#badgeN{padding:2px 10px;border-radius:99px;background:var(--pink-soft);color:var(--pink);font-weight:700}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
 .badge{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:12px 6px 10px;border-radius:18px;background:var(--sunk);border:.5px solid var(--line);box-shadow:var(--soft-rim)}
 .badge i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
@@ -1318,17 +1337,20 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .d-miss{background:#ff7a59}
 .cal-miss{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--pink) 12%,var(--sunk));border:.5px solid color-mix(in srgb,var(--pink) 26%,var(--line));font-size:13px;font-weight:700;color:var(--fg)}
 .cal-miss svg.ic{color:var(--pink);margin:0;width:15px;height:15px}
+.cal-tag{display:inline-flex;align-items:flex-start;gap:6px;align-self:flex-start;padding:6px 12px;border-radius:14px;background:var(--sunk);border:.5px solid var(--line);font-size:13px;font-weight:600;color:var(--fg);line-height:1.45}
+.cal-tag svg.ic{flex:none;margin:2px 0 0;width:15px;height:15px}
+.cal-ok{background:color-mix(in srgb,var(--ok) 12%,var(--sunk));border-color:color-mix(in srgb,var(--ok) 28%,var(--line))}
+.cal-ok svg.ic{color:var(--ok)}
+.cal-cap{background:color-mix(in srgb,var(--ice) 12%,var(--sunk));border-color:color-mix(in srgb,var(--ice) 28%,var(--line))}
+.cal-cap svg.ic{color:var(--ice)}
 .rc-save{margin-top:26px;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.45);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .rc-save svg.ic{margin-right:6px}
 .hug-msg.super{background:linear-gradient(135deg,color-mix(in srgb,var(--pink) 30%,var(--surface)),color-mix(in srgb,var(--gold) 22%,var(--pink-soft)))}
 /* 2：幸福月曆：每天依兩個人的平均幸福指數上色，越幸福越粉、越深 */
 /* 卡片內的次級切換改柔和淡粉玻璃底，不跟上方子選單的亮粉膠囊搶焦點 */
 .cal-mode{margin:2px 0 8px;padding:3px}
-.cal-mode::before{top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--fil-n,2));background:var(--pink-soft);box-shadow:var(--tab-pill-shadow)}
+.cal-mode::before{top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--fil-n,2))}
 .cal-mode button{padding-top:7px;padding-bottom:7px;font-size:13px}
-.cal-mode button[aria-pressed="true"]{color:var(--pink)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cal-mode button[aria-pressed="true"]{color:color-mix(in srgb,var(--pink) 72%,#fff)}}
-:root[data-theme="dark"] .cal-mode button[aria-pressed="true"]{color:color-mix(in srgb,var(--pink) 72%,#fff)}
 .cal.happy button .dots{display:none}
 .cal.happy button.today::before{display:none}
 .cal.happy button[style*="--hp"]{background:color-mix(in srgb,var(--hp-c,var(--pink)) calc(var(--hp) * 78% + 10%),var(--sunk));border-color:color-mix(in srgb,var(--pink) calc(var(--hp) * 60% + 20%),var(--line));color:var(--fg);font-weight:800}
@@ -1348,6 +1370,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .lb-talk .reply-sw>.reply.me{background:linear-gradient(135deg,rgba(255,107,158,.45),rgba(255,107,158,.25)),#2a1620}
 .lb-react{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .lb-react .react-btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18);color:#fff}
+.lb-react .react-btn:not(.has) svg.ic{color:rgba(255,255,255,.8)}
 .lb-reply{display:flex;gap:8px}
 .lb-reply input{flex:1;min-width:0;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff}
 .lb-reply input::placeholder{color:rgba(255,255,255,.55)}
@@ -1364,6 +1387,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .mem-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mem-cover>i svg.ic{width:56px;height:56px;color:#fff;margin:0}
 .mem-cover[data-empty]{aspect-ratio:2/1}
+.mem-cover[data-empty]>i{position:absolute;right:16px;top:14px;opacity:.26;pointer-events:none}
 .mem-title{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 14px;display:flex;flex-direction:column;gap:2px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));text-align:left}
 .mem-title b{font-size:22px;line-height:1.25;text-shadow:0 2px 8px rgba(0,0,0,.35)}
 .mem-title span{font-size:13px;font-weight:700;opacity:.9}
