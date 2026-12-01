@@ -3887,11 +3887,16 @@ function face(n, o = {}) {
   const ice = n === NAMES[0],
     mood = o.mood || "normal",
     deco = o.deco || "",
-    wear = o.wear === undefined ? avWear(n) : o.wear || "",
+    // 配件可以同時戴好幾件（帽子、髮飾、眼鏡、脖子各一件），存成用逗號隔開的字串
+    wl = String(o.wear === undefined ? avWear(n) : o.wear || "")
+      .split(",")
+      .filter(Boolean),
+    has = (w) => wl.includes(w),
+    wear = wl.join(" "),
     // 自己選的配件優先：同一個位置（頭、臉、脖子）有配件，節日裝扮就讓開
-    wHead = ["bow", "flower", "crown", "beanie", "wreath", "maple"].includes(wear),
-    wFace = wear === "glasses" || wear === "sunglasses",
-    wNeck = wear === "scarf",
+    wHead = wl.some((w) => WEAR_SLOT[w] === "hat" || WEAR_SLOT[w] === "clip"),
+    wFace = wl.some((w) => WEAR_SLOT[w] === "eye"),
+    wNeck = has("scarf"),
     E = ice ? [9.6, 12.05, 14.4] : [9.8, 14.25, 14.2], // 左眼 x、眼睛 y、右眼 x
     M = ice ? [12, 15.3] : [12, 17.1],
     C = ice ? [8, 14.3, 16] : [8.3, 16.3, 15.7],
@@ -3982,12 +3987,13 @@ function face(n, o = {}) {
   }
   // 自己選的配件（換裝間）
   const HC = ice ? [12, 4.5] : [12, 8.6];
-  if (wear === "bow") {
+  if (has("bow")) {
     const [bx, by] = ice ? [16.6, 4.7] : [15.4, 9.3];
     front +=
       p(`M${bx} ${by}l-2.5 -1.6v3.2zM${bx} ${by}l2.5 -1.6v3.2z`, "fill:#ff6fa3;stroke:#e8467f;stroke-width:.7") +
       `<circle cx="${bx}" cy="${by}" r=".85" style="fill:#e8467f;stroke:none"/>`;
-  } else if (wear === "flower") {
+  }
+  if (has("flower")) {
     const [fx, fy] = ice ? [7.3, 4.8] : [8.4, 9.4];
     front +=
       [0, 72, 144, 216, 288]
@@ -3996,13 +4002,15 @@ function face(n, o = {}) {
           return `<circle cx="${(fx + Math.cos(r) * 1.35).toFixed(2)}" cy="${(fy + Math.sin(r) * 1.35).toFixed(2)}" r="1.05" style="fill:#ffd6e6;stroke:#ff8fb4;stroke-width:.5"/>`;
         })
         .join("") + `<circle cx="${fx}" cy="${fy}" r=".75" style="fill:#ffcf4a;stroke:none"/>`;
-  } else if (wear === "crown") {
+  }
+  if (has("crown")) {
     const [cx, cy] = HC;
     behind += p(
       `M${cx - 3.6} ${cy + 0.5}l.5 -3.4l1.9 1.7l1.2 -2.6l1.2 2.6l1.9 -1.7l.5 3.4z`,
       "fill:#ffd36e;stroke:#e0a000;stroke-width:.7",
     );
-  } else if (wear === "beanie") {
+  }
+  if (has("beanie")) {
     const w = (hatR - hatL) / 2,
       cx = hatL + w;
     behind += p(`M${hatL} ${yb}q0 -6.4 ${w} -6.4q${w} 0 ${w} 6.4z`, "fill:#ff8a65;stroke:#e0603f;stroke-width:.8");
@@ -4013,7 +4021,8 @@ function face(n, o = {}) {
         "stroke:#ffd0b8;stroke-width:.8",
       ) +
       `<circle cx="${cx}" cy="${yb - 6.8}" r="1.5" style="fill:#fff0e0;stroke:#e0b090;stroke-width:.6"/>`;
-  } else if (wear === "wreath") {
+  }
+  if (has("wreath")) {
     const cols = ["#ffb3cf", "#ffd36e", "#b8e6a0"],
       [y0, rx, ry] = ice ? [5.2, 6.6, 2.2] : [9.6, 5.6, 2.4];
     front += [-1, -0.66, -0.33, 0, 0.33, 0.66, 1]
@@ -4023,28 +4032,35 @@ function face(n, o = {}) {
         return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.15" style="fill:${cols[i % 3]};stroke:#fff;stroke-width:.4"/>`;
       })
       .join("");
-  } else if (wear === "maple") {
+  }
+  if (has("maple")) {
     const [bx, by] = ice ? [16.6, 4.6] : [15.4, 9.2];
     front += `<path transform="translate(${bx} ${by}) scale(1.15)" d="M0 -2.4l.6 1.2l1.3 -.5l-.4 1.4l1.3 .5l-1.2 .7l.5 1.3l-1.4 -.3l-.7 1.3l-.7 -1.3l-1.4 .3l.5 -1.3l-1.2 -.7l1.3 -.5l-.4 -1.4l1.3 .5z" style="fill:#ff8a3d;stroke:#d9601f;stroke-width:.45"/>`;
-  } else if (wear === "sunglasses") {
+  }
+  if (has("sunglasses")) {
     const [lx, y, rx] = E;
     front +=
       `<rect x="${lx - 2.3}" y="${y - 1.6}" width="4.6" height="3.2" rx="1.4" style="fill:#3a2a33;stroke:#24161e;stroke-width:.6"/>` +
       `<rect x="${rx - 2.3}" y="${y - 1.6}" width="4.6" height="3.2" rx="1.4" style="fill:#3a2a33;stroke:#24161e;stroke-width:.6"/>` +
       p(`M${lx + 2.3} ${y - 0.6}h${rx - lx - 4.6}`, "stroke:#24161e;stroke-width:.8") +
       p(`M${lx - 1.3} ${y - 0.7}l.9 -.5M${rx - 1.3} ${y - 0.7}l.9 -.5`, "stroke:#fff;stroke-width:.5;opacity:.8");
-  } else if (wear === "glasses") {
+  }
+  if (has("glasses")) {
     const [lx, y, rx] = E;
     front +=
       `<circle cx="${lx}" cy="${y}" r="2.1" style="stroke:#6b4a3a;stroke-width:.95"/><circle cx="${rx}" cy="${y}" r="2.1" style="stroke:#6b4a3a;stroke-width:.95"/>` +
       p(`M${lx + 2.1} ${y}h${rx - lx - 4.2}`, "stroke:#6b4a3a;stroke-width:.95");
-  } else if (wear === "scarf") {
+  }
+  if (has("scarf")) {
     const st = "fill:#7cc8f5;stroke:#3a9fd8;stroke-width:.7";
     front += ice
       ? p("M4.2 16.6h15.6v2.4a.9 .9 0 0 1 -.9 .9h-13.8a.9 .9 0 0 1 -.9 -.9z", st) +
         p("M15 19.6l.8 3.4l2.2 -.4l-.9 -3", st)
       : p("M7.6 19.7h8.8a1 1 0 0 1 0 2h-8.8a1 1 0 0 1 0 -2z", st) + p("M13.8 21.5l.6 2.6l1.9 -.3l-.7 -2.4", st);
   }
+  // 配件和節日裝扮放進臉（.bd）裡一起動：臉在呼吸、跳、搖的時候，眼鏡帽子才不會跟臉錯開
+  const acc = front;
+  front = "";
   // 心情的小道具：累累的頭上一朵雲、難過掉一滴眼淚、興奮旁邊閃一顆星
   if (mood === "tired")
     front += `<g class="cloud">${p("M17.6 2.6a1.5 1.5 0 0 1 .4 -2.9a2.1 2.1 0 0 1 4 .6a1.25 1.25 0 0 1 .2 2.3z", "fill:#fff;stroke:#9aa6b8;stroke-width:.7")}</g>`;
@@ -4058,10 +4074,23 @@ function face(n, o = {}) {
       : "";
   const blush = mood === "love" || mood === "happy" || mood === "excited" ? `${cheek(C[0])}${cheek(C[2])}` : "";
   return (
-    `<span class="av ${ice ? "av-i" : "av-l"} m-${mood}${deco ? " d-" + deco : ""}${wear ? " w-" + wear : ""}" data-av="${esc(n)}" role="img" aria-label="${esc(n)}">` +
-    `<svg viewBox="-2 -6 28 31" aria-hidden="true">${behind}<g class="bd">${body}${sprout}${blush}${eye(E[0])}${eye(E[2])}${mouth}</g>${front}${zz}</svg></span>`
+    `<span class="av ${ice ? "av-i" : "av-l"} m-${mood}${deco ? " d-" + deco : ""}${wl.map((w) => " w-" + w).join("")}" data-av="${esc(n)}" role="img" aria-label="${esc(n)}">` +
+    `<svg viewBox="-2 -6 28 31" aria-hidden="true"><g class="bd">${behind}${body}${sprout}${blush}${eye(E[0])}${eye(E[2])}${mouth}${acc}</g>${front}${zz}</svg></span>`
   );
 }
+// 配件的位置：同一個位置只能戴一件，換一件就把原本那件拿下來
+const WEAR_SLOT = {
+  crown: "hat",
+  beanie: "hat",
+  wreath: "hat",
+  bow: "clip",
+  flower: "clip",
+  maple: "clip",
+  glasses: "eye",
+  sunglasses: "eye",
+  scarf: "neck",
+};
+const SLOT_NAME = { hat: "帽子", clip: "髮飾", eye: "眼鏡", neck: "脖子" };
 // ===== 換裝間：拿到徽章就解鎖配件，各自選要戴什麼（存在 x~prefs~名字 的 wear，對方也看得到） =====
 const WEAR = [
   ["bow", "蝴蝶結", "diary-1"],
@@ -4125,10 +4154,14 @@ function seasonUnlocked(n) {
 }
 function avWear(n) {
   try {
-    const w = store.prefs.find((x) => x.id === n)?.wear || "",
-      it = WEAR.find((x) => x[0] === w);
-    if (it) return wearUnlocked().has(it[2]) ? w : "";
-    return seasonUnlocked(n).has(w) ? w : "";
+    const ok = (w) => {
+      const it = WEAR.find((x) => x[0] === w);
+      return it ? wearUnlocked().has(it[2]) : seasonUnlocked(n).has(w);
+    };
+    return String(store.prefs.find((x) => x.id === n)?.wear || "")
+      .split(",")
+      .filter((w) => w && WEAR_SLOT[w] && ok(w))
+      .join(",");
   } catch (e) {
     return "";
   }
@@ -4140,15 +4173,16 @@ function renderWardrobe() {
   const other = NAMES.find((x) => x !== me),
     got = wearUnlocked(),
     cur = avWear(me),
+    curL = cur.split(",").filter(Boolean),
     bName = (id) => (BADGES.find((b) => b[0] === id) || [, , ""])[2];
   const html =
-    `<div class="row between"><h3>換裝間</h3><small class="sub">拿到徽章就解鎖新配件</small></div>` +
+    `<div class="row between"><h3>換裝間</h3><small class="sub">帽子、髮飾、眼鏡、脖子各可以戴一件</small></div>` +
     `<div class="wd-stage"><div>${face(me, { mood: "happy", deco: "" })}<b>${esc(me)}（我）</b></div><div>${face(other, { mood: "happy", deco: "" })}<b>${esc(other)}</b></div></div>` +
     `<div class="wd-items" role="group" aria-label="選配件">` +
-    `<button type="button" class="wd-it" data-wear="" aria-pressed="${!cur}">${face(me, { wear: "", deco: "" })}<span>不戴</span></button>` +
+    `<button type="button" class="wd-it" data-wear="" aria-pressed="${!cur}">${face(me, { wear: "", deco: "" })}<span>全部拿下</span></button>` +
     WEAR.map(([id, label, badge]) =>
       got.has(badge)
-        ? `<button type="button" class="wd-it" data-wear="${id}" aria-pressed="${cur === id}">${face(me, { wear: id, deco: "" })}<span>${label}</span></button>`
+        ? `<button type="button" class="wd-it" data-wear="${id}" aria-pressed="${curL.includes(id)}">${face(me, { wear: id, deco: "" })}<span>${label}</span><em>${SLOT_NAME[WEAR_SLOT[id]]}</em></button>`
         : `<button type="button" class="wd-it locked" disabled title="拿到徽章「${esc(bName(badge))}」解鎖">${face(me, { wear: id, deco: "" })}<span>${ico("lock")}${esc(bName(badge))}</span></button>`,
     ).join("") +
     `</div>` +
@@ -4162,7 +4196,7 @@ function renderWardrobe() {
         `<div class="row between wd-sh"><b>季節限定</b><small class="sub">這一季寫滿 ${SEASON_NEED} 篇日記解鎖</small></div><div class="wd-items">` +
         SEASON_WEAR.map(([id, label, season], i) =>
           sg.has(id)
-            ? `<button type="button" class="wd-it" data-wear="${id}" aria-pressed="${cur === id}">${face(me, { wear: id, deco: "" })}<span>${label}</span></button>`
+            ? `<button type="button" class="wd-it" data-wear="${id}" aria-pressed="${curL.includes(id)}">${face(me, { wear: id, deco: "" })}<span>${label}</span><em>${SLOT_NAME[WEAR_SLOT[id]]}</em></button>`
             : `<button type="button" class="wd-it locked${i === nowI ? " now" : ""}" disabled>${face(me, { wear: id, deco: "" })}<span>${i === nowI ? `${season}・${cnt} / ${SEASON_NEED} 篇` : `${ico("lock")}${season}限定`}</span>${i === nowI ? `<i class="wd-bar"><b style="width:${Math.min(100, (cnt / SEASON_NEED) * 100).toFixed(0)}%"></b></i>` : ""}</button>`,
         ).join("") +
         `</div>`
@@ -4174,9 +4208,14 @@ function renderWardrobe() {
   box.querySelectorAll("[data-wear]").forEach(
     (b) =>
       (b.onclick = async () => {
-        const v = b.dataset.wear,
+        // 點一件：沒戴就戴上（同一個位置原本那件拿下來），已經戴著就拿下來；「全部拿下」清空
+        const id = b.dataset.wear,
           old = store.prefs.find((x) => x.id === me),
-          before = old ? { ...old } : null;
+          before = old ? { ...old } : null,
+          was = curL.includes(id),
+          gone = id ? curL.find((w) => w !== id && WEAR_SLOT[w] === WEAR_SLOT[id]) : "",
+          v = id ? (was ? curL.filter((w) => w !== id) : curL.filter((w) => w !== gone).concat(id)).join(",") : "",
+          nameOfW = (w) => ([...WEAR, ...SEASON_WEAR].find((x) => x[0] === w) || [, ""])[1];
         haptic(15);
         if (old) old.wear = v;
         else store.prefs.push({ id: me, wear: v });
@@ -4185,7 +4224,13 @@ function renderWardrobe() {
         safeRun(renderStreak);
         try {
           await commit(xRef("prefs", me).set({ wear: v, by: me, at: nowIso() }, { merge: true }));
-          toast(v ? `換上${[...WEAR, ...SEASON_WEAR].find((x) => x[0] === v)[1]}了` : "配件拿下來了");
+          toast(
+            !id
+              ? "配件都拿下來了"
+              : was
+                ? `${nameOfW(id)}拿下來了`
+                : `戴上${nameOfW(id)}了${gone ? `（換掉${nameOfW(gone)}）` : ""}`,
+          );
         } catch (e) {
           store.prefs = store.prefs.filter((x) => x.id !== me);
           if (before) store.prefs.push(before);

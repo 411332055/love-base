@@ -1771,3 +1771,7 @@ body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--
 /* 換裝間季節限定 4 格：一排 4 格，不要第 4 格自己掉到下一排 */
 .wd-sh+.wd-items{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .wd-sh+.wd-items .wd-it span{font-size:11px}
+
+/* 換裝間：每件配件下面寫它的位置（帽子、髮飾、眼鏡、脖子） */
+.wd-it em{font-style:normal;font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.1}
+.wd-it[aria-pressed="true"] em{color:var(--pink)}
