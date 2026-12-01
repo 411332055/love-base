@@ -10470,14 +10470,21 @@ addEventListener(
 booted = true;
 // 網路很慢、遲遲等不到 load 時，最多 3 秒就拿掉 no-anchor，不擋住之後的捲動
 setTimeout(() => document.documentElement.classList.remove("no-anchor"), 3000);
-// 開場和卡片進場是從畫面真的出現（sp-go）才開始播的，所以從那時候起算 1.35 秒再收掉
+// 開場動畫：等這支程式跑完、手機有空了才開始播（sp-go），不然慢的手機在載入程式時動畫會卡住、數字一口氣跳完
+// 流程：開始播 1.3 秒後（首頁資料還沒到就最多再等 1.5 秒）卡片飛到首頁的數字 → 飛完 0.55 秒才收掉（一個接一個，不會擠在一起）
+if (window.__spGo) window.__spGo();
 (function endBoot() {
-  if (!document.documentElement.classList.contains("sp-go")) return requestAnimationFrame(endBoot);
-  // 1.3 秒時卡片縮小飛到首頁「在一起第 N 天」的數字，背景同時淡掉；0.55 秒後收掉
-  setTimeout(() => {
-    const sp = $("splash");
-    if (!sp || sp.hidden) return;
-    // 首頁的數字還沒畫出來（資料還沒到）就飛到首頁卡片上面那一段
+  if (!R.classList.contains("sp-go")) return requestAnimationFrame(endBoot);
+  const sp = $("splash");
+  if (!sp || sp.hidden || !R.classList.contains("boot-in")) {
+    R.classList.remove("boot-in");
+    return;
+  }
+  const t0 = Date.now();
+  const fly = () => {
+    if (sp.hidden) return;
+    if (!dataReady && Date.now() - t0 < 2800) return setTimeout(fly, 120);
+    // 首頁的數字還沒畫出來就飛到首頁卡片上面那一段
     const card = sp.querySelector(".splash-card"),
       num = document.querySelector("#anniv .num"),
       target = num && num.getBoundingClientRect().width ? num : $("top");
@@ -10490,12 +10497,14 @@ setTimeout(() => document.documentElement.classList.remove("no-anchor"), 3000);
         sp.style.setProperty("--fy", Math.round(b.top + b.height / 2 - (a.top + a.height / 2)) + "px");
       }
     }
-    sp.classList.add("out");
-  }, 1300);
-  setTimeout(() => {
-    document.documentElement.classList.remove("boot-in");
-    if ($("splash")) $("splash").hidden = true;
-  }, 1850);
+    // 首頁不用再等自己的進場動畫（資料到時重畫會讓動畫重來、整頁透明），卡片飛進去時首頁已經在了
+    R.classList.remove("boot-in");
+    requestAnimationFrame(() => {
+      sp.classList.add("out");
+      setTimeout(() => (sp.hidden = true), 560);
+    });
+  };
+  setTimeout(fly, 1300);
 })();
 
 /* ===== 伺服器連線（Firebase） ===== */

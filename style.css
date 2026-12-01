@@ -465,7 +465,10 @@ mark.hl{background:color-mix(in srgb,var(--gold) 42%,transparent);color:inherit;
 @keyframes splashCard{from{opacity:0;transform:translate3d(0,16px,0) scale(.88)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes bootCard{from{opacity:0;transform:translate3d(0,18px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes bootTab{from{opacity:0;transform:translate3d(0,28px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-.splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:none;background-color:var(--bg);background-image:radial-gradient(circle at 50% 42%,rgba(255,120,175,.36) 0%,transparent 58%),radial-gradient(circle at 50% 58%,rgba(255,200,115,.28) 0%,transparent 54%);transition:background-color .45s ease,opacity .45s ease}
+.splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:none}
+/* 開場背景放在 ::before：結束時只把背景淡掉，卡片自己飛走 */
+.splash::before{content:"";position:absolute;inset:0;z-index:-1;background-color:var(--bg);background-image:radial-gradient(circle at 50% 42%,rgba(255,120,175,.36) 0%,transparent 58%),radial-gradient(circle at 50% 58%,rgba(255,200,115,.28) 0%,transparent 54%);}
+.splash{isolation:isolate}
 .splash-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:min(88vw,360px);padding:44px 28px;border-radius:30px;background:var(--glass-bg);border:1px solid var(--line);box-shadow:var(--card-shadow);text-align:center;will-change:transform,opacity;animation:splashCard .36s cubic-bezier(.34,1.56,.64,1) both}
 .splash-names{font-size:18px;font-weight:800;letter-spacing:.04em;color:var(--fg)}
 .splash-days{font-size:24px;font-weight:800;color:var(--fg);line-height:1.2;display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap}
@@ -1216,6 +1219,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .splash-fx .fw b{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;opacity:0;transform:rotate(var(--a)) translateY(0);animation:fwBurst .9s cubic-bezier(.2,.8,.3,1) var(--d) forwards}
 @keyframes fwBurst{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-46px) scale(.4)}}
 /* 結束：背景淡掉，卡片縮小飛到首頁數字的位置（--fx/--fy 由 app.js 算） */
-.splash.out{background-color:transparent;background-image:none}
-.splash.out .splash-card{animation:none;transition:transform .5s cubic-bezier(.55,0,.25,1),opacity .4s ease .12s;transform:translate3d(var(--fx,0),var(--fy,-40px),0) scale(.18);opacity:0}
-@media (prefers-reduced-motion:reduce){.splash-hearts svg,.sh-cake .flame,.splash-fx .fw b{animation:none!important}.splash.out .splash-card{transition:opacity .3s ease;transform:none}}
+.splash.out::before{animation:spBgOut .45s ease forwards}
+@keyframes spBgOut{to{opacity:0}}
+/* 用動畫（不用 transition）：卡片原本的進場動畫還掛著時，transition 會直接跳到結果 */
+.splash.out .splash-card{animation:spFly .52s cubic-bezier(.55,0,.25,1) forwards}
+@keyframes spFly{0%{transform:none;opacity:1}30%{opacity:1}100%{transform:translate3d(var(--fx,0),var(--fy,-40px),0) scale(.18);opacity:0}}
+@media (prefers-reduced-motion:reduce){.splash-hearts svg,.sh-cake .flame,.splash-fx .fw b{animation:none!important}.splash.out .splash-card{animation:spBgOut .3s ease forwards}}
