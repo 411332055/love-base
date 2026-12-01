@@ -191,7 +191,7 @@
 - 稱號：`TITLES` 每項 `[XP, 名稱, 圖示名, 顏色]`，`titleBadge()` 畫彩色方塊；解鎖的每個圖示有自己的小動畫（`.ti-圖示名`）再加一道光掃過，沒解鎖的是同色淡底、只把字變淡。
 - 一直重複的動畫（`infinite`）只能動 `transform`、`opacity`、`filter`：這三種交給 GPU，閒置時畫面不用重畫；直接動 `stroke`、`color`、`background` 會讓整頁每秒重畫上百次、很耗電（v238 冰塊和葉子頭像的變色就是這樣改成 `filter` 的）。
 - 兩個人的身分圖示 `avatar()`：寒冰是冰藍色冰塊（浮起、反光動畫），夏夏是綠色葉子（夏夏喜歡流動感：搖擺、顏色流動）。反光和顏色流動用 `filter`（`brightness`、`hue-rotate`）做，不要改回直接動線條顏色。
-- App 圖示是使用者選的 B 款：粉紅漸層底＋兩顆白色線條愛心（`tools/make-icons.mjs` 的 `app()`）。manifest 的 `background_color`／`theme_color` 是淺粉 `#fff5f8`，Android 從桌面打開時才不會先閃一下黑畫面。
+- App 圖示是使用者選的 B 款：粉紅漸層底＋兩顆白色線條愛心（`tools/make-icons.mjs` 的 `app()`）。manifest 的 `background_color`／`theme_color` 是深色 `#0d0811`：這個顏色只在 Android 從桌面打開時的系統開屏用到（iPhone 不用），而且只能設一個顏色，不能分深淺色；用 Android 的寒冰手機是深色模式，所以用深色，打開時才不會先閃一下淺粉。
 - App 圖示、通知圖示、狀態列小圖示都是圖片，用 `node tools/make-icons.mjs`（要 playwright）重新產生。Android 開 App 時的開屏是系統用 manifest 圖示加背景色畫的。
 
 ### 字型
