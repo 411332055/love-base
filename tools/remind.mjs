@@ -41,6 +41,7 @@ function fields(f) {
   return Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, plain(v)]));
 }
 
+const RAW = {};
 async function loadDone() {
   const out = {};
   let token = "";
@@ -48,7 +49,11 @@ async function loadDone() {
     const res = await fetch(`${BASE}?pageSize=300&key=${API_KEY}${token ? "&pageToken=" + token : ""}`);
     if (!res.ok) throw new Error("讀取資料失敗：HTTP " + res.status);
     const j = await res.json();
-    for (const d of j.documents || []) out[decodeURIComponent(d.name.split("/").pop())] = fields(d.fields);
+    for (const d of j.documents || []) {
+      const id = decodeURIComponent(d.name.split("/").pop());
+      out[id] = fields(d.fields);
+      RAW[id] = d.fields || {}; // 原本的欄位格式（打包封存時原封不動搬過去，型別不會跑掉）
+    }
     token = j.nextPageToken || "";
   } while (token);
   return out;
@@ -406,4 +411,53 @@ else {
       .map(([k, c]) => `${k} ${c}`)
       .join("、")}）；清掉 ${n} / ${old.length} 筆 40 天前的提醒記號。`,
   );
+}
+
+// 每月封存：60 天前、之後不會再改的紀錄（今天有寫、加分、抽題過關、抽題、回答）一個月打包成一筆 x~arch~YYYY-MM，
+// 原本那幾百筆刪掉。網站讀到時會攤開（app.js 的 unpackArch），XP、連續天數、紀錄、回顧都跟原本一樣。
+// 安全順序：先把這個月的封存寫好（連同已經在封存裡的），再讀回來確認每一筆都在，才刪原本的；中途失敗就什麼都不刪。
+{
+  const KINDS = ["wrote", "bonus", "passed", "rounds", "answers"];
+  const before = keyOf(new Date(td.getTime() - 60 * 864e5)).slice(0, 7); // 這個月份（不含）以前的整月才封存
+  const monthOf = (v) => String(v.date || v.day || v.at || "").slice(0, 7);
+  const groups = {};
+  for (const [id, v] of Object.entries(done)) {
+    const [, kind, ...rest] = id.split("~");
+    if (!KINDS.includes(kind) || !rest.length || v.trashed) continue;
+    const m = monthOf(v);
+    if (!/^\d{4}-\d{2}$/.test(m) || m >= before) continue;
+    (groups[m] = groups[m] || []).push([kind + "~" + rest.join("~"), id]);
+  }
+  for (const [m, list] of Object.entries(groups)) {
+    const aid = "x~arch~" + m,
+      items = { ...(RAW[aid]?.items?.mapValue?.fields || {}) };
+    for (const [k, id] of list) items[k] = { mapValue: { fields: RAW[id] } };
+    const body = JSON.stringify({ fields: { month: { stringValue: m }, items: { mapValue: { fields: items } } } });
+    if (body.length > 800000) {
+      console.log(`封存 ${m} 太大（${Math.round(body.length / 1024)} KB），這次先不打包。`);
+      continue;
+    }
+    const w = await fetch(`${BASE}/${encodeURIComponent(aid)}?key=${API_KEY}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body,
+    });
+    if (!w.ok) {
+      console.log(`封存 ${m} 寫入失敗（HTTP ${w.status}），原本的紀錄都不動。`);
+      continue;
+    }
+    const back = await fetch(`${BASE}/${encodeURIComponent(aid)}?key=${API_KEY}`).then((r) => (r.ok ? r.json() : null));
+    const got = back?.fields?.items?.mapValue?.fields || {};
+    if (!list.every(([k]) => got[k])) {
+      console.log(`封存 ${m} 讀回來少了東西，原本的紀錄都不動。`);
+      continue;
+    }
+    let n = 0;
+    for (const [, id] of list) {
+      const r = await fetch(`${BASE}/${encodeURIComponent(id)}?key=${API_KEY}`, { method: "DELETE" });
+      if (r.ok) n++;
+    }
+    console.log(`封存 ${m}：打包 ${list.length} 筆（封存裡共 ${Object.keys(got).length} 筆），刪掉原本的 ${n} 筆。`);
+  }
+  if (!Object.keys(groups).length) console.log(`沒有要封存的（${before} 以前的整月才會打包）。`);
 }

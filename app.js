@@ -677,6 +677,36 @@ const commit = (p, ms = 2500) => {
 };
 const saveToast = (okMsg, synced = lastCommitSynced) => (synced ? toast(okMsg) : toast(QUEUED_HINT, 4500));
 const xRef = (c, id) => db.collection("done").doc(`x~${c}~${id}`);
+// ===== 每月封存 =====
+// 每天 00:00 的自動提醒（tools/remind.mjs）會把 60 天前、之後不會再改的紀錄（今天有寫、加分、抽題過關、抽題、回答）
+// 打包成一個月一筆 x~arch~YYYY-MM：{ items: { "種類~id": 原本的欄位 } }，原本那幾百筆就刪掉。
+// 網站每次打開都要讀整個 done，這樣筆數不會一直長；讀進來時在這裡攤開，用起來跟原本一模一樣。
+const ARCH_PREFIX = "x~arch~",
+  archIdx = new Map();
+function unpackArch(v) {
+  Object.entries(v?.items || {}).forEach(([k, item]) => {
+    const i = k.indexOf("~"),
+      c = k.slice(0, i),
+      id = k.slice(i + 1);
+    if (!store[c] || !id || !item || item.trashed) return;
+    archIdx.set(k, { id, ...item });
+    const arr = store[c],
+      at = arr.findIndex((x) => x.id === id);
+    if (at < 0) arr.push({ id, ...item });
+  });
+}
+// 備份檔用：把 done 裡的每月封存攤回一筆一筆（x~種類~id），原本就有的那筆優先
+function expandArchDone(done) {
+  const out = {};
+  Object.entries(done || {}).forEach(([k, v]) => {
+    if (!k.startsWith(ARCH_PREFIX)) return;
+    Object.entries(v?.items || {}).forEach(([ik, item]) => (out["x~" + ik] = item));
+  });
+  Object.entries(done || {}).forEach(([k, v]) => {
+    if (!k.startsWith(ARCH_PREFIX)) out[k] = v;
+  });
+  return out;
+}
 
 // 先放進畫面再存：按下去馬上看到結果，存檔在背景進行；存失敗就從畫面拿掉並丟出錯誤
 async function addDoc(c, data) {
@@ -6126,8 +6156,9 @@ function backupHtml(b) {
     Object.entries(o || {})
       .map(([id, v]) => ({ id, ...v }))
       .filter((x) => !x.trashed);
+  const done = expandArchDone(b.data.done);
   const xs = (c) =>
-    Object.entries(b.data.done || {})
+    Object.entries(done)
       .filter(([k]) => k.startsWith(`x~${c}~`))
       .map(([k, v]) => ({ id: k.split("~")[2], ...v }))
       .filter((x) => !x.trashed)
@@ -8911,8 +8942,16 @@ function runMonthlyBackup() {
 
   diary.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
   photos.sort((a, b) => String(a.at || a.date || "").localeCompare(String(b.at || b.date || "")));
+  // 每月封存（x~arch~YYYY-MM）攤回一筆一筆，原本就有的那筆優先
+  const doneAll = {};
+  Object.entries(data.done || {}).forEach(([k, v]) => {
+    if (k.indexOf("x~arch~") === 0) Object.entries((v && v.items) || {}).forEach(([ik, it]) => (doneAll["x~" + ik] = it));
+  });
+  Object.entries(data.done || {}).forEach(([k, v]) => {
+    if (k.indexOf("x~arch~") !== 0) doneAll[k] = v;
+  });
   const xs = (c) =>
-    Object.entries(data.done || {})
+    Object.entries(doneAll)
       .filter(([k]) => k.indexOf("x~" + c + "~") === 0)
       .map(([k, v]) => Object.assign({ id: k.split("~")[2] }, v))
       .filter((x) => !x.trashed)
@@ -11250,11 +11289,18 @@ $("logout").onclick = () => {
         }
         if (isIncremental(hasSnap.done, s, changes)) {
           changes.forEach((ch) => {
-            const d = ch.doc,
-              parsed = parseXId(d.id);
+            const d = ch.doc;
+            if (d.id.startsWith(ARCH_PREFIX)) {
+              if (ch.type !== "removed") unpackArch(d.data());
+              return;
+            }
+            const parsed = parseXId(d.id);
             if (!parsed) return;
             const [c, id] = parsed;
             if (ch.type === "removed") {
+              // 被打包進每月封存的舊紀錄：原本那筆刪掉了，但資料還在封存裡，不要拿掉
+              const kept = archIdx.get(c + "~" + id);
+              if (kept) return upsertById(store[c], { ...kept });
               removeById(store[c], id);
               if (trash[c]) removeById(trash[c], id);
               return;
@@ -11271,6 +11317,9 @@ $("logout").onclick = () => {
         } else {
           Object.keys(store).forEach((c) => (store[c] = []));
           ["wishes", "capsules", "custom", "dates"].forEach((c) => (trash[c] = []));
+          archIdx.clear();
+          // 先攤開每月封存，再放一般的紀錄（同一筆兩邊都有時用一般的）
+          s.docs.forEach((d) => d.id.startsWith(ARCH_PREFIX) && unpackArch(d.data()));
           s.docs.forEach((d) => {
             const parsed = parseXId(d.id);
             if (!parsed) return;
@@ -11278,7 +11327,8 @@ $("logout").onclick = () => {
               v = d.data();
             if (v.trashed) {
               if (trash[c]) trash[c].push({ id, ...v });
-            } else store[c].push({ id, ...v });
+            } else if (archIdx.has(c + "~" + id)) upsertById(store[c], { id, ...v });
+            else store[c].push({ id, ...v });
           });
         }
         hasSnap.done = true;
