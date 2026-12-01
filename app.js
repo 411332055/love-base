@@ -84,6 +84,7 @@ const ICONS = {
   down: '<path d="M12 5l0 14"/><path d="M18 13l-6 6"/><path d="M6 13l6 6"/>',
   up: '<path d="M12 5l0 14"/><path d="M18 11l-6 -6"/><path d="M6 11l6 -6"/>',
   chevD: '<path d="M6 9l6 6l6 -6"/>',
+  mail: '<path d="M10 19h-5a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4"/><path d="M3 7l9 6l9 -6"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296z"/>',
   chevU: '<path d="M6 15l6 -6l6 6"/>',
   download: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/>',
   undo: '<path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/>',
@@ -160,7 +161,7 @@ const EMO_IC = {
   "😍": "moodheart",
   "👏": "confetti",
   "💯": "star",
-  "💌": "notebook",
+  "💌": "mail", // 寫給對方的信（日記、時光膠囊）
   "📷": "camera",
   "📸": "camera",
   "🎲": "dice",
