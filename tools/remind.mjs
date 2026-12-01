@@ -395,6 +395,12 @@ else {
     old = Object.entries(done).filter(
       ([id, v]) => id.startsWith("x~remind~") && !id.startsWith("x~remind~cap-") && v.date && String(v.date) < cutoff,
     );
+  // 以前版本留下、現在沒在用的資料（2026-11-10 第一版抽題同步用的 draw-state）
+  for (const id of ["draw-state"])
+    if (done[id]) {
+      const r = await fetch(`${BASE}/${encodeURIComponent(id)}?key=${API_KEY}`, { method: "DELETE" });
+      console.log(`刪掉舊版留下的 ${id}：${r.ok ? "成功" : "失敗 HTTP " + r.status}`);
+    }
   let n = 0;
   for (const [id] of old) {
     const res = await fetch(`${BASE}/${encodeURIComponent(id)}?key=${API_KEY}`, { method: "DELETE" });

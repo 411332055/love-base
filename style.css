@@ -1303,3 +1303,15 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .dc-pending{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;font-size:12px;font-weight:700;color:var(--muted);background:var(--sunk);border:.5px dashed var(--line);border-radius:99px;padding:3px 10px;margin:2px 0 4px}
 .dc-pending svg.ic{width:15px;height:15px;margin:0;animation:cloudBob 2s ease-in-out infinite}
 @keyframes cloudBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+/* 42：對方在想你時，右下角的愛心變藍、輕輕跳，點了就是抱回去 */
+.miss-fab.incoming{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.4),transparent 50%),linear-gradient(145deg,#8fdcff,#2fa9e6);box-shadow:0 10px 22px -8px rgba(47,169,230,.8),inset 0 1px 1px rgba(255,255,255,.55);animation:missCall 1.4s ease-in-out infinite}
+.miss-fab.incoming::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(143,220,255,.75);animation:missRing 1.6s ease-out infinite;pointer-events:none}
+@keyframes missCall{0%,100%{transform:scale(1)}12%{transform:scale(1.12)}24%{transform:scale(.97)}36%{transform:scale(1.08)}50%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.miss-fab.incoming,.miss-fab.incoming::after{animation:none}}
+/* 40：今天的照片卡片跟著照片方向：直的照片用直的卡片（4:5），整個主角都看得到 */
+.ph-big{align-items:flex-start}
+.ph-big .ph-slot.has.tall{aspect-ratio:4/5}
+.d-miss{background:#ff6b9e;border-radius:50% 50% 50% 0!important;transform:rotate(-45deg) scale(.9)}
+.cal-miss svg.ic{color:var(--pink)}
+.rc-save{margin-top:26px;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.45);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.rc-save svg.ic{margin-right:6px}

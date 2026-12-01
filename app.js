@@ -677,6 +677,12 @@ const commit = (p, ms = 2500) => {
 };
 const saveToast = (okMsg, synced = lastCommitSynced) => (synced ? toast(okMsg) : toast(QUEUED_HINT, 4500));
 const xRef = (c, id) => db.collection("done").doc(`x~${c}~${id}`);
+// 44：以前的版本存在手機裡、現在已經用不到的東西，打開時順手清掉
+["love-base-focus", "love-base-focus2"].forEach((k) => {
+  try {
+    localStorage.removeItem(k);
+  } catch (e) {}
+});
 // ===== 每月封存 =====
 // 每天 00:00 的自動提醒（tools/remind.mjs）會把 60 天前、之後不會再改的紀錄（今天有寫、加分、抽題過關、抽題、回答）
 // 打包成一個月一筆 x~arch~YYYY-MM：{ items: { "種類~id": 原本的欄位 } }，原本那幾百筆就刪掉。
@@ -1164,6 +1170,7 @@ function recapData(year, month) {
     together: togetherDays().filter(inR).length,
     rounds: rounds.length,
     hugs: store.hugs.filter((h) => h.backAt && inR(dayOf(h.backAt))).length,
+    miss: missCount(a, b),
     avg: rated.length ? (rated.reduce((s, e) => s + +e.happy, 0) / rated.length).toFixed(1) : "",
     best,
     bestWho: theirs.length ? nameOf(other) : "",
@@ -1192,6 +1199,9 @@ function recapPages(d) {
       `<p class="rc-k">${d.word}，我們一起</p><div class="rc-grid">` +
       `<div>${num(d.entries, "篇日記")}</div><div>${num(d.photos.length, "張照片")}</div>` +
       `<div>${num(d.together, "天都完成")}</div><div>${num(d.rounds, "題抽題過關")}</div>` +
+      NAMES.filter((n) => d.miss[n])
+        .map((n) => `<div>${num(d.miss[n], `次${esc(nameOf(n))}說想你`)}</div>`)
+        .join("") +
       (d.hugs ? `<div>${num(d.hugs, "次抱抱")}</div>` : "") +
       (d.dates ? `<div>${num(d.dates, "次約會")}</div>` : "") +
       `</div>`,
@@ -1264,9 +1274,134 @@ function recapPages(d) {
       (pics.length
         ? `<div class="rc-pics">${pics.map((p, i) => `<img style="--i:${i}" src="${esc(picCache.get(p.id) || p.th)}" alt="">`).join("")}</div>`
         : `<div class="rc-ic">${ico("heart")}</div>`) +
-      `<h2 class="rc-big">謝謝你，${d.word}</h2><p class="rc-k">第 ${d.n + 1} ${d.span}也一起吧</p>`,
+      `<h2 class="rc-big">謝謝你，${d.word}</h2><p class="rc-k">第 ${d.n + 1} ${d.span}也一起吧</p>` +
+      `<button type="button" class="btn rc-save">${ico("download")}存成圖片</button>`,
   });
   return P;
+}
+// 41：回顧存成一張圖（IG 限時動態的 1080×1920）：標題、日期、四個數字、對方最幸福的一天、幾張照片
+async function saveRecapImage(d) {
+  const W = 1080,
+    H = 1920,
+    c = document.createElement("canvas"),
+    g = c.getContext("2d"),
+    font = getComputedStyle(document.body).fontFamily,
+    F = (px, wgt = 800) => `${wgt} ${px}px ${font}`;
+  c.width = W;
+  c.height = H;
+  const bg = g.createLinearGradient(0, 0, W * 0.4, H);
+  bg.addColorStop(0, "#ff6fa8");
+  bg.addColorStop(0.55, "#e8467f");
+  bg.addColorStop(1, "#ff9a62");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W * 0.2, H * 0.12, 0, W * 0.2, H * 0.12, W * 0.9);
+  glow.addColorStop(0, "rgba(255,255,255,.35)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, H);
+  const rr = (x, y, w, h, r) => {
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+  };
+  const text = (t, x, y, px, wgt, a = 1, align = "center") => {
+    g.font = F(px, wgt);
+    g.fillStyle = `rgba(255,255,255,${a})`;
+    g.textAlign = align;
+    g.fillText(t, x, y);
+  };
+  // 文字太長時切成幾行（一個字一個字量）
+  const wrap = (t, maxW, px, lines) => {
+    g.font = F(px, 600);
+    const out = [];
+    let cur = "";
+    for (const ch of String(t)) {
+      if (g.measureText(cur + ch).width > maxW) {
+        out.push(cur);
+        cur = ch;
+        if (out.length === lines) break;
+      } else cur += ch;
+    }
+    if (out.length < lines && cur) out.push(cur);
+    if (out.length === lines && String(t).length > out.join("").length)
+      out[lines - 1] = out[lines - 1].slice(0, -1) + "…";
+    return out;
+  };
+  await document.fonts?.ready;
+  text("我們的", W / 2, 230, 52, 700, 0.85);
+  text(`第 ${d.n} ${d.span}`, W / 2, 360, 140, 800);
+  text(`${fullDate(d.a)} ～ ${fullDate(d.b)}`, W / 2, 440, 40, 600, 0.85);
+  const stats = [
+    [d.entries, "篇日記"],
+    [d.photos.length, "張照片"],
+    [d.together, "天都完成"],
+    [d.rounds, "題抽題過關"],
+  ];
+  stats.forEach(([n, l], i) => {
+    const x = 90 + (i % 2) * 460,
+      y = 520 + Math.floor(i / 2) * 250;
+    rr(x, y, 440, 220, 40);
+    g.fillStyle = "rgba(255,255,255,.18)";
+    g.fill();
+    text(String(n), x + 220, y + 125, 110, 800);
+    text(l, x + 220, y + 185, 40, 700, 0.9);
+  });
+  let y = 1100;
+  if (d.best) {
+    text(`${d.bestWho ? d.bestWho : ""}最幸福的一天`, W / 2, y, 44, 700, 0.85);
+    text(`${mdw(d.best.date)} · ${d.best.happy} / 10`, W / 2, y + 80, 64, 800);
+    const say = bookSay(d.best);
+    if (say) wrap("「" + say + "」", 820, 40, 2).forEach((ln, i) => text(ln, W / 2, y + 150 + i * 56, 40, 600, 0.95));
+    y += 300;
+  }
+  // 最多三張照片，切成正方形
+  const pics = d.photos.slice(-3);
+  const imgs = await Promise.all(
+    pics.map(
+      (p) =>
+        new Promise((res) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = () => res(null);
+          im.src = picCache.get(p.id) || p.th;
+        }),
+    ),
+  );
+  const ok = imgs.filter(Boolean),
+    S = 280,
+    gap = 30,
+    x0 = (W - (ok.length * S + (ok.length - 1) * gap)) / 2;
+  ok.forEach((im, i) => {
+    const s = Math.min(im.naturalWidth, im.naturalHeight),
+      x = x0 + i * (S + gap);
+    g.save();
+    rr(x, y, S, S, 36);
+    g.clip();
+    g.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, x, y, S, S);
+    g.restore();
+  });
+  text(
+    `${NAMES.join(" · ")}　在一起第 ${Math.round((today() - LOVE_START) / 864e5) + 1} 天`,
+    W / 2,
+    H - 170,
+    44,
+    700,
+    0.95,
+  );
+  text("我們的戀愛遊戲基地", W / 2, H - 100, 36, 600, 0.75);
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  const name = `戀愛基地_第${d.n}${d.span}回顧.png`,
+    file = new File([blob], name, { type: "image/png" });
+  try {
+    if (canShareFiles() && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "我們的戀愛遊戲基地" });
+      return;
+    }
+  } catch (e) {
+    if (e?.name === "AbortError") return;
+  }
+  downloadBlob(name, blob);
+  toast("存好了 ⬇️");
 }
 function openRecap(year, month) {
   const yrs = bookCount();
@@ -1285,7 +1420,7 @@ function openRecap(year, month) {
   w.hidden = false;
   document.documentElement.classList.add("lb-lock");
   history.pushState({ recap: 1 }, "", location.hash);
-  recap = { i: -1, n: pages.length, t: 0, held: false, start: 0, left: RECAP_MS };
+  recap = { i: -1, n: pages.length, t: 0, held: false, start: 0, left: RECAP_MS, d };
   w.style.setProperty("--dur", RECAP_MS + "ms");
   recapGo(0);
 }
@@ -1319,7 +1454,8 @@ function recapGo(i) {
   clearTimeout(recap.t);
   recap.start = Date.now();
   recap.left = RECAP_MS;
-  recap.t = setTimeout(() => recapGo(i + 1), RECAP_MS);
+  // 最後一頁停著（有「存成圖片」），點右邊或往下滑才結束
+  if (i < recap.n - 1) recap.t = setTimeout(() => recapGo(i + 1), RECAP_MS);
 }
 function recapHold(on) {
   if (!recap || recap.held === on) return;
@@ -1330,7 +1466,7 @@ function recapHold(on) {
     recap.left -= Date.now() - recap.start;
   } else {
     recap.start = Date.now();
-    recap.t = setTimeout(() => recapGo(recap.i + 1), Math.max(300, recap.left));
+    if (recap.i < recap.n - 1) recap.t = setTimeout(() => recapGo(recap.i + 1), Math.max(300, recap.left));
   }
 }
 function stopRecap() {
@@ -1375,26 +1511,28 @@ function stopRecapByUser() {
   w.addEventListener(
     "touchstart",
     (e) => {
-      if (e.target.closest(".rc-x")) return;
+      if (e.target.closest(".rc-x,.rc-save")) return;
       down(e.touches[0].clientX, e.touches[0].clientY);
     },
     { passive: true },
   );
   w.addEventListener("touchend", (e) => {
-    if (e.target.closest(".rc-x")) return;
+    if (e.target.closest(".rc-x,.rc-save")) return;
     e.preventDefault();
     up(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
   });
   w.addEventListener("mousedown", (e) => {
-    if (e.target.closest(".rc-x") || e.button) return;
+    if (e.target.closest(".rc-x,.rc-save") || e.button) return;
     down(e.clientX, e.clientY);
   });
   w.addEventListener("mouseup", (e) => {
-    if (e.target.closest(".rc-x")) return;
+    if (e.target.closest(".rc-x,.rc-save")) return;
     up(e.clientX, e.clientY);
   });
   w.addEventListener("click", (e) => {
     if (e.target.closest(".rc-x")) stopRecapByUser();
+    const sv = e.target.closest(".rc-save");
+    if (sv && recap) busyBtn(sv, () => saveRecapImage(recap.d));
   });
   document.addEventListener("keydown", (e) => {
     if (!recap) return;
@@ -1642,6 +1780,21 @@ function photoBtn(p, cls, editable = false, eager = false) {
 // 今天的照片是大圖，縮圖（420 像素）放大會糊：先顯示縮圖，背景載網站上的清楚版本（pics，最長邊 1280）換上。
 // 載過的記在 phSharp，重畫時直接用清楚的，不會又先閃一下糊的。
 const phSharp = new Map();
+// 40：直的照片（高比寬多 10% 以上）卡片就用直的，記住每一張，重畫時不會先橫再變直
+const phTall = new Map();
+document.addEventListener(
+  "load",
+  (ev) => {
+    const img = ev.target;
+    if (img.tagName !== "IMG" || !img.naturalWidth) return;
+    const slot = img.closest(".ph-big .ph-slot.has");
+    if (!slot) return;
+    const t = img.naturalHeight > img.naturalWidth * 1.1;
+    phTall.set(slot.dataset.open, t);
+    slot.classList.toggle("tall", t);
+  },
+  true,
+);
 function sharpenToday(box) {
   box.querySelectorAll(".ph-big [data-open] img").forEach((img) => {
     const id = img.closest("[data-open]").dataset.open;
@@ -1808,8 +1961,9 @@ function renderTodayPhotos() {
   // 一次看一個人的照片：先看對方的，左上角切換「對方／我」；照片排成可以左右滑的大圖
   // 今天的照片不要等「看得到才載入」：兩邊都先載好，切換時照片馬上出現
   const sharp = (p) => (phSharp.has(p.id) ? { ...p, th: phSharp.get(p.id) } : p),
-    mineBtn = (p) => photoBtn(sharp(p), "ph-slot has" + (capEditing === p.id ? " editing" : ""), true, true),
-    otherBtn = (p) => photoBtn(sharp(p), "ph-slot has", false, true),
+    tall = (p) => (phTall.get(p.id) ? " tall" : ""),
+    mineBtn = (p) => photoBtn(sharp(p), "ph-slot has" + tall(p) + (capEditing === p.id ? " editing" : ""), true, true),
+    otherBtn = (p) => photoBtn(sharp(p), "ph-slot has" + tall(p), false, true),
     uploadBtn = (cls, label) =>
       `<button type="button" class="${cls}" data-up="${k}" ${up ? "disabled" : ""}>${up ? upText : label}</button>`,
     partner = NAMES.find((n) => n !== myName()) || "對方";
@@ -5972,6 +6126,7 @@ function renderCalendar() {
   // 未來的月份也可以翻（最多到一年後），點還沒到的日子可以直接排約會
   const yearOut = key(addDays(today(), 365)).slice(0, 7);
   $("calNext").disabled = calMonth >= (lastPlanMonth > yearOut ? lastPlanMonth : yearOut);
+  const missMap = missDays();
   let h = "<span></span>".repeat(offset);
   for (let d = 1; d <= count; d++) {
     const k = calMonth + "-" + pad(d);
@@ -5980,6 +6135,7 @@ function renderCalendar() {
       [photoDays.has(k), "photo", "照片"],
       [together.has(k), "task", "一起完成"],
       [datesOn(k).length > 0, "plan", "約會"],
+      [missMap.has(k), "miss", "想你"],
     ].filter((x) => x[0]);
     const sp = calSpecial(k),
       isToday = k === tk,
@@ -6038,18 +6194,30 @@ function dayDetailHtml(k, where) {
     rs = store.rounds.filter((r) => roundDay(r) === k && pairOf(r.id).length >= need()).sort(byAt),
     revs = store.reviews.filter((r) => r.date === k).sort(byAt),
     caps = store.capsules.filter((c) => c.openDate === k && c.openDate <= tk),
-    pls = datesOn(k);
-  if (!es.length && !ps.length && !ws.length && !rs.length && !revs.length && !caps.length && !pls.length)
+    pls = datesOn(k),
+    mo = missDays().get(k) || {},
+    miss = Object.entries(mo).filter(([, c]) => c > 0);
+  if (
+    !es.length &&
+    !ps.length &&
+    !ws.length &&
+    !rs.length &&
+    !revs.length &&
+    !caps.length &&
+    !pls.length &&
+    !miss.length
+  )
     return k > tk
       ? `<div class="empty cal-future">${label} 還沒到<button class="btn" type="button" data-plandate="${esc(k)}">${ico("calendar")}在這天排約會</button></div>`
       : `<div class="empty">${label} 還沒有紀錄。</div>`;
-  const head = pls.length || ws.length || caps.length || ps.length;
+  const head = pls.length || ws.length || caps.length || ps.length || miss.length;
   return (
     (head || where === "cal"
       ? `<article class="entry">${where === "cal" ? `<header><b>${label}</b></header>` : ""}` +
         `${pls.map((d) => `<div class="cal-date"><b>${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
         `${ws.map((w) => `<div>${ico("check")}一起做到了：${esc(w.text)}</div>`).join("")}` +
         `${caps.map((c) => `<div>${ico("hourglass")}打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</div>`).join("")}` +
+        `${miss.length ? `<div class="cal-miss">${ico("heart")}${miss.map(([n, c]) => `${esc(n)}想${esc(NAMES.find((x) => x !== n) || "對方")} ${c} 次`).join("、")}</div>` : ""}` +
         `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>`
       : "") +
     rs
@@ -6997,7 +7165,13 @@ function renderHug() {
   // 右下角愛心上的小數字：已經說了幾次想你、對方還沒抱回來
   $("missN").hidden = !mine;
   $("missN").textContent = mine ? ((mine.n || 1) > 1 ? mine.n : "") : "";
-  $("missBtn").classList.toggle("waiting", !!mine);
+  $("missBtn").classList.toggle("waiting", !!mine && !incoming.length);
+  // 對方在想你：愛心變藍、輕輕跳，點了就是抱回去
+  $("missBtn").classList.toggle("incoming", incoming.length > 0);
+  $("missBtn").setAttribute(
+    "aria-label",
+    incoming.length ? `抱回去（${nameOf(incoming[0].by)}在想你）` : "想你（按住可以多寫一句）",
+  );
   $("missBtn").hidden = !db;
   $("hugState").innerHTML = [
     ...incoming.map(
@@ -7021,19 +7195,20 @@ function renderHug() {
   $("hugState").hidden = !busy;
   $("hugCard").classList.toggle("mini", !busy);
   if (!$("hugPop").hidden) renderHugPop();
-  const n = store.hugs.filter((h) => h.backAt).length;
-  $("hugN").textContent = n ? `已經抱了 ${n} 次` : "";
+  // 這個月：兩個人各想了幾次、抱回去幾次
+  const n = store.hugs.filter((h) => h.backAt).length,
+    mk = key(today()).slice(0, 7),
+    mc = missCount(mk + "-01", mk + "-31"),
+    other = NAMES.find((x) => x !== me);
+  $("hugN").textContent =
+    mc[me] || mc[other]
+      ? `這個月：你想了 ${mc[me] || 0} 次、${nameOf(other)}想了 ${mc[other] || 0} 次${n ? ` · 一共抱了 ${n} 次` : ""}`
+      : n
+        ? `已經抱了 ${n} 次`
+        : "";
   $("hugState")
     .querySelectorAll("[data-hugback]")
-    .forEach(
-      (b) =>
-        (b.onclick = () => {
-          popFloat(b, "💞");
-          updDoc("hugs", b.dataset.hugback, { backBy: me, backAt: nowIso() });
-          toast("抱回去了 💞");
-          notifyPartner("💞 收到抱抱", `${me}抱了你一下！`, "#hugCard", "hug-back");
-        }),
-    );
+    .forEach((b) => (b.onclick = () => hugBack(b.dataset.hugback, b)));
   $("hugState")
     .querySelectorAll("[data-hugack]")
     .forEach((b) => (b.onclick = () => updDoc("hugs", b.dataset.hugack, { ack: true })));
@@ -7057,10 +7232,25 @@ function renderHug() {
         }),
     );
 }
+function hugBack(id, el) {
+  const me = myName();
+  popFloat(el, "💞");
+  updDoc("hugs", id, { backBy: me, backAt: nowIso() });
+  toast("抱回去了 💞");
+  notifyPartner("💞 收到抱抱", `${me}抱了你一下！`, "#hugCard", "hug-back");
+}
 // 36：首頁「想你」按一下馬上送出（不用打字）；已經說過、對方還沒抱回來，再按就是「又想了一次」（×2、×3…）
 // 按住 0.5 秒＝打開卡片多寫一句
 let missAt = 0;
 async function sendMiss(btn) {
+  // 42：對方在想你、你還沒抱回去：按右下角的愛心就是直接抱回去（最早的那一筆）
+  const inc = store.hugs.filter((h) => h.by && h.by !== myName() && !h.backAt).sort(byAt)[0];
+  if (inc) {
+    btn.classList.remove("beat");
+    void btn.offsetWidth;
+    btn.classList.add("beat");
+    return hugBack(inc.id, btn);
+  }
   const me = myName(),
     other = nameOf(NAMES.find((n) => n !== me) || "對方"),
     mine = store.hugs.find((h) => h.by === me && !h.backAt);
@@ -7072,12 +7262,15 @@ async function sendMiss(btn) {
   btn.classList.add("beat");
   try {
     if (mine) {
-      const n = (mine.n || 1) + 1;
-      await updDoc("hugs", mine.id, { n, at: nowIso() });
+      const n = (mine.n || 1) + 1,
+        tk = key(today()),
+        days = { ...(mine.days || { [dayOf(mine.at)]: mine.n || 1 }) };
+      days[tk] = (days[tk] || 0) + 1;
+      await updDoc("hugs", mine.id, { n, at: nowIso(), days });
       toast(`又想了${other}一次 💗（${n} 次）`);
       notifyPartner("💗 想你", `${me}又在想你了（${n} 次）`, "#hugCard", "hug-ask");
     } else {
-      await addDoc("hugs", { text: "", by: me, at: nowIso() });
+      await addDoc("hugs", { text: "", by: me, at: nowIso(), days: { [key(today())]: 1 } });
       toast(`${other}收到你的想念了 💗`);
       notifyPartner("💗 想你", `${me}在想你`, "#hugCard", "hug-ask");
     }
@@ -7107,6 +7300,26 @@ async function sendMiss(btn) {
     sendMiss(b);
   };
 })();
+// 43：每一天誰想了誰幾次（hugs 的 days：{日期: 次數}；以前的資料沒有 days，就算在最後那天）
+function missDays() {
+  const m = new Map();
+  store.hugs.forEach((h) => {
+    if (!h.by) return;
+    const days = h.days || { [dayOf(h.at)]: h.n || 1 };
+    Object.entries(days).forEach(([d, c]) => {
+      if (!m.has(d)) m.set(d, {});
+      const o = m.get(d);
+      o[h.by] = (o[h.by] || 0) + (+c || 0);
+    });
+  });
+  return m;
+}
+function missCount(from, to) {
+  const out = {};
+  for (const [d, o] of missDays())
+    if (d >= from && d <= to) for (const [n, c] of Object.entries(o)) out[n] = (out[n] || 0) + c;
+  return out;
+}
 // 收到對方的「想你」：打開網站時畫面飄一陣小愛心（每一次只飄一次）
 function missFloat(incoming) {
   if (!dataReady || !incoming.length) return;
