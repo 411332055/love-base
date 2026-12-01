@@ -59,6 +59,29 @@ const NOSAVE = "沒存到，請再試一次";
 
 // 線條圖示（Tabler Icons，MIT）
 const ICONS = {
+  // 自己畫的：兩個人的小頭像（寒冰＝冰塊臉、夏夏＝小芽臉）、徽章的進化圖示
+  "av-ice":
+    '<path d="M7 4.5h10a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3z"/><path d="M7.3 9c.15 -1.1 .85 -1.8 1.9 -2"/><path d="M9.6 11.4v1.3"/><path d="M14.4 11.4v1.3"/><path d="M10.1 15.2c1.1 .9 2.7 .9 3.8 0"/>',
+  "av-leaf":
+    '<path d="M6 14.6a6 6 0 1 0 12 0a6 6 0 1 0 -12 0"/><path d="M12 8.6v-2.4"/><path d="M12 6.3c-.4 -1.9 -1.9 -3.1 -4.1 -3.1c.3 2 1.8 3.2 4.1 3.1z"/><path d="M12 6.3c.4 -1.6 1.8 -2.7 3.6 -2.7c-.3 1.7 -1.6 2.8 -3.6 2.7z"/><path d="M9.8 13.6v1.3"/><path d="M14.2 13.6v1.3"/><path d="M10.4 17c.9 .7 2.3 .7 3.2 0"/>',
+  "b-half":
+    '<path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/><path d="M5.8 9.6h3.6"/><path d="M5.8 12.6h3.6"/><path d="M5.8 15.6h2"/>',
+  "b-books":
+    '<path d="M4.5 16h15a1.5 1.5 0 0 1 1.5 1.5v1.5a1.5 1.5 0 0 1 -1.5 1.5h-15a1.5 1.5 0 0 1 -1.5 -1.5v-1.5a1.5 1.5 0 0 1 1.5 -1.5z"/><path d="M6 11.5h12a1.5 1.5 0 0 1 1.5 1.5v3h-15v-3a1.5 1.5 0 0 1 1.5 -1.5z"/><path d="M7.5 7h9a1.5 1.5 0 0 1 1.5 1.5v3h-12v-3a1.5 1.5 0 0 1 1.5 -1.5z"/><path d="M7 16v4.5"/><path d="M16 11.5v4.5"/><path d="M10 7v4.5"/><path d="M12 5.2l-1.4 -1.4a.9 .9 0 0 1 1.4 -1.1a.9 .9 0 0 1 1.4 1.1z"/>',
+  "b-photos":
+    '<path d="M8 3.5h10.5a2 2 0 0 1 2 2v10.5"/><path d="M5.5 7.5h9a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-9a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2z"/><path d="M3.5 17.2l3.4 -3.4a1.6 1.6 0 0 1 2.2 0l4.4 4.4"/><path d="M11.4 11.4a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0"/>',
+  "b-album":
+    '<path d="M6.5 3.5h11a2 2 0 0 1 2 2v13a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-13a2 2 0 0 1 2 -2z"/><path d="M8.5 3.5v17"/><path d="M3 7.5h3"/><path d="M3 12h3"/><path d="M3 16.5h3"/><path d="M14 15.4l-2.4 -2.4a1.5 1.5 0 0 1 2.4 -1.8a1.5 1.5 0 0 1 2.4 1.8z"/>',
+  "b-flame1":
+    '<path d="M12 21a5 5 0 0 1 -5 -5c0 -2.3 1.3 -3.9 2.6 -5.1c.35 1.25 1 1.95 1.8 2.3c.6 -2.3 .25 -4.3 -.7 -6.2c3.3 1.6 6.3 4.4 6.3 9a5 5 0 0 1 -5 5z"/>',
+  "b-flame3":
+    '<path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/><path d="M12 20.4a2.3 2.3 0 0 1 -2.3 -2.3c0 -1.1 .7 -1.9 1.4 -2.6c.2 .7 .6 1 1.1 1.2c.3 -.9 .3 -1.7 0 -2.5c1.3 .7 2.1 2 2.1 3.9a2.3 2.3 0 0 1 -2.3 2.3z"/><path d="M19.2 2.2c.3 1.5 1 2.2 2.5 2.5c-1.5 .3 -2.2 1 -2.5 2.5c-.3 -1.5 -1 -2.2 -2.5 -2.5c1.5 -.3 2.2 -1 2.5 -2.5z"/>',
+  "b-dice2":
+    '<path d="M4.7 8.5h7.1a2.2 2.2 0 0 1 2.2 2.2v7.1a2.2 2.2 0 0 1 -2.2 2.2h-7.1a2.2 2.2 0 0 1 -2.2 -2.2v-7.1a2.2 2.2 0 0 1 2.2 -2.2z"/><path d="M9.6 8.5l.7 -2.6a2 2 0 0 1 2.4 -1.4l5.6 1.5a2 2 0 0 1 1.4 2.4l-1.5 5.6a2 2 0 0 1 -2.4 1.4l-1.8 -.5"/><path d="M6 12v.01"/><path d="M8.25 14.25v.01"/><path d="M10.5 16.5v.01"/><path d="M16.4 9.8v.01"/>',
+  "b-calheart":
+    '<path d="M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 10.5h16"/><path d="M12 18.4l-2.4 -2.4a1.5 1.5 0 0 1 2.4 -1.8a1.5 1.5 0 0 1 2.4 1.8z"/>',
+  "b-hearts":
+    '<path d="M 16.19 14.91 l -6.15 6.09 l -6.15 -6.09 a 4.10 4.10 0 1 1 6.15 -5.38 a 4.10 4.10 0 1 1 6.15 5.39"/><path d="M 20.62 5.43 l -2.70 2.67 l -2.70 -2.67 a 1.80 1.80 0 1 1 2.70 -2.36 a 1.80 1.80 0 1 1 2.70 2.37"/>',
   plus: '<path d="M12 5l0 14"/><path d="M5 12l14 0"/>',
   laughcry:
     '<path d="M6.5 9.6l1.7 -1.7l1.7 1.7"/><path d="M14.1 9.6l1.7 -1.7l1.7 1.7"/><path d="M8.2 13.6h7.6a3.8 3.8 0 0 1 -7.6 0z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M3.6 12.6c-.7 .95 -1.1 1.65 -1.1 2.25a1.1 1.1 0 0 0 2.2 0c0 -.6 -.4 -1.3 -1.1 -2.25z"/><path style="stroke:var(--tear,currentColor);fill:var(--tear-f,none)" d="M20.4 12.6c-.7 .95 -1.1 1.65 -1.1 2.25a1.1 1.1 0 0 0 2.2 0c0 -.6 -.4 -1.3 -1.1 -2.25z"/>',
@@ -1687,22 +1710,22 @@ function maybeDayParty() {
 // [id, 圖示, 名稱, 說明, 顏色, 目標, 算目前數量的函式]
 const BADGES = [
   ["diary-1", "notebook", "第一篇日記", "寫下第一篇日記", "#ff6b9a", 1, (x) => x.diary],
-  ["diary-50", "notebook", "日記本寫滿一半", "一起寫了 50 篇日記", "#ff6b9a", 50, (x) => x.diary],
-  ["diary-200", "book", "厚厚的日記本", "一起寫了 200 篇日記", "#e8467f", 200, (x) => x.diary],
+  ["diary-50", "b-half", "日記本寫滿一半", "一起寫了 50 篇日記", "#ff6b9a", 50, (x) => x.diary],
+  ["diary-200", "b-books", "厚厚的日記本", "一起寫了 200 篇日記", "#e8467f", 200, (x) => x.diary],
   ["photo-1", "camera", "第一張照片", "傳了第一張照片", "#30b0c7", 1, (x) => x.photos],
-  ["photo-100", "photo", "百張回憶", "一起傳了 100 張照片", "#0a84ff", 100, (x) => x.photos],
-  ["photo-500", "photo", "相簿塞滿了", "一起傳了 500 張照片", "#5e5ce6", 500, (x) => x.photos],
-  ["streak-7", "flame", "連續一週", "兩個人連續 7 天都完成", "#ff9f0a", 7, (x) => x.streak],
+  ["photo-100", "b-photos", "百張回憶", "一起傳了 100 張照片", "#0a84ff", 100, (x) => x.photos],
+  ["photo-500", "b-album", "相簿塞滿了", "一起傳了 500 張照片", "#5e5ce6", 500, (x) => x.photos],
+  ["streak-7", "b-flame1", "連續一週", "兩個人連續 7 天都完成", "#ff9f0a", 7, (x) => x.streak],
   ["streak-30", "flame", "連續一個月", "兩個人連續 30 天都完成", "#ff6a00", 30, (x) => x.streak],
-  ["streak-100", "flame", "百日不斷", "兩個人連續 100 天都完成", "#ff3b30", 100, (x) => x.streak],
+  ["streak-100", "b-flame3", "百日不斷", "兩個人連續 100 天都完成", "#ff3b30", 100, (x) => x.streak],
   ["round-10", "dice", "默契入門", "抽題過關 10 題", "#8e7cf0", 10, (x) => x.rounds],
-  ["round-50", "dice", "默契滿分", "抽題過關 50 題", "#6d4fd6", 50, (x) => x.rounds],
+  ["round-50", "b-dice2", "默契滿分", "抽題過關 50 題", "#6d4fd6", 50, (x) => x.rounds],
   ["wish-1", "check", "第一個心願", "一起完成第一件想做的事", "#34c759", 1, (x) => x.wishes],
   ["wish-10", "trophy", "心願收集家", "一起完成 10 件想做的事", "#138a40", 10, (x) => x.wishes],
-  ["date-1", "calendar", "第一次約會", "排好的約會變成回憶", "#ee5d93", 1, (x) => x.dates],
+  ["date-1", "b-calheart", "第一次約會", "排好的約會變成回憶", "#ee5d93", 1, (x) => x.dates],
   ["cap-1", "hourglass", "寫給未來", "打開第一顆時光膠囊", "#bf5af2", 1, (x) => x.caps],
   ["hug-10", "hug", "抱抱達人", "抱回去 10 次", "#ff375f", 10, (x) => x.hugs],
-  ["day-100", "heart", "一百天", "在一起 100 天", "#ff2d78", 100, (x) => x.days],
+  ["day-100", "b-hearts", "一百天", "在一起 100 天", "#ff2d78", 100, (x) => x.days],
   ["day-365", "crown", "一週年", "在一起 365 天", "#e8a800", 365, (x) => x.days],
 ];
 function badgeStats() {
@@ -1729,9 +1752,39 @@ function badgeStats() {
   };
 }
 const BADGE_SEEN_KEY = "love-base-badges";
+// 拿到的徽章點一下會動：火焰閃一閃、沙漏翻過來、相機閃光、骰子滾一圈、愛心跳、皇冠和獎盃晃一下，其他跳一下
+const badgeAnim = (n) =>
+  /flame/.test(n)
+    ? "flick"
+    : n === "hourglass"
+      ? "flip"
+      : /camera|photo|album/.test(n)
+        ? "flash"
+        : /dice/.test(n)
+          ? "roll"
+          : /heart|hug/.test(n)
+            ? "beat"
+            : /crown|trophy/.test(n)
+              ? "tilt"
+              : "jump";
+function badgeTap(ev) {
+  const b = ev.target.closest(".badge.on");
+  if (!b || (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ")) return;
+  if (ev.type === "keydown") ev.preventDefault();
+  haptic(15);
+  b.classList.remove("go");
+  void b.offsetWidth;
+  b.classList.add("go");
+}
 function renderBadges() {
   const box = $("badgeGrid");
   if (!box) return;
+  if (!box._tap) {
+    box._tap = 1;
+    box.addEventListener("click", badgeTap);
+    box.addEventListener("keydown", badgeTap);
+    box.addEventListener("animationend", (e) => e.target.closest(".badge")?.classList.remove("go"));
+  }
   const st = badgeStats(),
     got = BADGES.filter((b) => b[6](st) >= b[5]);
   $("badgeN").textContent = `${got.length} / ${BADGES.length}`;
@@ -1741,7 +1794,7 @@ function renderBadges() {
       const v = Math.min(b[6](st), b[5]),
         on = got.includes(b);
       return (
-        `<div class="badge${on ? " on" : ""}" style="--bc:${b[4]}" title="${esc(b[3])}"><i>${ico(b[1])}</i><b>${esc(b[2])}</b>` +
+        `<div class="badge${on ? " on" : ""}" style="--bc:${b[4]};--p:${(v / b[5]).toFixed(3)}" data-a="${badgeAnim(b[1])}" title="${esc(b[3])}"${on ? ' role="button" tabindex="0"' : ""}><i>${ico(b[1])}</i><b>${esc(b[2])}</b>` +
         `<small>${on ? esc(b[3]) : `${v} / ${b[5]}`}</small></div>`
       );
     })
@@ -3716,12 +3769,12 @@ function subPhotos() {
 
 const NAME_KEY = "love-base-name",
   NAMES = ["寒冰", "夏夏"];
-// 兩個人的身分圖示：寒冰是冰塊（冰藍色）、夏夏是葉子（綠色），線條風格跟其他圖示一樣
+// 兩個人的小頭像：寒冰是有表情的小冰塊（冰藍色）、夏夏是頭上長小芽的小臉（綠色），線條風格跟其他圖示一樣
 const avatar = (n) =>
   n === NAMES[1]
-    ? `<svg class="ic who who2" viewBox="0 0 24 24" aria-hidden="true">${useIco("leaf")}</svg>`
+    ? `<svg class="ic who who2" viewBox="0 0 24 24" aria-hidden="true">${useIco("av-leaf")}</svg>`
     : n === NAMES[0]
-      ? `<svg class="ic who" viewBox="0 0 24 24" aria-hidden="true">${useIco("cube")}</svg>`
+      ? `<svg class="ic who" viewBox="0 0 24 24" aria-hidden="true">${useIco("av-ice")}</svg>`
       : "";
 function myName() {
   return lsGet(NAME_KEY);

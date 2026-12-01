@@ -1,5 +1,5 @@
 /* Layout: iOS 26 Liquid Glass System UI — Crystal Specular Rims, Fluid Capsules & Spring Physics */
-:root{
+:root{--tab-k:#fff;--sw-s:2.2;--sw-m:1.9;--sw-l:1.6;
   --bg:#fff5f8; --plan:#6d4fd6; /* 有顏色的圖示：淺色用深一點、飽和一點，才看得清楚 */ --ice:#0b8fcc; --leaf:#138a40; --cat-eat:#d26a00; --cat-go:#0a6ad6; --cat-do:#9b3fd1; --lock-k:68%; --ic-tint:16%; --badge-depth:0 3px 8px -2px; --badge-k:38%;  --off:.55; --off-f:grayscale(1) brightness(.72); --surface:rgba(255,255,255,.88); --sunk:rgba(250,224,236,.58); --line:rgba(235,69,126,.16);
   --fg:#2c1422; --muted:#78526a;
   --pink:#bd2659; --pink-fill:#bd2659; --pink-soft:rgba(255,214,231,.78); --gold:#c88210; --gold-soft:rgba(255,238,198,.82); --ink:#3a162c;
@@ -21,7 +21,7 @@
   --f-body:"Huninn",ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
   --r:22px; --side-w:216px; --rail-w:64px; color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tab-k:#2b1121;
   --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --leaf:#34c759; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.11);
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-fill:#cf2d66; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
@@ -37,7 +37,7 @@
   --seg-pill-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),0 4px 12px -2px color-mix(in srgb,var(--pink) 42%,transparent);
   --tab-shadow:var(--glass-rim),0 0 0 1px rgba(235,69,126,.14),0 14px 34px -6px rgba(90,20,55,.24);
   --tab-pill-shadow:var(--glass-rim); color-scheme:dark}}
-:root[data-theme="dark"]{
+:root[data-theme="dark"]{--tab-k:#2b1121;
   --bg:#0d0811; --plan:#b7a2ff; --ice:#38b4ea; --leaf:#34c759; --cat-eat:#ff9f0a; --cat-go:#4aa3ff; --cat-do:#c77dff; --lock-k:100%; --ic-tint:22%; --badge-depth:0 0 14px -1px; --badge-k:55%;  --off:.35; --off-f:grayscale(1); --surface:rgba(56,32,52,.78); --sunk:rgba(24,13,25,.66); --line:rgba(255,225,240,.11);
   --fg:#fdf2f7; --muted:#c8acc0;
   --pink:#ff669a; --pink-fill:#cf2d66; --pink-soft:rgba(115,36,70,.72); --gold:#f7c654; --gold-soft:rgba(92,66,20,.72); --ink:#fdf2f7;
@@ -206,7 +206,7 @@ textarea{resize:none;min-height:44px;overflow:hidden;line-height:1.55}
 .summary .lbl{font-size:13px;color:var(--muted);font-weight:500}
 .hearts{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-items:center}
 .hearts button{border:0;background:none;color:var(--muted);min-width:0;height:38px;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;touch-action:pan-y;transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .14s ease}
-.hearts button svg.ic{width:min(24px,6.2vw);height:min(24px,6.2vw);stroke-width:1.6}
+.hearts button svg.ic{width:min(24px,6.2vw);height:min(24px,6.2vw);stroke-width:1.8}
 .hearts button.on{color:var(--gold);transform:scale(1.06)}
 .hearts button.on svg.ic{fill:var(--gold)}
 .hearts button[aria-checked="true"]{transform:scale(1.28)}
@@ -267,7 +267,7 @@ form.diary.editing{border:1.5px solid var(--pink)}
 .anniv{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:20px;font-weight:800;letter-spacing:.02em}
 .anniv .num{font-size:40px;font-weight:600;line-height:1;margin-inline:4px}
 .ph-slot-ic{display:block;margin-bottom:6px}
-.ph-slot-ic svg.ic{width:34px;height:34px;margin:0;stroke-width:1.6}
+.ph-slot-ic svg.ic{width:34px;height:34px;margin:0;stroke-width:var(--sw-l)}
 .ideas h3 .idea-ic{color:var(--plan)}
 /* 想做的事的分類：線條圖示，各有顏色 */
 .idea-cats{display:flex;flex-wrap:wrap;gap:8px}
@@ -519,9 +519,14 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .tabbar.dragging::before{transition:none}
 .tabbar a{position:relative;z-index:1;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0;line-height:1.25;border-radius:99px;color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:500;outline:0;transition:color .16s ease,transform .22s cubic-bezier(.34,1.56,.64,1)}
 .tabbar a:active{transform:scale(.91);transition-duration:.08s}
-.tabbar a .ic{width:24px;height:24px;stroke-width:1.7;transition:transform .24s cubic-bezier(.34,1.56,.64,1),stroke-width .2s ease}
+.tabbar a .ic{width:24px;height:24px;stroke-width:1.8;transition:transform .24s cubic-bezier(.34,1.56,.64,1),stroke-width .2s ease}
 .tabbar a[aria-current="true"]{color:var(--pink);font-weight:700}
-.tabbar a[aria-current="true"] .ic{transform:scale(1.06);stroke-width:2.3}
+.tab-f{display:none}.tabbar a .tab-f,#sideNav a .tab-f{fill:currentColor;stroke:currentColor;stroke-width:1.2}
+.tab-f .k{fill:none;stroke:var(--tab-k);stroke-width:1.9}
+:is(.tabbar,#sideNav) a[aria-current="true"] .tab-o{display:none}
+/* 選到的分頁：換成實心圖示（像 iPhone 的 App），出現時彈一下 */
+:is(.tabbar,#sideNav) a[aria-current="true"] .tab-f{display:block;transform:scale(1.06);animation:tabPop .42s cubic-bezier(.34,1.56,.64,1)}
+@keyframes tabPop{0%{transform:scale(.72)}60%{transform:scale(1.16)}100%{transform:scale(1.06)}}
 
 /* diary replies, year book */
 .replies{display:flex;flex-direction:column;gap:6px}
@@ -739,7 +744,7 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 details.rules>summary,details#prefs>summary{padding:10px 0;margin:-10px 0}
 .toast.has-act{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 20px}
 .toast-act{font:inherit;font-weight:800;font-size:14px;color:#fff;background:var(--pink-fill);border:0;border-radius:99px;padding:9px 16px;min-height:38px;cursor:pointer;white-space:nowrap;position:relative;display:inline-flex;align-items:center;gap:4px}
-.toast-act svg.ic{width:16px;height:16px;stroke-width:2.4}
+.toast-act svg.ic{width:16px;height:16px;stroke-width:var(--sw-s)}
 .toast-act::before{content:"";position:absolute;inset:-6px}
 .toast-act:active{transform:scale(.95)}
 /* 手機有底部選單時，提示浮在選單上方，不會蓋住選單 */
@@ -778,7 +783,7 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 /* 日期選擇器透明地蓋在膠囊上，點膠囊就會跳出手機的日曆（不用 showPicker，舊 iPhone 也能用） */
 .plan-pill input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
 /* 線條圖示（Tabler Icons，MIT）：顏色跟著文字走，深淺色模式自動配 */
-svg.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;margin-right:.3em}
+svg.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:var(--sw-m);stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;margin-right:.3em}
 .btn svg.ic{margin:0}
 .btn:has(>svg.ic){gap:8px}
 .tabbar svg.ic,.side svg.ic,.stop-map svg.ic,.dc-more svg.ic,.hearts svg.ic,.set-ic svg{margin:0}
@@ -787,13 +792,13 @@ svg.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke
 .set-ic{flex:none;width:30px;height:30px;border-radius:8px;background:var(--ic);display:grid;place-items:center;margin:-4px 4px -4px -2px}
 .set-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 兩個人的身分圖示：寒冰冰塊（冰藍）、夏夏葉子（綠） */
-svg.who{color:var(--ice)!important;stroke-width:2;margin-right:.25em}
+svg.who{color:var(--ice)!important;stroke-width:var(--sw-s);margin-right:.25em}
 /* 寒冰的冰塊：輕輕浮起、微微傾斜，偶爾亮一下，像冰塊反光 */
 /* 只動 transform 和 filter（交給 GPU）；以前直接改線條顏色，會讓整頁每秒重畫上百次、很耗電 */
 svg.who:not(.who2){transform-origin:50% 60%;animation:iceFloat 4.2s ease-in-out infinite,iceGlint 3.4s ease-in-out infinite}
 @keyframes iceFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-1px) rotate(4deg)}}
 @keyframes iceGlint{0%,62%,82%,100%{filter:brightness(1)}72%{filter:brightness(1.45)}}
-svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway 3.6s ease-in-out infinite,leafHue 7s ease-in-out infinite}
+svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway 3.6s ease-in-out infinite,leafHue 7s ease-in-out infinite}
 /* 夏夏的葉子：像被風吹一樣輕輕搖擺，顏色在葉綠和湖水綠之間慢慢流動（她喜歡流動感） */
 @keyframes leafSway{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(-.6px)}}
 @keyframes leafHue{0%,100%{filter:hue-rotate(0)}50%{filter:hue-rotate(38deg)}}
@@ -803,7 +808,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .nudge-t svg.ic{margin-right:6px;color:var(--pink)}
 #streak svg.ic,.hug-msg b svg.ic,.anniv svg.ic,.bdays svg.ic{margin-right:4px;color:var(--pink)}
 .nm svg.ic{margin:0 0 0 3px}
-.todo-i .tick svg.ic{width:14px;height:14px;margin:0;stroke-width:2.6;color:inherit}
+.todo-i .tick svg.ic{width:14px;height:14px;margin:0;stroke-width:2.4;color:inherit}
 .sync-dot{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
 #status{display:inline-flex;align-items:center}
 #status svg.ic{margin:0 0 0 3px;width:1em;height:1em;vertical-align:0}
@@ -936,7 +941,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 :root:not(.ready) .xp.num{opacity:0}
 :root.ready .xp.num{transition:opacity .25s}
 /* 空白狀態：上面放一張跟網站同風格的線條小插圖（依所在的區塊挑圖） */
-#wall>.empty::before,#calPhotos>.empty::before,#entries>.empty::before,#diaryToday>.empty::before,#capList>.empty::before,#dayPopBody>.empty::before,#calDetail>.empty::before,#otdBody>.empty::before,#wishList>.empty::before,#dateList>.empty::before,#gachaBox>.empty::before,#trashList>.empty::before{content:"";display:block;width:58px;height:58px;margin:0 auto 10px;background:color-mix(in srgb,var(--pink) 72%,var(--muted));-webkit-mask:var(--ill) center/contain no-repeat;mask:var(--ill) center/contain no-repeat;opacity:.85}
+#wall>.empty::before,#calPhotos>.empty::before,#entries>.empty::before,#diaryToday>.empty::before,#capList>.empty::before,#dayPopBody>.empty::before,#calDetail>.empty::before,#otdBody>.empty::before,#wishList>.empty::before,#dateList>.empty::before,#gachaBox>.empty::before,#trashList>.empty::before,#logList>.empty::before,#reviewPast>.empty::before,#giftList>.empty::before,#bookBody>.empty::before,#weekRecapBody>.empty::before,#hChart>.empty::before{content:"";display:block;width:58px;height:58px;margin:0 auto 10px;background:color-mix(in srgb,var(--pink) 72%,var(--muted));-webkit-mask:var(--ill) center/contain no-repeat;mask:var(--ill) center/contain no-repeat;opacity:.85}
 #wall>.empty,#calPhotos>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='10' y='14' width='44' height='36' rx='7'/%3E%3Cpath d='M10 42l12-12a3 3 0 0 1 4.2 0L38 42'/%3E%3Cpath d='M34 38l5-5a3 3 0 0 1 4.2 0L54 44'/%3E%3Ccircle cx='42' cy='24' r='3.5'/%3E%3Cpath d='M50 8.5c-1.4-1.6-4-1-4 1.2 0 2 4 4.3 4 4.3s4-2.3 4-4.3c0-2.2-2.6-2.8-4-1.2z'/%3E%3C/svg%3E")}
 #entries>.empty,#diaryToday>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 10h28a4 4 0 0 1 4 4v38a2 2 0 0 1-2 2H20a4 4 0 0 1-4-4V12a2 2 0 0 1 2-2z'/%3E%3Cpath d='M24 10v44'/%3E%3Cpath d='M38 34c-1.3-1.1-6-4-6-7.2 0-2 1.5-3.4 3.2-3.4 1.2 0 2.2.6 2.8 1.6.6-1 1.6-1.6 2.8-1.6 1.7 0 3.2 1.4 3.2 3.4 0 3.2-4.7 6.1-6 7.2z'/%3E%3Cpath d='M31 42h14'/%3E%3C/svg%3E")}
 #capList>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 8h24M20 56h24'/%3E%3Cpath d='M22 8v6c0 6 10 10 10 18s-10 12-10 18v6'/%3E%3Cpath d='M42 8v6c0 6-10 10-10 18s10 12 10 18v6'/%3E%3Cpath d='M27 50c2-3 8-3 10 0'/%3E%3Cpath d='M50 22l1.5 3 3 1.5-3 1.5L50 31l-1.5-3-3-1.5 3-1.5z'/%3E%3Cpath d='M12 34l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'/%3E%3C/svg%3E")}
@@ -945,6 +950,11 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 #wishList>.empty,#dateList>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M32 12l5.6 11.4 12.6 1.8-9.1 8.9 2.2 12.5L32 40.7l-11.3 5.9 2.2-12.5-9.1-8.9 12.6-1.8z'/%3E%3Cpath d='M50 46l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM12 46l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'/%3E%3C/svg%3E")}
 #gachaBox>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='14' y='18' width='30' height='30' rx='7'/%3E%3Ccircle cx='23' cy='27' r='1.6'/%3E%3Ccircle cx='35' cy='39' r='1.6'/%3E%3Ccircle cx='29' cy='33' r='1.6'/%3E%3Cpath d='M48 12l1.4 2.8 2.8 1.4-2.8 1.4L48 20.4l-1.4-2.8-2.8-1.4 2.8-1.4zM52 34l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'/%3E%3C/svg%3E")}
 #trashList>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 20h32'/%3E%3Cpath d='M26 20v-4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4'/%3E%3Cpath d='M20 20l2 30a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4l2-30'/%3E%3Cpath d='M50 34l1.4 2.8 2.8 1.4-2.8 1.4L50 42.4l-1.4-2.8-2.8-1.4 2.8-1.4z'/%3E%3C/svg%3E")}
+#logList>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='14' y='10' width='36' height='44' rx='6'/%3E%3Cpath d='M22 25l5 5l10-10'/%3E%3Cpath d='M22 40h20'/%3E%3Cpath d='M22 47h12'/%3E%3Cpath d='M52 8l1.2 2.4l2.4 1.2l-2.4 1.2L52 15.2l-1.2-2.4l-2.4-1.2l2.4-1.2z'/%3E%3C/svg%3E")}
+#reviewPast>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='10' y='15' width='44' height='38' rx='7'/%3E%3Cpath d='M10 26h44'/%3E%3Cpath d='M21 10v9M43 10v9'/%3E%3Cpath d='M18 35h4M28 35h4M38 35h4M18 43h4M28 43h4'/%3E%3Cpath d='M38 44l3 3l6-6'/%3E%3C/svg%3E")}
+#giftList>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='13' y='27' width='38' height='26' rx='4'/%3E%3Cpath d='M10 19h44v8H10z'/%3E%3Cpath d='M32 19v34'/%3E%3Cpath d='M32 19c-3-7-12-8-11-2c.6 3 6 2 11 2z'/%3E%3Cpath d='M32 19c3-7 12-8 11-2c-.6 3-6 2-11 2z'/%3E%3Cpath d='M53 6l1.2 2.4l2.4 1.2l-2.4 1.2L53 13.2l-1.2-2.4l-2.4-1.2l2.4-1.2z'/%3E%3C/svg%3E")}
+#bookBody>.empty,#weekRecapBody>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 47a24 24 0 0 1 24 0a24 24 0 0 1 24 0V17a24 24 0 0 0-24 0a24 24 0 0 0-24 0z'/%3E%3Cpath d='M32 17v30'/%3E%3Cpath d='M16 27h9M16 33h7'/%3E%3Cpath d='M44 36c-1.2-1-5-3.4-5-6c0-1.6 1.2-2.8 2.6-2.8c1 0 1.9.5 2.4 1.4c.5-.9 1.4-1.4 2.4-1.4c1.4 0 2.6 1.2 2.6 2.8c0 2.6-3.8 5-5 6z'/%3E%3C/svg%3E")}
+#hChart>.empty{--ill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 10v42h46'/%3E%3Cpath d='M15 44c5-1 7-11 13-11s8 8 13 6s8-13 12-17' stroke-dasharray='3 4'/%3E%3Cpath d='M50 9.5c-1.4-1.6-4-1-4 1.2c0 2 4 4.3 4 4.3s4-2.3 4-4.3c0-2.2-2.6-2.8-4-1.2z'/%3E%3C/svg%3E")}
 /* 日記卡右上角的「⋯」：跟星星分數排在同一邊，展開的編輯／刪除靠右 */
 .entry header .eh-r{display:inline-flex;align-items:center;gap:2px;flex:none;white-space:nowrap;margin-left:auto}
 .entry header .dc-more{width:28px;height:28px;margin:-6px -2px -6px 2px}
@@ -1318,7 +1328,27 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .badge b{font-size:13px;line-height:1.3}
 .badge small{font-size:11px;color:var(--muted);line-height:1.35;text-wrap:balance;word-break:keep-all}
 /* 還沒拿到：圖示淡一點，字用 --muted 但不整塊變透明（不然字太淡看不清楚） */
-.badge:not(.on) i{opacity:.55}
+.badge:not(.on) i{position:relative}.badge:not(.on) i svg{opacity:.55}
+/* 還沒拿到的徽章：圖示外圈畫進度（--p＝0～1） */
+.badge:not(.on) i::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(color-mix(in srgb,var(--bc) 85%,var(--fg) 0%) calc(var(--p,0)*360deg),color-mix(in srgb,var(--muted) 16%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}
+.badge.on{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.badge.on i{position:relative}
+.badge.go[data-a="jump"] i{animation:bJump .6s cubic-bezier(.34,1.56,.64,1)}
+.badge.go[data-a="flick"] i svg{transform-origin:50% 90%;animation:bFlick .8s ease-in-out}
+.badge.go[data-a="flip"] i svg{animation:bFlip .8s cubic-bezier(.65,0,.35,1)}
+.badge.go[data-a="roll"] i svg{animation:bRoll .7s cubic-bezier(.34,1.3,.64,1)}
+.badge.go[data-a="beat"] i svg{animation:bBeat .8s ease}
+.badge.go[data-a="tilt"] i svg{transform-origin:50% 80%;animation:bTilt .8s ease}
+.badge.go[data-a="flash"] i{animation:bJump .5s cubic-bezier(.34,1.56,.64,1)}
+.badge.go[data-a="flash"] i::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;animation:bFlash .5s ease-out forwards}
+@keyframes bJump{0%,100%{transform:none}35%{transform:translateY(-7px) scale(1.08)}65%{transform:translateY(1px) scale(.96)}}
+@keyframes bFlick{0%,100%{transform:none}20%{transform:scale(.94,1.12) skewX(-4deg)}40%{transform:scale(1.04,.95) skewX(3deg)}60%{transform:scale(.96,1.1) skewX(-2deg)}80%{transform:scale(1.02,.98)}}
+@keyframes bFlip{0%{transform:none}100%{transform:rotate(180deg)}}
+@keyframes bRoll{0%{transform:none}100%{transform:rotate(360deg)}}
+@keyframes bBeat{0%,100%{transform:none}15%{transform:scale(1.22)}30%{transform:scale(.95)}45%{transform:scale(1.15)}60%{transform:scale(1)}}
+@keyframes bTilt{0%,100%{transform:none}25%{transform:rotate(-12deg)}50%{transform:rotate(9deg)}75%{transform:rotate(-4deg)}}
+@keyframes bFlash{0%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.badge.go i,.badge.go i svg,.badge.go i::after{animation:none!important}}
 .badge:not(.on) b,.badge:not(.on) small{color:color-mix(in srgb,var(--muted) 80%,var(--fg))}
 .badge.on{background:linear-gradient(160deg,color-mix(in srgb,var(--bc) 16%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--bc) 35%,var(--line))}
 .badge.on i{background:linear-gradient(145deg,color-mix(in srgb,var(--bc) 75%,#fff),var(--bc));color:#fff;box-shadow:0 6px 14px -5px color-mix(in srgb,var(--bc) 70%,transparent)}

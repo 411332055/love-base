@@ -118,7 +118,7 @@
 | 重畫畫面 | `renderAll`（下一個畫面格才重畫，只畫打開的區塊） |
 | 存資料 | `addDoc`、`updDoc`、`delDoc`、`bindForm`、`commit`、`saveToast`；刪除後的「復原」提示 `trashedToast`（呼叫 `restoreItem`） |
 | 共用小工具 | `lsGet`、`lsSet`、`lsDel`（localStorage）、`downloadBlob`（下載檔案）、`esc`（轉義）、`escLink`（轉義並把網址變成連結）、`toast(文字, 毫秒, {label, fn})`（可帶一個按鈕，文字裡的表情符號會自動換成線條圖示） |
-| 圖示 | `ICONS`（所有線條圖示的路徑）、`ico(名稱)`、`emoIco(html)`（把表情符號換成對應的線條圖示，對照表 `EMO_IC`）、`avatar(名字)`（寒冰冰塊、夏夏葉子）、`titleBadge(稱號)`；詳見下面「介面設計規則」 |
+| 圖示 | `ICONS`（所有線條圖示的路徑）、`ico(名稱)`、`emoIco(html)`（把表情符號換成對應的線條圖示，對照表 `EMO_IC`）、`avatar(名字)`（自己畫的小頭像：寒冰＝有表情的冰塊 `av-ice`、夏夏＝頭上長小芽的臉 `av-leaf`）；徽章用進化圖示（`b-flame1`→`flame`→`b-flame3` 等），還沒拿到的外圈畫進度環（`--p`），拿到的點一下會動（`badgeAnim`／`badgeTap`）；分頁列和側邊選單每個分頁有線條版 `.tab-o` 和實心版 `.tab-f`（選到時換實心、彈一下，`.k` 是挖空的細節，顏色 `--tab-k`）；線條粗細用 `--sw-s`（16px 以下）／`--sw-m`／`--sw-l`（30px 以上）、`titleBadge(稱號)`；詳見下面「介面設計規則」 |
 
 **存資料的方式：先更新畫面，再在背景存檔。** `addDoc`、`updDoc`、`delDoc`、寫日記、上傳照片都是先把資料放進畫面（使用者按下去馬上看到結果），再用 `commit()` 寫進 Firestore。`commit()` 最多等 2.5 秒（照片 5 秒），沒等到就先放行，資料留在本機佇列繼續同步，並提示「已先存在手機」。真的被伺服器拒絕時，會把剛加的東西從畫面拿掉、把使用者打的字放回表單，並提示沒存到。
 
