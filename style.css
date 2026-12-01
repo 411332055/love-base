@@ -1269,11 +1269,19 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .cal-future .btn svg.ic{color:currentColor}
 /* 「每次打開」從背景回來：離開時先蓋上開場畫面（暫停），回來才從頭播 */
 .splash.sp-wait,.splash.sp-wait *,.splash.sp-wait::before{animation-play-state:paused!important}
-/* 首頁「想你」：按一下就送出，愛心跳一下；按住多寫一句 */
-.hug .row{gap:8px}
-.miss-btn{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.miss-btn svg.ic{margin-right:4px}
-.miss-btn.beat svg.ic{animation:heartBeatBtn .6s cubic-bezier(.34,1.56,.64,1)}
+/* 今天頁右下角的「想你」圓按鈕：按一下就送出、愛心跳一下；按住多寫一句；已經說了、等對方抱回來時外面有一圈光 */
+.miss-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 78px);z-index:13;width:54px;height:54px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 50%),linear-gradient(145deg,#ff8db4,#e83f7a);box-shadow:0 10px 22px -8px rgba(232,63,122,.75),inset 0 1px 1px rgba(255,255,255,.5);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.34,1.56,.64,1),opacity .2s ease}
+.miss-fab:active{transform:scale(.9)}
+.miss-fab svg.ic{width:26px;height:26px;margin:0;fill:rgba(255,255,255,.28)}
+.miss-fab b{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#fff;color:#e83f7a;font-size:12px;line-height:20px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.miss-fab b:empty{display:none}
+.miss-fab.waiting::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid color-mix(in srgb,#ff6b9e 70%,transparent);animation:missRing 2.2s ease-out infinite;pointer-events:none}
+.miss-fab.beat svg.ic{animation:heartBeatBtn .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes missRing{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+/* 只在今天頁；鍵盤打開、開場動畫時不出現；電腦（側邊欄版面）沒有底部導覽列，放低一點 */
+:root[data-view]:not([data-view="today"]) .miss-fab,:root.kb-up .miss-fab,:root.boot-in .miss-fab,.miss-fab[hidden]{display:none}
+@media (min-width:860px){.miss-fab{bottom:28px;right:28px}}
+@media (prefers-reduced-motion:reduce){.miss-fab.waiting::after{animation:none}}
 @keyframes heartBeatBtn{0%{transform:scale(1)}30%{transform:scale(1.45)}55%{transform:scale(.9)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
 /* 徽章牆 */
 .badges-card{display:flex;flex-direction:column;gap:10px;margin:12px 0}

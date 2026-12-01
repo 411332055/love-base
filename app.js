@@ -6957,6 +6957,11 @@ function renderHug() {
     }
   }
   missFloat(incoming);
+  // 右下角愛心上的小數字：已經說了幾次想你、對方還沒抱回來
+  $("missN").hidden = !mine;
+  $("missN").textContent = mine ? ((mine.n || 1) > 1 ? mine.n : "") : "";
+  $("missBtn").classList.toggle("waiting", !!mine);
+  $("missBtn").hidden = !db;
   $("hugState").innerHTML = [
     ...incoming.map(
       (h) =>
@@ -10115,9 +10120,9 @@ function renderHugPop() {
     .querySelectorAll("[data-hugchip]")
     .forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.hugchip === v)));
 }
-$("hugOpen").onclick = () => {
-  renderHugPop();
-  openPop("hugPop");
+// 功能表的「每月回顧」：播最近滿的那個月（還沒滿一個月就播到今天為止的第 1 個月）
+$("monthRecapBtn").onclick = () => {
+  setTimeout(() => openRecap(0, monthsDone() || 1), 120);
 };
 $("hugChips").addEventListener("click", (ev) => {
   const c = ev.target.closest("[data-hugchip]");
