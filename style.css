@@ -1040,6 +1040,10 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .day-card>.todo{border-top:.5px solid var(--line);padding-top:12px}
 .day-card>.todo:empty{display:none}
 /* 聖誕倒數樹放在每日任務同一張卡片的最下面 */
+.day-card>.cd-bar{display:flex;align-items:center;gap:10px;padding:9px 16px;border-top:.5px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.day-card>.cd-bar[hidden]{display:none}
+.cd-bar svg.ic{width:20px;height:20px;margin:0;color:var(--pink);flex:none}
+.cd-bar b{color:var(--pink)}
 .day-card>.xmas-card{margin:0;border:0;border-top:.5px solid var(--line);border-radius:0;box-shadow:none;background:none}
 /* 今天頁的提醒：一整行，點了就前往；往左滑出「之後再說」 */
 .nudge-swipe{border-radius:14px}
@@ -1758,3 +1762,10 @@ body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--
 .ptr.boing{opacity:1;animation:ptrBoing .7s cubic-bezier(.34,1.56,.64,1) forwards}
 @keyframes ptrBoing{0%{transform:translate3d(-50%,0,0)}40%{transform:translate3d(-50%,8px,0)}100%{transform:translate3d(-50%,-70px,0);opacity:0}}
 @media (prefers-reduced-motion:reduce){.av-say{transition:none}.ptr.boing{animation:none}}
+
+/* 換裝間：季節限定 */
+.wd-sh{margin-top:4px}.wd-sh b{font-size:13.5px}
+.wd-it.now{opacity:.85;border-style:dashed;border-color:color-mix(in srgb,var(--pink) 45%,var(--line))}
+.wd-it.now span{color:var(--pink)}
+.wd-bar{display:block;width:80%;height:4px;border-radius:99px;background:color-mix(in srgb,var(--muted) 20%,transparent);overflow:hidden;margin-top:3px}
+.wd-bar b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--pink),var(--gold))}

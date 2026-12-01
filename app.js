@@ -110,8 +110,6 @@ const ICONS = {
   chevD: '<path d="M6 9l6 6l6 -6"/>',
   cake: '<path d="M3 20h18v-8a3 3 0 0 0 -3 -3h-12a3 3 0 0 0 -3 3v8z"/><path d="M3 14.803c.312 .135 .654 .204 1 .197a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1c.35 .007 .692 -.062 1 -.197"/><path d="M12 4l1.465 1.638a2 2 0 1 1 -3.015 .099l1.55 -1.737z"/>',
   play: '<path d="M7 4v16l13 -8z"/>',
-  pause:
-    '<path d="M6 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/><path d="M14 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/>',
   mail: '<path d="M10 19h-5a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4"/><path d="M3 7l9 6l9 -6"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296z"/>',
   chevU: '<path d="M6 15l6 -6l6 6"/>',
   download: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/>',
@@ -135,7 +133,6 @@ const ICONS = {
   planet:
     '<path d="M18.816 13.58c2.292 2.138 3.546 4 3.092 4.9c-.745 1.46 -5.783 -.259 -11.255 -3.838c-5.47 -3.579 -9.304 -7.664 -8.56 -9.123c.464 -.91 2.926 -.444 5.803 .805"/><path d="M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/>',
   crown: '<path d="M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4z"/>',
-  cube: '<path d="M21 16.008v-8.018a1.98 1.98 0 0 0 -1 -1.717l-7 -4.008a2.016 2.016 0 0 0 -2 0l-7 4.008c-.619 .355 -1 1.01 -1 1.718v8.018c0 .709 .381 1.363 1 1.717l7 4.008a2.016 2.016 0 0 0 2 0l7 -4.008c.619 -.355 1 -1.01 1 -1.718z"/><path d="M12 22v-10"/><path d="M12 12l8.73 -5.04"/><path d="M3.27 6.96l8.73 5.04"/>',
   leaf: '<path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z"/>',
   more: '<path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M8 12l0 .01"/><path d="M12 12l0 .01"/><path d="M16 12l0 .01"/>',
   camera:
@@ -3894,8 +3891,8 @@ function face(n, o = {}) {
     deco = o.deco || "",
     wear = o.wear === undefined ? avWear(n) : o.wear || "",
     // 自己選的配件優先：同一個位置（頭、臉、脖子）有配件，節日裝扮就讓開
-    wHead = ["bow", "flower", "crown"].includes(wear),
-    wFace = wear === "glasses",
+    wHead = ["bow", "flower", "crown", "beanie", "wreath", "maple"].includes(wear),
+    wFace = wear === "glasses" || wear === "sunglasses",
     wNeck = wear === "scarf",
     E = ice ? [9.6, 12.05, 14.4] : [9.8, 14.25, 14.2], // 左眼 x、眼睛 y、右眼 x
     M = ice ? [12, 15.3] : [12, 17.1],
@@ -4007,6 +4004,37 @@ function face(n, o = {}) {
       `M${cx - 3.6} ${cy + 0.5}l.5 -3.4l1.9 1.7l1.2 -2.6l1.2 2.6l1.9 -1.7l.5 3.4z`,
       "fill:#ffd36e;stroke:#e0a000;stroke-width:.7",
     );
+  } else if (wear === "beanie") {
+    const w = (hatR - hatL) / 2,
+      cx = hatL + w;
+    behind += p(`M${hatL} ${yb}q0 -6.4 ${w} -6.4q${w} 0 ${w} 6.4z`, "fill:#ff8a65;stroke:#e0603f;stroke-width:.8");
+    front +=
+      `<rect x="${hatL - 0.3}" y="${yb - 1.7}" width="${hatR - hatL + 0.6}" height="2.8" rx="1.4" style="fill:#fff0e0;stroke:#e0b090;stroke-width:.6"/>` +
+      p(
+        `M${cx - 2.5} ${yb - 4.2}v1.6M${cx} ${yb - 5}v1.8M${cx + 2.5} ${yb - 4.2}v1.6`,
+        "stroke:#ffd0b8;stroke-width:.8",
+      ) +
+      `<circle cx="${cx}" cy="${yb - 6.8}" r="1.5" style="fill:#fff0e0;stroke:#e0b090;stroke-width:.6"/>`;
+  } else if (wear === "wreath") {
+    const cols = ["#ffb3cf", "#ffd36e", "#b8e6a0"],
+      [y0, rx, ry] = ice ? [5.2, 6.6, 2.2] : [9.6, 5.6, 2.4];
+    front += [-1, -0.66, -0.33, 0, 0.33, 0.66, 1]
+      .map((k, i) => {
+        const x = 12 + k * rx,
+          y = y0 - Math.sqrt(Math.max(0, 1 - k * k)) * ry;
+        return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.15" style="fill:${cols[i % 3]};stroke:#fff;stroke-width:.4"/>`;
+      })
+      .join("");
+  } else if (wear === "maple") {
+    const [bx, by] = ice ? [16.6, 4.6] : [15.4, 9.2];
+    front += `<path transform="translate(${bx} ${by}) scale(1.15)" d="M0 -2.4l.6 1.2l1.3 -.5l-.4 1.4l1.3 .5l-1.2 .7l.5 1.3l-1.4 -.3l-.7 1.3l-.7 -1.3l-1.4 .3l.5 -1.3l-1.2 -.7l1.3 -.5l-.4 -1.4l1.3 .5z" style="fill:#ff8a3d;stroke:#d9601f;stroke-width:.45"/>`;
+  } else if (wear === "sunglasses") {
+    const [lx, y, rx] = E;
+    front +=
+      `<rect x="${lx - 2.3}" y="${y - 1.6}" width="4.6" height="3.2" rx="1.4" style="fill:#3a2a33;stroke:#24161e;stroke-width:.6"/>` +
+      `<rect x="${rx - 2.3}" y="${y - 1.6}" width="4.6" height="3.2" rx="1.4" style="fill:#3a2a33;stroke:#24161e;stroke-width:.6"/>` +
+      p(`M${lx + 2.3} ${y - 0.6}h${rx - lx - 4.6}`, "stroke:#24161e;stroke-width:.8") +
+      p(`M${lx - 1.3} ${y - 0.7}l.9 -.5M${rx - 1.3} ${y - 0.7}l.9 -.5`, "stroke:#fff;stroke-width:.5;opacity:.8");
   } else if (wear === "glasses") {
     const [lx, y, rx] = E;
     front +=
@@ -4059,11 +4087,50 @@ function wearUnlocked() {
   wearCache = { v, s: set };
   return set;
 }
+// 季節限定配件：在那一季自己寫滿 15 篇日記就解鎖（之後一直留著）；冬天＝12～2 月（算到 12 月那年）
+const SEASON_WEAR = [
+  ["beanie", "毛帽", "冬天", [12, 1, 2]],
+  ["wreath", "花圈", "春天", [3, 4, 5]],
+  ["sunglasses", "太陽眼鏡", "夏天", [6, 7, 8]],
+  ["maple", "楓葉髮夾", "秋天", [9, 10, 11]],
+];
+const SEASON_NEED = 15;
+const seasonKey = (k) => {
+  const y = +String(k).slice(0, 4),
+    m = +String(k).slice(5, 7),
+    i = SEASON_WEAR.findIndex((x) => x[3].includes(m));
+  return i < 0 ? "" : `${i}:${m <= 2 ? y - 1 : y}`;
+};
+let seasonCache = { v: -1, m: null };
+function seasonCounts(n) {
+  const v = typeof renderVer === "number" ? renderVer : 0;
+  if (!seasonCache.m || seasonCache.v !== v) {
+    const m = {};
+    entries.forEach((e) => {
+      const sk = e.by && e.date ? seasonKey(e.date) : "";
+      if (!sk) return;
+      const id = e.by + "|" + sk;
+      m[id] = (m[id] || 0) + 1;
+    });
+    seasonCache = { v, m };
+  }
+  return seasonCache.m;
+}
+function seasonUnlocked(n) {
+  const m = seasonCounts(n),
+    got = new Set();
+  Object.entries(m).forEach(([id, c]) => {
+    const [who, sk] = id.split("|");
+    if (who === n && c >= SEASON_NEED) got.add(SEASON_WEAR[+sk.split(":")[0]][0]);
+  });
+  return got;
+}
 function avWear(n) {
   try {
     const w = store.prefs.find((x) => x.id === n)?.wear || "",
       it = WEAR.find((x) => x[0] === w);
-    return it && wearUnlocked().has(it[2]) ? w : "";
+    if (it) return wearUnlocked().has(it[2]) ? w : "";
+    return seasonUnlocked(n).has(w) ? w : "";
   } catch (e) {
     return "";
   }
@@ -4086,7 +4153,23 @@ function renderWardrobe() {
         ? `<button type="button" class="wd-it" data-wear="${id}" aria-pressed="${cur === id}">${face(me, { wear: id, deco: "" })}<span>${label}</span></button>`
         : `<button type="button" class="wd-it locked" disabled title="拿到徽章「${esc(bName(badge))}」解鎖">${face(me, { wear: id, deco: "" })}<span>${ico("lock")}${esc(bName(badge))}</span></button>`,
     ).join("") +
-    `</div>`;
+    `</div>` +
+    // 季節限定：這一季寫滿 15 篇日記就解鎖（看自己寫的）
+    (() => {
+      const sg = seasonUnlocked(me),
+        nowSk = seasonKey(key(today())),
+        nowI = +nowSk.split(":")[0],
+        cnt = seasonCounts(me)[me + "|" + nowSk] || 0;
+      return (
+        `<div class="row between wd-sh"><b>季節限定</b><small class="sub">這一季寫滿 ${SEASON_NEED} 篇日記解鎖</small></div><div class="wd-items">` +
+        SEASON_WEAR.map(([id, label, season], i) =>
+          sg.has(id)
+            ? `<button type="button" class="wd-it" data-wear="${id}" aria-pressed="${cur === id}">${face(me, { wear: id, deco: "" })}<span>${label}</span></button>`
+            : `<button type="button" class="wd-it locked${i === nowI ? " now" : ""}" disabled>${face(me, { wear: id, deco: "" })}<span>${i === nowI ? `${season}・${cnt} / ${SEASON_NEED} 篇` : `${ico("lock")}${season}限定`}</span>${i === nowI ? `<i class="wd-bar"><b style="width:${Math.min(100, (cnt / SEASON_NEED) * 100).toFixed(0)}%"></b></i>` : ""}</button>`,
+        ).join("") +
+        `</div>`
+      );
+    })();
   if (box._html === html) return;
   box._html = html;
   box.innerHTML = html; // esc-ok: 名字、徽章名稱都是程式裡固定的字
@@ -4104,7 +4187,7 @@ function renderWardrobe() {
         safeRun(renderStreak);
         try {
           await commit(xRef("prefs", me).set({ wear: v, by: me, at: nowIso() }, { merge: true }));
-          toast(v ? `換上${WEAR.find((x) => x[0] === v)[1]}了` : "配件拿下來了");
+          toast(v ? `換上${[...WEAR, ...SEASON_WEAR].find((x) => x[0] === v)[1]}了` : "配件拿下來了");
         } catch (e) {
           store.prefs = store.prefs.filter((x) => x.id !== me);
           if (before) store.prefs.push(before);
@@ -4220,6 +4303,32 @@ function renderXmas() {
     b.setAttribute("aria-expanded", on);
     haptic(10);
   };
+}
+// ===== 紀念日倒數（每日任務卡片最下面）：接下來 7 天內最近的特別日子（滿月只提前 3 天） =====
+// 特別日子跟月曆一樣（specialOf：週年、整百天、生日、七夕、滿月），再加上跨年、情人節、白色情人節、520；聖誕節有聖誕樹就不重複
+const CD_DAYS = {
+  "12-31": ["🎉", "跨年"],
+  "02-14": ["💝", "情人節"],
+  "03-14": ["💝", "白色情人節"],
+  "05-20": ["💝", "520"],
+};
+function renderCountdown() {
+  const box = $("cdBar");
+  if (!box) return;
+  let hit = null;
+  for (let i = 1; i <= 7 && !hit; i++) {
+    const k = key(addDays(today(), i)),
+      sp = specialOf(k),
+      hol = CD_DAYS[k.slice(5)];
+    if (sp && (!/個月/.test(sp.text) || i <= 3)) hit = { i, emo: sp.emo, text: sp.text };
+    else if (hol) hit = { i, emo: hol[0], text: hol[1] };
+  }
+  box.hidden = !hit;
+  if (!hit) return;
+  const html = `${emoIco(hit.emo)}<span>${hit.i === 1 ? "明天" : `再 <b>${hit.i}</b> 天`}就是「${esc(hit.text)}」</span>`;
+  if (box._html === html) return;
+  box._html = html;
+  box.innerHTML = html; // esc-ok: 文字已經轉義，圖示是固定的
 }
 // 日記寫的心情 → 小角色的表情（今天頁那排）
 function diaryMood(n) {
@@ -12448,6 +12557,7 @@ function renderOpen() {
   if (needRender("today")) {
     safeRun(renderStreak);
     safeRun(renderXmas);
+    safeRun(renderCountdown);
     safeRun(renderToday);
     safeRun(migrateWishPlans);
     safeRun(renderDateToday);
