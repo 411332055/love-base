@@ -2051,7 +2051,7 @@ function photoBtn(p, cls, editable = false, eager = false) {
     : "";
   return (
     `<button type="button" class="${cls}" data-open="${esc(p.id)}" aria-label="${esc(p.by)} 的照片${p.cap ? "：" + esc(p.cap) : ""}"><img src="${p.th}` +
-    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async">${photoReplies(p.id) ? `<span class="ph-rc">${ico("message")}${photoReplies(p.id)}</span>` : ""}<span class="nm">${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>`
+    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async">${photoReplies(p.id) ? `<span class="ph-rc">${ico("message")}${photoReplies(p.id)}</span>` : ""}<span class="nm">${NAMES.includes(p.by) ? face(p.by, { mood: "happy", deco: "" }) : ""}${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>` // esc-ok: face() 只在名字是 NAMES 其中之一時才畫，裡面的名字已轉義
   );
 }
 // 今天的照片是大圖，縮圖（420 像素）放大會糊：先顯示縮圖，背景載網站上的清楚版本（pics，最長邊 1280）換上。
@@ -7633,13 +7633,16 @@ function renderCalDetail() {
   }
   // 3：幸福指數模式：點一天，最上面先寫兩個人當天的分數
   const hs = calHappy() ? entries.filter((e) => e.date === k && e.happy).sort(byAt) : [],
+    // 兩個小角色並排，頭上頂著當天的分數，下面一條小長條（滿分 10）
     hpLine = hs.length
-      ? `<div class="cal-hp">${ico("star")}${NAMES.map((n) => {
-          const v = hs.filter((e) => e.by === n).map((e) => +e.happy);
-          return v.length ? `${esc(n)} <b class="num">${esc(Math.max(...v))}</b>` : "";
-        })
-          .filter(Boolean)
-          .join("・")}</div>`
+      ? `<div class="cal-hp">${NAMES.map((n) => {
+          const v = hs.filter((e) => e.by === n).map((e) => +e.happy),
+            sc = v.length ? Math.max(...v) : 0;
+          return (
+            `<div class="hp-pal${sc ? "" : " none"}"><b class="num">${sc ? esc(sc) : "–"}</b>${face(n, { mood: sc >= 8 ? "happy" : sc && sc <= 3 ? "sad" : "normal", deco: "" })}` +
+            `<span>${esc(n)}</span><i class="hp-bar"><i style="width:${sc * 10}%"></i></i></div>`
+          );
+        }).join("")}</div>`
       : "";
   box.innerHTML = hpLine + dayDetailHtml(k, "cal");
   bindEntryActs(box, "cal");
@@ -7678,7 +7681,7 @@ function dayDetailHtml(k, where) {
         `${pls.map((d) => `<div class="cal-date"><b>${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
         `${ws.map((w) => `<div class="cal-tag cal-ok">${ico("check")}<span>一起做到了：${esc(w.text)}</span></div>`).join("")}` +
         `${caps.map((c) => `<div class="cal-tag cal-cap">${ico("hourglass")}<span>打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</span></div>`).join("")}` +
-        `${miss.length ? `<div class="cal-miss">${ico("heart")}${miss.map(([n, c]) => `${esc(n)}想${esc(NAMES.find((x) => x !== n) || "對方")} ${c} 次`).join("、")}</div>` : ""}` +
+        `${miss.length ? `<div class="cal-miss">${miss.map(([n, c]) => `<span>${face(n, { mood: "love", deco: "" })}${esc(n)}想${esc(NAMES.find((x) => x !== n) || "對方")} <b>${c}</b> 次</span>`).join("")}</div>` : ""}` +
         `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>`
       : "") +
     rs

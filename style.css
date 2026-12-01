@@ -1796,3 +1796,29 @@ body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--
 .nudge-t .av{pointer-events:none;margin-right:6px;vertical-align:middle}
 .nudge-t .av svg{width:22px;height:24px}
 @media (prefers-reduced-motion:reduce){.wd-me.debut .av svg,.badge.shine::after{animation:none}}
+
+/* ===== 1. 月曆：還沒到的日子只有數字、沒有底色和框，過去的日子才是格子 ===== */
+.cal button[data-later]:not([aria-pressed="true"]){opacity:1;background:none;border-color:transparent;box-shadow:none;color:color-mix(in srgb,var(--muted) 75%,transparent)}
+/* ===== 2. 幸福指數：兩個小角色頂著分數 ===== */
+.cal-hp{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px}
+.hp-pal{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700}
+.hp-pal .num{font-size:22px;line-height:1;color:var(--pink)}
+.hp-pal .av{pointer-events:none}.hp-pal .av svg{width:40px;height:44px}
+.hp-pal.none{opacity:.5}.hp-pal.none .num{color:var(--muted)}
+.hp-bar{display:block;width:80%;height:5px;border-radius:99px;background:color-mix(in srgb,var(--muted) 20%,transparent);overflow:hidden}
+.hp-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--pink),var(--gold))}
+/* ===== 3. 照片名字標籤：小頭像＋名字，小一點、半透明 ===== */
+.ph-slot .nm,.wall-grid .nm{display:inline-flex;align-items:center;gap:3px;background:rgba(20,10,18,.42);border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:2px 8px 2px 3px;font-size:11.5px}
+.ph-slot .nm .av,.wall-grid .nm .av{pointer-events:none}
+.ph-slot .nm .av svg,.wall-grid .nm .av svg{width:17px;height:19px}
+.ph-slot .nm svg.ic{width:12px;height:12px;margin:0}
+/* ===== 4. 想你的紀錄：跟日記同一種卡片，前面放小頭像 ===== */
+.cal-miss{display:flex;flex-direction:column;align-items:stretch;gap:6px;align-self:stretch;padding:10px 14px;border-radius:16px;background:var(--sunk);border:.5px solid var(--line);font-size:14px;font-weight:600}
+.cal-miss span{display:flex;align-items:center;gap:8px}
+.cal-miss b{color:var(--pink)}
+.cal-miss .av{pointer-events:none}.cal-miss .av svg{width:26px;height:29px}
+/* ===== 5. 上方切換列：比較輕的文字頁籤，選到的底下一條粉紅線（跟最下面的分頁列不重複） ===== */
+.subnav{background:none;border:0;border-bottom:.5px solid var(--line);border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 4px}
+.subnav::before{top:auto;bottom:-1px;left:4px;height:3px;border-radius:3px;background:var(--pink);box-shadow:none;clip-path:inset(0 30%)}
+.subnav a{color:var(--muted);padding:10px 6px 11px;border-radius:0}
+.subnav a[aria-current="true"]{color:var(--pink);font-weight:800}
