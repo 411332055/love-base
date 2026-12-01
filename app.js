@@ -9939,7 +9939,7 @@ function doPost(e) {
 `;
 
 if ($("appVer")) {
-  const s = document.querySelector('script[src*="app.js?v="]');
+  const s = document.querySelector('script[src*="app"][src*="?v="]');
   const m = s && s.getAttribute("src").match(/\?v=(\d+)/);
   if (m) $("appVer").textContent = "目前版本 v" + m[1];
 }
