@@ -1725,3 +1725,15 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .xmas-card.flash .xm-tree.mini{animation:xmTree .8s cubic-bezier(.34,1.56,.64,1) 2}
 @keyframes xmFlash{0%,100%{box-shadow:var(--card-shadow)}30%{box-shadow:0 0 0 3px color-mix(in srgb,#ffd36e 70%,transparent),var(--card-shadow)}}
 @keyframes xmTree{0%,100%{transform:none}40%{transform:scale(1.35) rotate(-6deg)}}
+
+/* ===== 成就頁：聖誕樹紀念（12/26 起，每年一棵） ===== */
+.xmas-keep{display:flex;flex-direction:column;gap:10px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--card-shadow);margin-top:12px}
+.xmas-keep h3{margin:0;font-size:15px;font-weight:800}
+.xk-item{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:18px;background:radial-gradient(circle at 15% 30%,rgba(255,215,120,.2),transparent 60%),var(--sunk);border:.5px solid var(--line)}
+.xk-item .xm-tree{width:78px}
+.xk-item>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.xk-item b{font-size:15px}.xk-item span{font-size:13px;color:var(--muted)}.xk-item span b{color:var(--pink);font-size:13px}
+.xk-item small{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.xk-item small i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-left:6px}
+.xk-item small i:first-child{margin-left:0}
+.xk-item .o-i{background:#5ec4f5}.xk-item .o-l{background:#ff6fa3}

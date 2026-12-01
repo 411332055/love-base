@@ -1873,6 +1873,7 @@ function badgeTap(ev) {
 }
 function renderBadges() {
   safeRun(renderWardrobe);
+  safeRun(renderXmasKeep);
   const box = $("badgeGrid");
   if (!box) return;
   if (!box._tap) {
@@ -4127,17 +4128,10 @@ const XMAS_SPOTS = (() => {
     .map((x) => x[0])
     .slice(0, 48);
 })();
-function renderXmas() {
-  const box = $("xmasCard");
-  if (!box) return;
-  const t = today(),
-    y = t.getFullYear(),
-    on = t.getMonth() === 11 && t.getDate() <= 25;
-  box.hidden = !on;
-  if (!on) return;
-  const left = 25 - t.getDate(),
-    hung = [];
-  for (let d = 1; d <= Math.min(24, t.getDate()); d++) {
+// 某一年的聖誕樹：12/1～12/24（或到 upto 號）每天每個人寫一篇日記就掛一顆
+function xmasTree(y, upto = 24, lit = false) {
+  const hung = [];
+  for (let d = 1; d <= Math.min(24, upto); d++) {
     const k = `${y}-12-${String(d).padStart(2, "0")}`;
     NAMES.forEach((n) => {
       if (entries.some((e) => e.date === k && e.by === n)) hung.push(n);
@@ -4149,12 +4143,46 @@ function renderXmas() {
       return `<circle class="orn ${n === NAMES[0] ? "o-i" : "o-l"}" style="--i:${i}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.1"/>`;
     })
     .join("");
-  const tree =
+  const svg =
     `<svg class="xm-tree" viewBox="0 0 100 112" aria-hidden="true">` +
     `<path class="tr" d="M50 14L30 46h40zM50 30L23 68h54zM50 48L14 94h72z"/>` +
     `<rect class="tk" x="44" y="94" width="12" height="11" rx="2"/>` +
     orn +
-    `<path class="star${left === 0 || hung.length >= 48 ? " lit" : ""}" d="M50 3l2.9 5.9l6.5 .9l-4.7 4.6l1.1 6.4l-5.8 -3l-5.8 3l1.1 -6.4l-4.7 -4.6l6.5 -.9z"/></svg>`;
+    `<path class="star${lit || hung.length >= 48 ? " lit" : ""}" d="M50 3l2.9 5.9l6.5 .9l-4.7 4.6l1.1 6.4l-5.8 -3l-5.8 3l1.1 -6.4l-4.7 -4.6l6.5 -.9z"/></svg>`;
+  return { svg, hung };
+}
+// 聖誕節過後（12/26 起）：每一年的聖誕樹收進成就頁當紀念（那年有掛到裝飾才放）
+function renderXmasKeep() {
+  const box = $("xmasKeep");
+  if (!box) return;
+  const t = today(),
+    last = t.getMonth() === 11 && t.getDate() >= 26 ? t.getFullYear() : t.getFullYear() - 1,
+    trees = [];
+  for (let y = last; y >= LOVE_START.getFullYear(); y--) {
+    const x = xmasTree(y, 24, true);
+    if (!x.hung.length) continue;
+    const by = (n) => x.hung.filter((h) => h === n).length;
+    trees.push(
+      `<div class="xk-item">${x.svg}<div><b>${y} 聖誕樹</b><span>一起掛了 <b>${x.hung.length}</b> 顆裝飾</span>` +
+        `<small><i class="o-i"></i>${esc(NAMES[0])} ${by(NAMES[0])} 顆<i class="o-l"></i>${esc(NAMES[1])} ${by(NAMES[1])} 顆</small></div></div>`,
+    );
+  }
+  const html = trees.length ? `<div class="row between"><h3>聖誕樹紀念</h3></div>${trees.join("")}` : "";
+  box.hidden = !html;
+  if (box._html === html) return;
+  box._html = html;
+  box.innerHTML = html; // esc-ok: 只有數字、名字和固定的圖
+}
+function renderXmas() {
+  const box = $("xmasCard");
+  if (!box) return;
+  const t = today(),
+    y = t.getFullYear(),
+    on = t.getMonth() === 11 && t.getDate() <= 25;
+  box.hidden = !on;
+  if (!on) return;
+  const left = 25 - t.getDate(),
+    { svg: tree, hung } = xmasTree(y, t.getDate(), left === 0);
   // 平常收成一條細細的橫條（小樹＋一行字），點一下才展開大的樹，不搶今天任務的注意力
   const bar =
     `<button type="button" class="xm-bar" aria-expanded="false">${tree.replace('class="xm-tree"', 'class="xm-tree mini"')}` +
