@@ -978,15 +978,296 @@ function renderHUD() {
   $("ladderN").textContent = `${TITLES.length - 1} 個`;
   checkTitleUp(cur, next);
 }
-// 週年回顧：先打開回憶書的年度總結（之後換成一頁一頁滑的回顧）
-function openRecap() {
-  openFor("book");
-  history.pushState(null, "", "#book");
-  setTimeout(() => {
-    const y = document.querySelector('#bookMode [data-m="year"]');
-    if (y && y.getAttribute("aria-pressed") !== "true") y.click();
-  }, 120);
+// ===== 週年回顧（像 IG 限時動態一頁一頁滑）=====
+// year：第幾年（1 開始），不給就用最近一年；點右邊下一頁、點左邊上一頁、按住暫停、往下滑或返回鍵結束
+const RECAP_MS = 6500;
+let recap = null;
+function recapData(year) {
+  const y0 = LOVE_START.getFullYear() + year - 1,
+    from = new Date(y0, LOVE_START.getMonth(), LOVE_START.getDate()),
+    to = addDays(new Date(y0 + 1, LOVE_START.getMonth(), LOVE_START.getDate()), -1),
+    a = key(from),
+    b = key(to),
+    inR = (k) => String(k) >= a && String(k) <= b,
+    es = entries.filter((e) => inR(e.date)),
+    ps = calAllPhotos().filter((p) => inR(p.date) && !p.trashed),
+    esIds = new Set(es.map((e) => e.id)),
+    days = Math.round((Math.min(to, today()) - from) / 864e5) + 1;
+  // 數最常出現的字（用「、，, 和 跟」切開）
+  // 同一天同一個東西只算一次（兩個人那天都寫「拉麵」算一起吃了一次）；list 是 [日子, 文字]
+  const top = (list, n = 3) => {
+    const seen = new Set(),
+      cnt = new Map();
+    list.forEach(([day, t]) =>
+      String(t || "")
+        .split(/[、，,／/+＋\s]|和|跟/)
+        .map((x) => x.trim())
+        .filter((x) => x && x.length <= 12)
+        .forEach((x) => {
+          if (seen.has(day + "|" + x)) return;
+          seen.add(day + "|" + x);
+          cnt.set(x, (cnt.get(x) || 0) + 1);
+        }),
+    );
+    return [...cnt.entries()].sort((x, y) => y[1] - x[1]).slice(0, n);
+  };
+  const emo = new Map();
+  store.replies
+    .filter((r) => r.kind === "emo" && esIds.has(r.entry))
+    .forEach((r) => emo.set(reN(r.text), (emo.get(reN(r.text)) || 0) + 1));
+  const rated = es.filter((e) => e.happy),
+    best = [...rated].sort((x, y) => y.happy - x.happy || String(y.date).localeCompare(String(x.date)))[0],
+    funs = es.filter((e) => e.funny),
+    rounds = store.rounds.filter((r) => inR(roundDay(r)) && pairOf(r.id).length >= need());
+  return {
+    year,
+    a,
+    b,
+    days,
+    entries: es.length,
+    photos: ps,
+    together: togetherDays().filter(inR).length,
+    rounds: rounds.length,
+    hugs: store.hugs.filter((h) => h.backAt && inR(dayOf(h.backAt))).length,
+    avg: rated.length ? (rated.reduce((s, e) => s + +e.happy, 0) / rated.length).toFixed(1) : "",
+    best,
+    foods: top(es.map((e) => [e.date, e.food])),
+    moods: top(
+      es.map((e) => [e.date + e.by, e.mood]),
+      2,
+    ),
+    emo: [...emo.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3),
+    fun: funs.length ? funs[Math.floor(funs.length / 2)] : null,
+    round: rounds.length ? rounds[rounds.length - 1] : null,
+    wishes: store.wishes.filter((w) => w.done && inR(w.doneDate)),
+    dates: store.dates.filter((d) => d.done && inR(d.date)).length,
+  };
 }
+function recapPages(d) {
+  const P = [],
+    num = (n, unit) => `<b class="rc-num num" data-to="${+n || 0}">0</b><small>${unit}</small>`;
+  P.push({
+    c: "c1",
+    h: `<div class="rc-ic">${ico("heart")}</div><p class="rc-k">我們的</p><h2 class="rc-big">第 ${d.year} 年</h2><p>${esc(fullDate(d.a))} ～ ${esc(fullDate(d.b))}</p><p class="rc-k">一起走過 <b class="num">${d.days}</b> 天</p>`,
+  });
+  P.push({
+    c: "c2",
+    h:
+      `<p class="rc-k">這一年，我們一起</p><div class="rc-grid">` +
+      `<div>${num(d.entries, "篇日記")}</div><div>${num(d.photos.length, "張照片")}</div>` +
+      `<div>${num(d.together, "天都完成")}</div><div>${num(d.rounds, "題抽題過關")}</div>` +
+      (d.hugs ? `<div>${num(d.hugs, "次抱抱")}</div>` : "") +
+      (d.dates ? `<div>${num(d.dates, "次約會")}</div>` : "") +
+      `</div>`,
+  });
+  if (d.best)
+    P.push({
+      c: "c3",
+      h:
+        `<div class="rc-ic">${ico("star")}</div><p class="rc-k">最幸福的一天</p><h2 class="rc-big">${esc(mdw(d.best.date))}</h2>` +
+        `<p class="rc-stars">${esc(d.best.happy)} / 10</p>` +
+        (bookSay(d.best)
+          ? `<blockquote>${esc(bookSay(d.best))}<small>— ${esc(d.best.by || "")}</small></blockquote>`
+          : "") +
+        (d.avg ? `<p class="rc-k">這一年平均幸福指數 <b class="num">${d.avg}</b></p>` : ""),
+    });
+  if (d.foods.length)
+    P.push({
+      c: "c4",
+      h:
+        `<div class="rc-ic">${ico("food")}</div><p class="rc-k">最常一起吃的</p>` +
+        `<ol class="rc-rank">${d.foods.map(([f, n], i) => `<li style="--i:${i}"><b>${esc(f)}</b><small>${n} 次</small></li>`).join("")}</ol>`,
+    });
+  if (d.emo.length || d.moods.length)
+    P.push({
+      c: "c5",
+      h:
+        (d.emo.length
+          ? `<p class="rc-k">最常按給對方的</p><div class="rc-emo">${d.emo
+              .map(
+                ([e, n], i) =>
+                  `<span style="--i:${i};--rc:${(REACT_IC[e] || [, "var(--pink)"])[1]}">${reactIco(e)}<small>${esc(reactLabel(e))} ${n}</small></span>`,
+              )
+              .join("")}</div>`
+          : "") +
+        (d.moods.length
+          ? `<p class="rc-k">最常寫的心情</p><div class="rc-moods">${d.moods.map(([m, n]) => `<span>${esc(m)}<small>${n} 次</small></span>`).join("")}</div>`
+          : ""),
+    });
+  if (d.fun || d.round) {
+    const pr = d.round ? pairOf(d.round.id) : [];
+    P.push({
+      c: "c6",
+      h:
+        (d.fun
+          ? `<div class="rc-ic">${ico("smile")}</div><p class="rc-k">最好笑的一刻</p><blockquote>${esc(d.fun.funny)}<small>— ${esc(d.fun.by || "")}，${esc(shortDate(d.fun.date))}</small></blockquote>`
+          : "") +
+        (d.round
+          ? `<p class="rc-k">還記得這題嗎？</p><p class="rc-q">${esc(d.round.q)}</p>` +
+            pr.map((x) => `<p class="rc-a"><b>${esc(x.by)}</b>${esc(x.text)}</p>`).join("")
+          : ""),
+    });
+  }
+  if (d.wishes.length)
+    P.push({
+      c: "c7",
+      h:
+        `<div class="rc-ic">${ico("check")}</div><p class="rc-k">一起完成的心願</p><h2 class="rc-big num">${d.wishes.length}</h2>` +
+        `<ul class="rc-list">${d.wishes
+          .slice(0, 5)
+          .map((w, i) => `<li style="--i:${i}">${esc(w.text)}</li>`)
+          .join("")}</ul>`,
+    });
+  const pics = d.photos
+    .slice()
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 9);
+  P.push({
+    c: "c8",
+    h:
+      (pics.length
+        ? `<div class="rc-pics">${pics.map((p, i) => `<img style="--i:${i}" src="${esc(picCache.get(p.id) || p.th)}" alt="">`).join("")}</div>`
+        : `<div class="rc-ic">${ico("heart")}</div>`) +
+      `<h2 class="rc-big">謝謝你，這一年</h2><p class="rc-k">第 ${d.year + 1} 年也一起吧</p>`,
+  });
+  return P;
+}
+function openRecap(year) {
+  const yrs = bookCount();
+  year = Math.max(1, Math.min(+year || yrs, yrs));
+  const d = recapData(year);
+  if (!d.entries && !d.photos.length) {
+    toast("這一年還沒有回憶可以回顧");
+    return;
+  }
+  const pages = recapPages(d),
+    w = $("recap");
+  w.innerHTML =
+    `<div class="rc-bars">${pages.map(() => `<i><b></b></i>`).join("")}</div>` +
+    `<button type="button" class="show-btn rc-x" aria-label="結束回顧">${ico("x")}</button>` +
+    pages.map((p) => `<section class="rc-page ${p.c}">${p.h}</section>`).join("");
+  w.hidden = false;
+  document.documentElement.classList.add("lb-lock");
+  history.pushState({ recap: 1 }, "", location.hash);
+  recap = { i: -1, n: pages.length, t: 0, held: false, start: 0, left: RECAP_MS };
+  w.style.setProperty("--dur", RECAP_MS + "ms");
+  recapGo(0);
+}
+function recapGo(i) {
+  if (!recap) return;
+  if (i >= recap.n) {
+    stopRecapByUser();
+    return;
+  }
+  i = Math.max(0, i);
+  const w = $("recap"),
+    pages = w.querySelectorAll(".rc-page"),
+    bars = w.querySelectorAll(".rc-bars i");
+  recap.i = i;
+  pages.forEach((p, k) => p.classList.toggle("on", k === i));
+  bars.forEach((b, k) => {
+    b.className = k < i ? "done" : k === i ? "run" : "";
+  });
+  // 數字從 0 跳到真正的數
+  pages[i].querySelectorAll("[data-to]").forEach((el) => {
+    const to = +el.dataset.to,
+      t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / 900);
+      el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+      if (k < 1 && recap && recap.i === i) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  haptic(10);
+  clearTimeout(recap.t);
+  recap.start = Date.now();
+  recap.left = RECAP_MS;
+  recap.t = setTimeout(() => recapGo(i + 1), RECAP_MS);
+}
+function recapHold(on) {
+  if (!recap || recap.held === on) return;
+  recap.held = on;
+  $("recap").classList.toggle("paused", on);
+  if (on) {
+    clearTimeout(recap.t);
+    recap.left -= Date.now() - recap.start;
+  } else {
+    recap.start = Date.now();
+    recap.t = setTimeout(() => recapGo(recap.i + 1), Math.max(300, recap.left));
+  }
+}
+function stopRecap() {
+  if (!recap) return;
+  clearTimeout(recap.t);
+  recap = null;
+  $("recap").hidden = true;
+  $("recap").innerHTML = "";
+  document.documentElement.classList.remove("lb-lock");
+}
+function stopRecapByUser() {
+  if (history.state && history.state.recap) history.back();
+  else stopRecap();
+}
+(() => {
+  const w = $("recap");
+  let x0 = null,
+    y0 = 0,
+    t0 = 0,
+    holdT = 0;
+  const down = (x, y) => {
+    x0 = x;
+    y0 = y;
+    t0 = Date.now();
+    holdT = setTimeout(() => recapHold(true), 220);
+  };
+  const up = (x, y) => {
+    clearTimeout(holdT);
+    if (x0 === null || !recap) return;
+    const dx = x - x0,
+      dy = y - y0,
+      held = recap.held;
+    x0 = null;
+    if (held) {
+      recapHold(false);
+      return;
+    }
+    if (dy > 90 && dy > Math.abs(dx)) stopRecapByUser();
+    else if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) recapGo(recap.i + (dx < 0 ? 1 : -1));
+    else if (Date.now() - t0 < 400) recapGo(recap.i + (x < innerWidth / 3 ? -1 : 1));
+  };
+  w.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.target.closest(".rc-x")) return;
+      down(e.touches[0].clientX, e.touches[0].clientY);
+    },
+    { passive: true },
+  );
+  w.addEventListener("touchend", (e) => {
+    if (e.target.closest(".rc-x")) return;
+    e.preventDefault();
+    up(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+  });
+  w.addEventListener("mousedown", (e) => {
+    if (e.target.closest(".rc-x") || e.button) return;
+    down(e.clientX, e.clientY);
+  });
+  w.addEventListener("mouseup", (e) => {
+    if (e.target.closest(".rc-x")) return;
+    up(e.clientX, e.clientY);
+  });
+  w.addEventListener("click", (e) => {
+    if (e.target.closest(".rc-x")) stopRecapByUser();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!recap) return;
+    if (e.key === "Escape") stopRecapByUser();
+    else if (e.key === "ArrowRight") recapGo(recap.i + 1);
+    else if (e.key === "ArrowLeft") recapGo(recap.i - 1);
+  });
+  document.addEventListener("visibilitychange", () => recap && recapHold(document.hidden));
+})();
 // 特別的日子（週年、生日、紀念日、滿月、七夕，跟月曆標的一樣）：打開網站時慶祝一次（每台手機一天一次），首頁卡片那天會發光
 const PARTY_DAY_KEY = "love-base-party-day";
 function maybeDayParty() {
@@ -1869,22 +2150,92 @@ function dropPicCache(id) {
   phSharp.delete(id);
   picInFlight.delete(id);
 }
+// ===== 沒網路也能看最近的照片 =====
+// 最近 40 張照片的大圖另外存在手機的快取（love-base-pics-1，大約 10～15MB）：沒訊號時大圖、輪播照樣打得開
+// 存的時機：看過的大圖順便存；打開網站一陣子後在背景把最近的補齊（省數據、確定是行動網路時不補）
+const PIC_KEEP = "love-base-pics-1",
+  PIC_KEEP_N = 40;
+const picKeepUrl = (id) => "/pic/" + encodeURIComponent(id);
+async function picKept(id) {
+  try {
+    const r = await (await caches.open(PIC_KEEP)).match(picKeepUrl(id));
+    return r ? await r.text() : "";
+  } catch (e) {
+    return "";
+  }
+}
+async function picKeep(id, img) {
+  try {
+    const c = await caches.open(PIC_KEEP);
+    await c.put(picKeepUrl(id), new Response(img, { headers: { "Content-Type": "text/plain" } }));
+  } catch (e) {}
+}
+// 只留最近的 PIC_KEEP_N 張（照日期排），其他的刪掉
+async function picKeepTrim() {
+  try {
+    const keep = new Set(recentPhotoIds().map(picKeepUrl)),
+      c = await caches.open(PIC_KEEP);
+    for (const k of await c.keys()) if (!keep.has(new URL(k.url).pathname)) await c.delete(k);
+  } catch (e) {}
+}
+const recentPhotoIds = () =>
+  photos
+    .filter((p) => p.id && !p.trashed)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.at).localeCompare(String(a.at)))
+    .slice(0, PIC_KEEP_N)
+    .map((p) => p.id);
+let picPreBusy = false;
+async function prefetchRecentPics() {
+  const c = navigator.connection;
+  if (picPreBusy || !db || !navigator.onLine || document.hidden || !("caches" in window)) return;
+  if (c && (c.saveData || c.type === "cellular")) return;
+  if (Date.now() - (prefetchRecentPics.at || 0) < 600000) return;
+  prefetchRecentPics.at = Date.now();
+  picPreBusy = true;
+  try {
+    for (const id of recentPhotoIds()) {
+      // 正在看大圖或輪播時先讓出網路
+      if (document.hidden || !navigator.onLine || lbId || show) {
+        prefetchRecentPics.at = 0;
+        break;
+      }
+      if (await picKept(id)) continue;
+      await fetchPicImg(id).catch(() => {});
+    }
+    await picKeepTrim();
+  } finally {
+    picPreBusy = false;
+  }
+}
 function fetchPicImg(id) {
   if (picCache.has(id)) return Promise.resolve(picCache.get(id));
   if (!db) return Promise.resolve("");
   if (picInFlight.has(id)) return picInFlight.get(id);
-  const p = db
-    .collection("pics")
-    .doc(id)
-    .get()
-    .then((s) => {
-      const img = (s.exists && s.data()?.img) || "";
-      if (img) {
-        if (picCache.size >= 24) picCache.delete(picCache.keys().next().value);
-        picCache.set(id, img);
-      }
-      return img;
-    })
+  const remember = (img) => {
+    if (img) {
+      if (picCache.size >= 24) picCache.delete(picCache.keys().next().value);
+      picCache.set(id, img);
+    }
+    return img;
+  };
+  // 沒網路：先從手機裡存的拿
+  const p = (navigator.onLine ? Promise.resolve("") : picKept(id))
+    .then(
+      (kept) =>
+        kept ||
+        db
+          .collection("pics")
+          .doc(id)
+          .get()
+          .then((s) => {
+            const img = (s.exists && s.data()?.img) || "";
+            // 最近的照片才存進手機（太舊的看一下就好，不佔空間）
+            if (img && recentPhotoIds().includes(id)) picKeep(id, img);
+            return img;
+          })
+          .catch((e) => picKept(id).then((k) => k || Promise.reject(e))),
+    )
+    .then(remember)
     .finally(() => picInFlight.delete(id));
   picInFlight.set(id, p);
   return p;
@@ -2522,6 +2873,10 @@ function showToggle() {
   clearTimeout(show.t);
   if (!show.paused) showGo(show.i + 1);
 }
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-recap]");
+  if (b) openRecap(+b.dataset.recap);
+});
 $("phPlay").onclick = () => {
   const me = myName(),
     list = photos
@@ -6723,6 +7078,10 @@ document.addEventListener("click", (ev) => {
   history.pushState(null, "", "#" + id);
 });
 window.addEventListener("popstate", () => {
+  if (!$("recap").hidden) {
+    stopRecap();
+    return;
+  }
   if (!$("slideshow").hidden) {
     stopShow();
     return;
@@ -8994,6 +9353,13 @@ function renderYearBook() {
     })
     .join("");
   renderBookShell(`第 ${keep} 年`, `一起走過 ${dayN} 天`, `${fullDate(a)} ～ ${fullDate(b)}`, summary, pages);
+  // 回顧按鈕放在封面下面，一打開就看得到
+  $("bookBody")
+    .querySelector(".book-cover")
+    .insertAdjacentHTML(
+      "afterend",
+      `<button class="btn rc-open" type="button" data-recap="${keep}">${ico("play")}播放這一年的回顧</button>`,
+    );
 }
 function renderBook() {
   if (!$("book").classList.contains("open")) return;
@@ -9131,6 +9497,7 @@ document.addEventListener("visibilitychange", () => {
     if (dataReady) {
       origWarm();
       setTimeout(prefetchPartnerOrigs, 8000);
+      setTimeout(prefetchRecentPics, 15000);
     }
     // 回到 App 時正停在日記頁：剛剛背景收到的對方日記／照片算看過
     if (view === "quests" && db && dataReady && (partnerNew().diary.length || partnerNew().pics.length)) {
@@ -10177,6 +10544,7 @@ $("logout").onclick = () => {
       R.classList.add("ready");
       prerenderIdle();
       setTimeout(origWarm, 3000); // 先叫醒 Google 的程式，之後下載原圖不用等它睡醒
+      setTimeout(prefetchRecentPics, 20000); // 最近的照片大圖存進手機，沒網路也看得到
       setTimeout(maybeDayParty, 600);
       setTimeout(prefetchPartnerOrigs, 8000);
       updateSyncStatus();
