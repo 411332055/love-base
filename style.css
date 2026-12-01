@@ -1686,7 +1686,17 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .wd-it:active:not(.locked){transform:scale(.95)}
 
 /* ===== 聖誕倒數樹 ===== */
-.xmas-card{display:flex;align-items:center;gap:14px;background:radial-gradient(circle at 20% 30%,rgba(255,215,120,.22),transparent 55%),var(--glass-bg);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--card-shadow)}
+.xmas-card{display:flex;flex-direction:column;background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);box-shadow:var(--card-shadow);overflow:hidden;margin-top:12px}
+.xm-bar{display:flex;align-items:center;gap:10px;width:100%;padding:8px 14px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+.xm-bar span{flex:1;min-width:0}.xm-bar b{color:var(--fg)}
+.xm-bar>svg.ic{width:16px;height:16px;margin:0;transition:transform .25s ease}
+.xmas-card.open .xm-bar>svg.ic{transform:rotate(180deg)}
+.xm-tree.mini{width:26px}
+.xm-tree.mini .orn{animation:none;r:4}
+.xm-body{display:none;align-items:center;gap:14px;padding:4px 16px 14px;background:radial-gradient(circle at 20% 30%,rgba(255,215,120,.2),transparent 55%)}
+.xmas-card.open .xm-body{display:flex;animation:xmOpen .3s cubic-bezier(.22,1,.36,1)}
+.xmas-card.open .xm-bar .xm-tree.mini{display:none}
+@keyframes xmOpen{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .xm-tree{width:104px;flex:none;overflow:visible}
 .xm-tree .tr{fill:#2f9e5c;stroke:#1f7a44;stroke-width:1.2;stroke-linejoin:round}
 .xm-tree .tk{fill:#8a5a3c}

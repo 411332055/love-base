@@ -4153,17 +4153,30 @@ function renderXmas() {
     `<rect class="tk" x="44" y="94" width="12" height="11" rx="2"/>` +
     orn +
     `<path class="star${left === 0 || hung.length >= 48 ? " lit" : ""}" d="M50 3l2.9 5.9l6.5 .9l-4.7 4.6l1.1 6.4l-5.8 -3l-5.8 3l1.1 -6.4l-4.7 -4.6l6.5 -.9z"/></svg>`;
+  // 平常收成一條細細的橫條（小樹＋一行字），點一下才展開大的樹，不搶今天任務的注意力
+  const bar =
+    `<button type="button" class="xm-bar" aria-expanded="false">${tree.replace('class="xm-tree"', 'class="xm-tree mini"')}` +
+    `<span>${left ? `再 <b>${left}</b> 天聖誕節` : "<b>聖誕快樂！</b>"}・樹上 <b>${hung.length}</b> 顆裝飾</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>`;
   const html =
+    bar +
+    `<div class="xm-body">` +
     tree +
     `<div class="xm-txt">` +
     (left
       ? `<p class="xm-k">再</p><b class="num">${left}</b><p class="xm-k">天就是聖誕節</p>`
       : `<b class="xm-big">聖誕快樂！</b>`) +
     `<p class="xm-sub">${left ? "每天各寫一篇日記，樹上就多一顆裝飾" : "這個月一起掛上的裝飾"}・已經掛了 <b>${hung.length}</b> 顆</p>` +
-    `<p class="xm-leg"><i class="o-i"></i>${esc(NAMES[0])}<i class="o-l"></i>${esc(NAMES[1])}</p></div>`;
+    `<p class="xm-leg"><i class="o-i"></i>${esc(NAMES[0])}<i class="o-l"></i>${esc(NAMES[1])}</p></div></div>`;
   if (box._html === html) return;
   box._html = html;
   box.innerHTML = html; // esc-ok: 只有數字、名字和固定的圖
+  const b = box.querySelector(".xm-bar");
+  b.setAttribute("aria-expanded", box.classList.contains("open"));
+  b.onclick = () => {
+    const on = box.classList.toggle("open");
+    b.setAttribute("aria-expanded", on);
+    haptic(10);
+  };
 }
 // 日記寫的心情 → 小角色的表情（今天頁那排）
 function diaryMood(n) {
