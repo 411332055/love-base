@@ -1398,6 +1398,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 /* 40：今天的照片卡片跟著照片方向：直的照片用直的卡片（4:5），整個主角都看得到 */
 .ph-big{align-items:flex-start}
 .ph-big .ph-slot.has.tall{aspect-ratio:4/5}
+.ph-big.mixed .ph-slot.has{aspect-ratio:4/5}
+.ph-big.mixed .ph-slot.has:not(.tall){background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--pink) 14%,var(--sunk)),var(--sunk))}
+.ph-big.mixed .ph-slot.has:not(.tall)>img{object-fit:contain}
 .d-miss{background:#ff7a59}
 .cal-miss{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--pink) 12%,var(--sunk));border:.5px solid color-mix(in srgb,var(--pink) 26%,var(--line));font-size:13px;font-weight:700;color:var(--fg)}
 .cal-miss svg.ic{color:var(--pink);margin:0;width:15px;height:15px}
@@ -1622,7 +1625,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 #otdBody>.empty::before{width:110px;height:78px;opacity:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 -3 70 50'%3E%3Cg transform='translate(2 12) scale(1.4) rotate(-8 12 12)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%232b9fe0' fill='%23fff' d='M7 4.5h10a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3z'/%3E%3Cpath stroke='%232b9fe0' fill='none' d='M7.3 9c.15 -1.1 .85 -1.8 1.9 -2'/%3E%3Ccircle cx='8' cy='14.3' r='1.25' fill='%23ff8fb4' stroke='none'/%3E%3Ccircle cx='16' cy='14.3' r='1.25' fill='%23ff8fb4' stroke='none'/%3E%3Cpath stroke='%232b9fe0' fill='none' d='M8.6 12.5l1 -1l1 1M13.4 12.5l1 -1l1 1M9.9 15c1.2 1.5 3 1.5 4.2 0'/%3E%3C/g%3E%3Cg transform='translate(34 8) scale(1.45) rotate(8 12 14)' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%231fa457' fill='%23fff' d='M6 14.6a6 6 0 1 0 12 0a6 6 0 1 0 -12 0'/%3E%3Cpath stroke='%231fa457' fill='none' d='M12 8.6v-2.4'/%3E%3Cpath stroke='%231fa457' fill='%237be0a0' d='M12 6.3c-.4 -1.9 -1.9 -3.1 -4.1 -3.1c.3 2 1.8 3.2 4.1 3.1zM12 6.3c.4 -1.6 1.8 -2.7 3.6 -2.7c-.3 1.7 -1.6 2.8 -3.6 2.7z'/%3E%3Ccircle cx='8.3' cy='16.3' r='1.25' fill='%23ff8fb4' stroke='none'/%3E%3Ccircle cx='15.7' cy='16.3' r='1.25' fill='%23ff8fb4' stroke='none'/%3E%3Cpath stroke='%231fa457' fill='none' d='M8.8 14.7l1 -1l1 1M13.2 14.7l1 -1l1 1M10.2 16.8c1 1.2 2.6 1.2 3.6 0'/%3E%3C/g%3E%3Cg transform='translate(25 2) scale(0.6) rotate(0 12 12)' stroke='%23e8467f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23ff8fb4' stroke='%23ff5c93' d='M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;-webkit-mask:none;mask:none}
 
 /* ===== 慶祝卡片：兩邊的小角色一左一右開心地跳 ===== */
-.party-pals{display:flex;align-items:flex-end;justify-content:center;gap:14px}
+.party-pals{display:flex;align-items:center;justify-content:center;gap:14px}
 .party-pals .av svg{width:44px;height:48px}
 .party-pals .av{pointer-events:none}
 .party.show .party-pals .av:first-child{animation:palHop .62s ease-in-out .35s 3}
@@ -1784,7 +1787,9 @@ body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--
 @keyframes wdDebut{0%{transform:scale(.7) rotate(-200deg);opacity:.2}60%{transform:scale(1.12) rotate(15deg);opacity:1}100%{transform:none}}
 /* ===== 月曆：兩個人都完成的日子整格填滿粉紅＋右上角小愛心 ===== */
 .cal button.tg{background:linear-gradient(150deg,color-mix(in srgb,var(--pink) 46%,var(--surface)),color-mix(in srgb,var(--pink) 26%,var(--gold-soft,var(--pink-soft))));color:var(--fg);border-color:color-mix(in srgb,var(--pink) 60%,var(--line));font-weight:800;position:relative}
-.cal button.tg::before{content:"";position:absolute;top:3px;right:3px;width:9px;height:9px;background:var(--pink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572'/%3E%3C/svg%3E") center/contain no-repeat}
+/* 一起完成的愛心跟「今天」同一種畫法：淡淡的大愛心藏在數字後面（不放角落，選到時才不會擠到外框） */
+.cal button.tg::before{content:"";position:absolute;left:14%;right:14%;top:10%;bottom:26%;z-index:-1;background:var(--pink);opacity:.3;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.6s-7.4-4.5-9.4-9C1.2 8.3 3.1 4.6 6.7 4.6c2 0 3.5 1.1 5.3 3.1 1.8-2 3.3-3.1 5.3-3.1 3.6 0 5.5 3.7 4.1 7-2 4.5-9.4 9-9.4 9z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.6s-7.4-4.5-9.4-9C1.2 8.3 3.1 4.6 6.7 4.6c2 0 3.5 1.1 5.3 3.1 1.8-2 3.3-3.1 5.3-3.1 3.6 0 5.5 3.7 4.1 7-2 4.5-9.4 9-9.4 9z'/%3E%3C/svg%3E") center/contain no-repeat}
+.cal button.tg{isolation:isolate}
 /* ===== 剛拿到的徽章：一道光掃過去 ===== */
 .badge.shine{overflow:hidden;position:relative}
 .badge.shine::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.65) 48%,transparent 66%);transform:translateX(-120%);animation:bShine 1.2s ease .4s 2;pointer-events:none}

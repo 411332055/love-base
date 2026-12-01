@@ -2069,6 +2069,13 @@ document.addEventListener(
     const t = img.naturalHeight > img.naturalWidth * 1.1;
     phTall.set(slot.dataset.open, t);
     slot.classList.toggle("tall", t);
+    // 同一排有直的也有橫的：整排都用直的高度（橫的照片完整放在裡面），滑的時候卡片不會一高一低
+    const row = slot.closest(".ph-big");
+    if (row)
+      row.classList.toggle(
+        "mixed",
+        !!row.querySelector(".ph-slot.has.tall") && !!row.querySelector(".ph-slot.has:not(.tall)"),
+      );
   },
   true,
 );
