@@ -1630,126 +1630,6 @@ function myPhotos(d) {
 function myPhoto(d) {
   return myPhotos(d)[0];
 }
-// ===== 縮圖把重點放中間 =====
-// 照片裁成方形或橫的時，預設切正中間，重點（一碗麵、人）常常被切掉。
-// 找重點：縮到 48 像素，每一點算「跟整張照片的平均顏色差多少」（桌面、牆、天空這種背景佔最多、最接近平均；
-// 一碗麵、人、花跟背景顏色不一樣）再加一點邊緣，取分數前 25% 的點的重心，得到 0～1 的位置（fx, fy）。
-// 新照片上傳時算好存在照片資料（兩個人看到一樣）；以前的照片第一次顯示時算，存在這台手機（love-base-focus）。
-function focusOf(img) {
-  try {
-    const W = 48,
-      k = W / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height),
-      w = Math.max(4, Math.round((img.naturalWidth || img.width) * k)),
-      h = Math.max(4, Math.round((img.naturalHeight || img.height) * k)),
-      cv = document.createElement("canvas");
-    cv.width = w;
-    cv.height = h;
-    const ctx = cv.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, w, h);
-    const d = ctx.getImageData(0, 0, w, h).data,
-      n = w * h,
-      L = new Float32Array(n),
-      A = new Float32Array(n),
-      B = new Float32Array(n);
-    // 轉成接近人眼感覺的顏色座標（Lab），才能比「跟整張照片的平均顏色差多少」
-    const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)),
-      f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-    let mL = 0,
-      mA = 0,
-      mB = 0;
-    for (let i = 0; i < n; i++) {
-      const r = lin(d[i * 4]),
-        g = lin(d[i * 4 + 1]),
-        b = lin(d[i * 4 + 2]),
-        x = f((r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.9505),
-        y = f(r * 0.2126 + g * 0.7152 + b * 0.0722),
-        z = f((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.089);
-      L[i] = 116 * y - 16;
-      A[i] = 500 * (x - y);
-      B[i] = 200 * (y - z);
-      mL += L[i];
-      mA += A[i];
-      mB += B[i];
-    }
-    mL /= n;
-    mA /= n;
-    mB /= n;
-    // 每一點的分數＝跟平均顏色差多少（背景通常佔最多、最接近平均）＋一點點邊緣
-    const e = new Float32Array(n);
-    let mx = 0;
-    for (let i = 0; i < n; i++) {
-      e[i] = Math.hypot((L[i] - mL) * 0.6, A[i] - mA, B[i] - mB);
-      mx = Math.max(mx, e[i]);
-    }
-    if (!mx) return null;
-    for (let i = 0; i < n; i++) e[i] = (e[i] / mx) * 0.8;
-    for (let y = 1; y < h - 1; y++)
-      for (let x = 1; x < w - 1; x++) {
-        const i = y * w + x;
-        e[i] += Math.min(1, Math.hypot(L[i + 1] - L[i - 1], L[i + w] - L[i - w]) / 40) * 0.2;
-      }
-    const cut = [...e].sort((a, b) => a - b)[Math.floor(n * 0.75)];
-    let sx = 0,
-      sy = 0,
-      sw = 0;
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        const v = e[y * w + x] - cut;
-        if (v <= 0) continue;
-        sx += v * (x + 0.5);
-        sy += v * (y + 0.5);
-        sw += v;
-      }
-    if (!sw) return null;
-    const pull = (v) => Math.round((0.5 + (v - 0.5) * 0.95) * 100) / 100;
-    return [pull(sx / sw / w), pull(sy / sw / h)];
-  } catch (e) {
-    return null;
-  }
-}
-const FOCUS_KEY = "love-base-focus2"; // 換了找重點的方法，舊的結果不用
-let focusMap = null;
-function focusFor(id) {
-  const p = calAllPhotos().find((x) => x.id === id);
-  if (p && Number.isFinite(p.fx) && Number.isFinite(p.fy)) return [p.fx, p.fy];
-  focusMap ||= lsJson(FOCUS_KEY, {}) || {};
-  return focusMap[id] || null;
-}
-// 依照片和框的長寬比，換算 object-position，讓重點盡量在框的正中間
-function placeFocus(img, f) {
-  const nw = img.naturalWidth,
-    nh = img.naturalHeight,
-    bw = img.clientWidth,
-    bh = img.clientHeight;
-  if (!nw || !nh || !bw || !bh) return;
-  const ia = nw / nh,
-    ba = bw / bh,
-    pos = (c, r) => (r >= 0.999 ? 50 : Math.round(Math.max(0, Math.min(1, (c - r / 2) / (1 - r))) * 100));
-  img.style.objectPosition = ia > ba ? `${pos(f[0], ba / ia)}% 50%` : `50% ${pos(f[1], ia / ba)}%`;
-}
-document.addEventListener(
-  "load",
-  (ev) => {
-    const img = ev.target;
-    if (img.tagName !== "IMG") return;
-    const btn = img.closest("[data-open]");
-    if (!btn) return;
-    const id = btn.dataset.open;
-    let f = focusFor(id);
-    if (!f) {
-      f = focusOf(img);
-      if (!f) return;
-      focusMap ||= {};
-      focusMap[id] = f;
-      const ks = Object.keys(focusMap);
-      if (ks.length > 600) ks.slice(0, ks.length - 600).forEach((k) => delete focusMap[k]);
-      clearTimeout(focusFor.t);
-      focusFor.t = setTimeout(() => lsSet(FOCUS_KEY, JSON.stringify(focusMap)), 800);
-    }
-    placeFocus(img, f);
-  },
-  true,
-);
 function photoBtn(p, cls, editable = false, eager = false) {
   const editBadge = editable
     ? `<span class="ph-edit" role="button" tabindex="0" data-capedit="${esc(p.id)}" aria-label="${p.cap ? "修改這張照片的一句話" : "幫這張照片寫一句話"}" title="${p.cap ? "改這句話" : "寫一句話"}">${p.cap ? "💬" : "✏️"}</span>`
@@ -2339,19 +2219,17 @@ document.addEventListener("click", (ev) => {
 const newPhotoId = (date) => `${date}_${myName()}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 async function savePhoto(file, date, opt = {}) {
   const { im, url, close } = await loadImg(file);
-  let img, th, fc;
+  let img, th;
   try {
     img = await shrinkFull(im);
     await yieldFrame();
     th = await shrinkThumb(im);
-    fc = focusOf(im); // 縮圖的重點位置（兩個人看到的裁切一樣）
   } finally {
     if (close) close();
     else if (url) URL.revokeObjectURL(url);
   }
   const id = opt.id || newPhotoId(date);
   const meta = { date, by: myName(), th, cap: "", at: nowIso() };
-  if (fc) [meta.fx, meta.fy] = fc;
   if (opt.entry) meta.entry = opt.entry;
   // 同時寫入原圖、縮圖與每日打卡紀錄，確保弱網下 0.2 秒內全部鎖進本機離線佇列
   const pPic = db.collection("pics").doc(id).set({ img, date, by: myName() });
