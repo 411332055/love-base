@@ -1717,3 +1717,10 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .xm-leg i:first-child{margin-left:0}
 .xm-leg .o-i{background:#5ec4f5}.xm-leg .o-l{background:#ff6fa3}
 @media (prefers-reduced-motion:reduce){.xm-tree .orn,.xm-tree .star.lit{animation:none}}
+
+.xm-bar span svg.ic{width:14px;height:14px;margin:0 0 0 2px;color:var(--leaf)}
+.xm-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pink);margin-right:6px;vertical-align:middle}
+.xmas-card.flash{animation:xmFlash 2.2s ease}
+.xmas-card.flash .xm-tree.mini{animation:xmTree .8s cubic-bezier(.34,1.56,.64,1) 2}
+@keyframes xmFlash{0%,100%{box-shadow:var(--card-shadow)}30%{box-shadow:0 0 0 3px color-mix(in srgb,#ffd36e 70%,transparent),var(--card-shadow)}}
+@keyframes xmTree{0%,100%{transform:none}40%{transform:scale(1.35) rotate(-6deg)}}

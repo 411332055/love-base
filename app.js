@@ -4141,6 +4141,7 @@ function renderXmas() {
       if (entries.some((e) => e.date === k && e.by === n)) hung.push(n);
     });
   }
+  const mineToday = entries.some((e) => e.by === myName() && e.date === key(t));
   const orn = hung
     .map((n, i) => {
       const [cx, cy] = XMAS_SPOTS[i] || [50, 60];
@@ -4156,7 +4157,7 @@ function renderXmas() {
   // 平常收成一條細細的橫條（小樹＋一行字），點一下才展開大的樹，不搶今天任務的注意力
   const bar =
     `<button type="button" class="xm-bar" aria-expanded="false">${tree.replace('class="xm-tree"', 'class="xm-tree mini"')}` +
-    `<span>${left ? `再 <b>${left}</b> 天聖誕節` : "<b>聖誕快樂！</b>"}・樹上 <b>${hung.length}</b> 顆裝飾</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>`;
+    `<span>${left ? (mineToday ? `今天的裝飾掛好了${ico("check")}` : `<i class="xm-dot"></i>今天還沒掛上你的裝飾`) + `・再 <b>${left}</b> 天聖誕節` : `<b>聖誕快樂！</b>・樹上 <b>${hung.length}</b> 顆裝飾`}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>`;
   const html =
     bar +
     `<div class="xm-body">` +
@@ -4829,7 +4830,20 @@ $("diaryForm").addEventListener("submit", async (ev) => {
       if (justIn && justIn.id === id) justIn = null;
     }, 1500);
   } else popFloat($("dSave"), "💌");
-  saveToast(!isToday ? "補寫好了 💌" : both ? "寫好了 💌 今天你們兩個都寫了" : `寫好了 💌 等${partner}也來寫`);
+  // 12 月 1～24 號那天的第一篇：聖誕樹多掛一顆裝飾，提示多一句、樹的橫條閃一下
+  const xm =
+    /-12-(0[1-9]|1\d|2[0-4])$/.test(String(e.date)) &&
+    today().getMonth() === 11 &&
+    today().getDate() <= 25 &&
+    entries.filter((x) => x.date === e.date && x.by === myName()).length === 1;
+  if (xm && $("xmasCard")) {
+    $("xmasCard").classList.add("flash");
+    setTimeout(() => $("xmasCard").classList.remove("flash"), 2400);
+  }
+  saveToast(
+    (!isToday ? "補寫好了 💌" : both ? "寫好了 💌 今天你們兩個都寫了" : `寫好了 💌 等${partner}也來寫`) +
+      (xm ? "，聖誕樹多了一顆裝飾" : ""),
+  );
   $("dSave").disabled = false;
   if (!db) {
     lsDel(SAVING_KEY);
