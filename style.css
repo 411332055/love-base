@@ -1267,3 +1267,5 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .ans-react{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}
 .ans-react .react-btn{padding:2px 8px;font-size:12.5px}
 .cal-future .btn svg.ic{color:currentColor}
+/* 「每次打開」從背景回來：離開時先蓋上開場畫面（暫停），回來才從頭播 */
+.splash.sp-wait,.splash.sp-wait *,.splash.sp-wait::before{animation-play-state:paused!important}

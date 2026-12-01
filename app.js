@@ -10752,6 +10752,10 @@ if (window.__spGo) window.__spGo();
     R.classList.remove("boot-in");
     return;
   }
+  splashFly(sp);
+})();
+// 卡片飛到首頁的數字再收掉（第一次打開、和「每次打開」從背景回來時共用）
+function splashFly(sp) {
   const t0 = Date.now();
   const fly = () => {
     if (sp.hidden) return;
@@ -10777,7 +10781,54 @@ if (window.__spGo) window.__spGo();
     });
   };
   setTimeout(fly, 1300);
-})();
+}
+// 開場動畫選「每次打開」：從背景回到網站（回桌面再點開、切換 App 回來）也重播一次。
+// 離開時就先把開場畫面蓋上（暫停著），回來直接從頭播，不會先閃一下首頁；
+// 離開前 1.2 秒內有點網站裡的東西（選照片、分享、下載、開連結）就不算，回來不播
+let lastTapAt = 0;
+document.addEventListener("pointerdown", () => (lastTapAt = Date.now()), { passive: true, capture: true });
+document.addEventListener("visibilitychange", () => {
+  const sp = $("splash");
+  if (!sp || !booted || R.classList.contains("boot-in") || lsGet("love-base-splash-mode") !== "always") return;
+  if (document.hidden) {
+    if (Date.now() - lastTapAt < 1200 || !$("gate").hidden || !$("lightbox").hidden) return;
+    sp.classList.remove("out");
+    sp.style.removeProperty("--fx");
+    sp.style.removeProperty("--fy");
+    sp.classList.add("sp-wait");
+    sp.hidden = false;
+    const num = $("splashNum");
+    if (num) {
+      num.classList.remove("pop");
+      num.textContent = 1;
+    }
+    return;
+  }
+  if (sp.hidden || !sp.classList.contains("sp-wait")) return;
+  requestAnimationFrame(() => {
+    sp.classList.remove("sp-wait");
+    splashCount();
+    splashFly(sp);
+  });
+});
+// 「在一起第 N 天」從 1 跳到 N，最後彈一下（第一次打開的版本寫在 index.html）
+function splashCount() {
+  const el = $("splashNum"),
+    n = Math.round((today() - LOVE_START) / 864e5) + 1;
+  if (!el) return;
+  if (n < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.textContent = Math.max(1, n);
+    return;
+  }
+  const t0 = performance.now() + 250;
+  const step = (now) => {
+    const k = Math.max(0, Math.min(1, (now - t0) / 850));
+    el.textContent = Math.max(1, Math.round(1 + (n - 1) * (1 - Math.pow(1 - k, 3))));
+    if (k < 1) requestAnimationFrame(step);
+    else el.classList.add("pop");
+  };
+  requestAnimationFrame(step);
+}
 
 /* ===== 伺服器連線（Firebase） ===== */
 const ROOM_KEY = "love-base-room";
