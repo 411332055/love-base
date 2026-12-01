@@ -754,9 +754,6 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 /* 8 個表情排成 4×2，兩排一樣長（原本 6＋2 第二排很空） */
 .react-pick{display:grid;grid-template-columns:repeat(4,auto)}
 .react-more{color:var(--muted);font-weight:700;min-width:34px;justify-content:center}
-.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) - 30px);z-index:45;padding:6px 14px;border-radius:99px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:.5px solid var(--line);box-shadow:var(--card-shadow);color:var(--muted);font-size:13px;font-weight:600;opacity:0;pointer-events:none;transform:translate3d(-50%,0,0);transition:opacity .15s ease}
-.ptr.on{opacity:1}
-.ptr.go{color:var(--pink)}
 /* 窄手機（三星多數是 360 寬）也維持一排四格：縮小間距和內距就放得下，只有更窄才改兩格 */
 @media (max-width:370px){.stats{gap:6px}.stat{padding:9px 4px 8px}.stat span{font-size:12px}}
 @media (max-width:330px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1754,13 +1751,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"])[data-tod="night"]{--tod:radial-gradient(ellipse 120% 55% at 50% 0%,rgba(140,140,235,.3),transparent 70%)}}
 body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--bg-glow)}
 /* ===== 往下拉重新整理：兩個小角色被拉長，放開彈一下 ===== */
-.ptr{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);display:flex;gap:6px;transform:translate3d(-50%,calc(var(--d,0) * 1px - 60px),0);opacity:0;pointer-events:none;transition:opacity .15s ease}
-.ptr .av svg{width:34px;height:38px;transform-origin:50% 0;transform:scaleY(calc(1 + var(--d,0) / 260))}
-.ptr.on{opacity:1;transition:none}
-.ptr.ready .av svg{filter:drop-shadow(0 0 6px rgba(255,120,170,.7))}
-.ptr.boing{opacity:1;animation:ptrBoing .7s cubic-bezier(.34,1.56,.64,1) forwards}
-@keyframes ptrBoing{0%{transform:translate3d(-50%,0,0)}40%{transform:translate3d(-50%,8px,0)}100%{transform:translate3d(-50%,-70px,0);opacity:0}}
-@media (prefers-reduced-motion:reduce){.av-say{transition:none}.ptr.boing{animation:none}}
+@media (prefers-reduced-motion:reduce){.av-say{transition:none}}
 
 /* 換裝間：季節限定 */
 .wd-sh{margin-top:4px}.wd-sh b{font-size:13.5px}
@@ -1822,3 +1813,23 @@ body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--
 .subnav::before{top:auto;bottom:-1px;left:4px;height:3px;border-radius:3px;background:var(--pink);box-shadow:none;clip-path:inset(0 30%)}
 .subnav a{color:var(--muted);padding:10px 6px 11px;border-radius:0}
 .subnav a[aria-current="true"]{color:var(--pink);font-weight:800}
+
+/* ===== 往下拉重新整理（彈力繩） ===== */
+.ptr2{position:fixed;left:0;right:0;top:0;height:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .15s ease}
+.ptr-rope{position:absolute;left:0;top:env(safe-area-inset-top,0px);width:100vw;height:260px;overflow:visible}
+.ptr-rope path{fill:none;stroke:color-mix(in srgb,var(--pink) 85%,var(--fg));stroke-width:2;stroke-linecap:round;stroke-dasharray:4 3}
+.ptr-p,.ptr-h{position:absolute;left:0;top:env(safe-area-inset-top,0px);will-change:transform}
+.ptr-p{transform-origin:50% 0}
+.ptr-p .av svg{width:46px;height:50px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.ptr-h{width:30px;height:30px;transform-origin:50% 50%}
+.ptr-h svg{width:100%;height:100%;overflow:visible}
+.ptr-h .hb{fill:none;stroke:#ff5c93;stroke-width:1.6;stroke-linejoin:round}
+.ptr-h .hf{fill:#ff5c93}
+.ptr2.full .ptr-h svg{filter:drop-shadow(0 0 8px rgba(255,92,147,.9));animation:ptrBeat .7s ease-in-out infinite}
+@keyframes ptrBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.ptr2.fly .ptr-h{opacity:0!important;transition:opacity .15s}
+.ptr-bit{position:fixed;z-index:31;pointer-events:none;color:#ff5c93}
+.ptr-bit svg.ic{width:16px;height:16px;margin:0;fill:#ff5c93}
+@media (prefers-reduced-motion:reduce){.ptr2.full .ptr-h svg{animation:none}}
+/* 拉的時候整頁跟著往下，空出來的地方讓兩個人吊著 */
+:root.ptr-on .wrap{transform:translate3d(0,var(--ptr),0)}

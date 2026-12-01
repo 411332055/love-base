@@ -4579,64 +4579,175 @@ function missFly() {
   };
 }
 // 離線提示條：兩個小角色打瞌睡；每一頁滑到最底：兩個小角色從下面的選單後面探出頭揮手
-// 在頁面最上面往下拉：兩個小角色被拉長，放開彈回去並重新整理（重畫畫面、檢查網站有沒有新版）
+// 往下拉重新整理（彈力繩）：兩個小角色掛在畫面頂端的彈力繩上，往下拉繩子被拉長、越拉越緊；手指左右晃它們跟著盪。
+// 拉到一半兩個人轉向對方、中間的愛心慢慢填滿；拉滿愛心發光、變愛心眼、輕震一下；
+// 放開：拉滿就被彈上去、愛心炸開、重新整理網頁；沒拉滿就像彈力繩一樣彈幾下縮回去。
+// 只在「加到主畫面」打開時才有（瀏覽器本身就有下拉更新，兩個會打架）。
 function bindPull() {
-  const el = document.createElement("div");
-  el.className = "ptr";
+  const R = document.documentElement,
+    FULL = 96, // 拉到這麼長（像素）就算拉滿
+    MAX = 150,
+    el = document.createElement("div");
+  el.className = "ptr2";
   el.setAttribute("aria-hidden", "true");
-  el.innerHTML = face(NAMES[0], { mood: "happy", deco: "" }) + face(NAMES[1], { mood: "happy", deco: "" });
+  el.innerHTML =
+    `<svg class="ptr-rope"><path class="r1"/><path class="r2"/></svg>` +
+    `<div class="ptr-p p1"></div><div class="ptr-p p2"></div>` +
+    `<div class="ptr-h"><svg viewBox="0 0 24 24"><defs><clipPath id="ptrFill"><rect x="0" y="24" width="24" height="24"/></clipPath></defs>` +
+    `<path class="hb" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/>` +
+    `<path class="hf" clip-path="url(#ptrFill)" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></div>`;
   document.body.append(el);
-  let y0 = null,
-    dy = 0;
-  const skip = (t) =>
-    t.closest(
-      "select,input,textarea,[contenteditable],#hearts,.chart,.ph-stage,.swipe,.pop-wrap,.lightbox,.recap,.tabbar",
-    ) ||
-    document.documentElement.classList.contains("lb-lock") ||
-    document.documentElement.classList.contains("pop-lock") ||
-    document.documentElement.classList.contains("boot-in");
+  const p1 = el.querySelector(".p1"),
+    p2 = el.querySelector(".p2"),
+    r1 = el.querySelector(".r1"),
+    r2 = el.querySelector(".r2"),
+    heart = el.querySelector(".ptr-h"),
+    fill = el.querySelector("#ptrFill rect");
+  let sy = null,
+    sx = 0,
+    d = 0,
+    sway = 0,
+    stage = "",
+    raf = 0,
+    busy = false;
+  const setStage = (st) => {
+    if (st === stage) return;
+    const was = stage;
+    stage = st;
+    const mood = st === "full" ? "love" : st === "half" ? "excited" : "normal";
+    p1.innerHTML = face(NAMES[0], { mood, deco: "" });
+    p2.innerHTML = face(NAMES[1], { mood, deco: "" });
+    el.classList.toggle("full", st === "full");
+    if (st === "full" && was && !busy) haptic(18);
+  };
+  // 把現在的長度 d、左右晃 sway 畫出來
+  const draw = () => {
+    const W = innerWidth,
+      cx = W / 2,
+      gap = 34,
+      p = Math.max(0, Math.min(1, d / FULL)),
+      hp = Math.max(0, (p - 0.3) / 0.7),
+      lean = p > 0.45 ? (p - 0.45) * 40 : 0, // 拉過一半兩個人轉向對方
+      y = d - 58, // 角色吊在被拉開的空隙裡（頁面整個往下移 d）
+      x1 = cx - gap + sway,
+      x2 = cx + gap + sway;
+    p1.style.transform = `translate3d(${x1}px,${y}px,0) translate(-50%,0) rotate(${(sway * 0.35 + lean).toFixed(1)}deg)`;
+    p2.style.transform = `translate3d(${x2}px,${y}px,0) translate(-50%,0) rotate(${(sway * 0.35 - lean).toFixed(1)}deg)`;
+    // 繩子：從頂端拉到頭頂；拉越長越直，一開始有點鬆鬆的弧度
+    const bow = Math.max(0, 14 - d * 0.12) + sway * 0.25;
+    r1.setAttribute("d", `M${cx - gap} -4 Q${cx - gap + sway * 0.5 - bow} ${y / 2} ${x1} ${y + 13}`);
+    r2.setAttribute("d", `M${cx + gap} -4 Q${cx + gap + sway * 0.5 + bow} ${y / 2} ${x2} ${y + 13}`);
+    heart.style.transform = `translate3d(${cx + sway}px,${y + 6}px,0) translate(-50%,0) scale(${(0.35 + 0.65 * hp).toFixed(3)})`;
+    heart.style.opacity = p > 0.3 ? 1 : 0;
+    fill.setAttribute("y", String(24 - 24 * hp));
+    R.style.setProperty("--ptr", Math.max(0, d).toFixed(1) + "px");
+    R.classList.toggle("ptr-on", d > 0.5);
+    el.style.opacity = d > 4 ? 1 : 0;
+    setStage(p >= 1 ? "full" : p > 0.45 ? "half" : "start");
+  };
+  // 放開後：用彈簧算位置，一格一格畫（上下彈幾下再縮回去）
+  const spring = (to, done) => {
+    cancelAnimationFrame(raf);
+    let v = 0,
+      vs = 0,
+      last = performance.now();
+    const step = (now) => {
+      const dt = Math.min(32, now - last) / 1000;
+      last = now;
+      v += (-(d - to) * 170 - v * 9) * dt;
+      d += v * dt;
+      vs += (-sway * 120 - vs * 7) * dt;
+      sway += vs * dt;
+      draw();
+      if (Math.abs(d - to) < 0.5 && Math.abs(v) < 4 && Math.abs(sway) < 0.5) {
+        d = to;
+        sway = 0;
+        draw();
+        return done && done();
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+  const burst = () => {
+    const r = heart.getBoundingClientRect();
+    for (let i = 0; i < 9; i++) {
+      const h = document.createElement("i");
+      h.className = "ptr-bit";
+      h.innerHTML = ico("heart");
+      h.style.left = r.left + r.width / 2 + "px";
+      h.style.top = r.top + r.height / 2 + "px";
+      document.body.append(h);
+      const a = (i / 9) * Math.PI * 2,
+        dist = 50 + Math.random() * 30;
+      h.animate(
+        [
+          { transform: "translate(-50%,-50%) scale(.4)", opacity: 1 },
+          {
+            transform: `translate(calc(-50% + ${Math.cos(a) * dist}px),calc(-50% + ${Math.sin(a) * dist}px)) scale(1)`,
+            opacity: 0,
+          },
+        ],
+        { duration: 700, easing: "cubic-bezier(.2,.7,.3,1)" },
+      ).onfinish = () => h.remove();
+    }
+  };
+  const can = (t) =>
+    (isStandalone() || window.__ptrForce) &&
+    !busy &&
+    scrollY <= 0 &&
+    !t.closest(
+      "input,textarea,select,.react-pick,#hearts,.chart,.ph-stage,.swipe,.pop-wrap,.lightbox,.recap,.tabbar",
+    ) &&
+    !R.classList.contains("lb-lock") &&
+    !R.classList.contains("pop-lock") &&
+    !R.classList.contains("boot-in") &&
+    $("lightbox").hidden &&
+    $("gate").hidden;
   document.addEventListener(
     "touchstart",
     (ev) => {
-      y0 = ev.touches.length === 1 && scrollY <= 0 && !skip(ev.target) ? ev.touches[0].clientY : null;
-      dy = 0;
+      sy = ev.touches.length === 1 && can(ev.target) ? ev.touches[0].clientY : null;
+      sx = sy == null ? 0 : ev.touches[0].clientX;
+      if (sy != null) cancelAnimationFrame(raf);
     },
     { passive: true },
   );
   document.addEventListener(
     "touchmove",
     (ev) => {
-      if (y0 == null) return;
-      dy = ev.touches[0].clientY - y0;
+      if (sy == null) return;
+      const t = ev.touches[0],
+        dy = t.clientY - sy,
+        dx = t.clientX - sx;
       if (dy <= 0 || scrollY > 0) {
-        el.classList.remove("on", "ready");
-        el.style.removeProperty("--d");
+        if (d > 0) spring(0);
+        sy = null;
         return;
       }
-      const d = Math.min(110, dy * 0.5);
-      el.classList.add("on");
-      el.classList.toggle("ready", d > 62);
-      el.style.setProperty("--d", d.toFixed(1));
+      // 越拉越緊：手指拉越遠，繩子長得越慢
+      d = MAX * (1 - Math.exp(-dy / 170));
+      sway = Math.max(-40, Math.min(40, dx * 0.35));
+      draw();
     },
     { passive: true },
   );
-  document.addEventListener("touchend", () => {
-    if (y0 == null) return;
-    const go = el.classList.contains("ready");
-    y0 = null;
-    el.classList.remove("on", "ready");
-    el.style.removeProperty("--d");
-    if (!go) return;
-    el.classList.add("boing");
-    setTimeout(() => el.classList.remove("boing"), 700);
-    haptic(20);
-    renderVer++;
-    safeRun(renderAll);
-    try {
-      navigator.serviceWorker?.getRegistration?.().then((r) => r && r.update());
-    } catch (e) {}
-    toast(navigator.onLine ? "都是最新的了" : "目前離線，先顯示手機裡的資料");
-  });
+  const end = () => {
+    if (sy == null) return;
+    sy = null;
+    if (d >= FULL) {
+      busy = true;
+      haptic(25);
+      burst();
+      el.classList.add("fly");
+      // 被彈上去：飛出畫面頂端，然後重新整理
+      spring(-140, () => (window.__ptrForce ? (window.__ptrDone = 1) : location.reload()));
+      return;
+    }
+    spring(0);
+  };
+  document.addEventListener("touchend", end, { passive: true });
+  document.addEventListener("touchcancel", end, { passive: true });
 }
 function bootPals() {
   safeRun(bindPull);
@@ -10379,67 +10490,6 @@ function renderCapNudge() {
     .catch(() => {});
 }
 
-// 下拉重新整理：從主畫面打開時（iPhone、Android 都）沒有瀏覽器的下拉更新，自己做一個
-(() => {
-  const ind = document.createElement("div");
-  ind.className = "ptr";
-  ind.setAttribute("aria-hidden", "true");
-  document.body.append(ind);
-  let sy = null,
-    sx = 0,
-    pull = 0;
-  const reset = () => {
-    sy = null;
-    pull = 0;
-    ind.classList.remove("on", "go");
-    ind.style.transform = "";
-  };
-  document.addEventListener(
-    "touchstart",
-    (ev) => {
-      reset();
-      if (!isStandalone() || ev.touches.length > 1 || scrollY > 0) return;
-      if (!$("lightbox").hidden || !$("gate").hidden) return;
-      if (ev.target.closest("input,textarea,select,.react-pick,#hearts,.chart,.pop-wrap")) return;
-      sy = ev.touches[0].clientY;
-      sx = ev.touches[0].clientX;
-    },
-    { passive: true },
-  );
-  document.addEventListener(
-    "touchmove",
-    (ev) => {
-      if (sy === null) return;
-      const t = ev.touches[0],
-        dy = t.clientY - sy,
-        dx = Math.abs(t.clientX - sx);
-      if (dy <= 0 || dx > dy || scrollY > 0) {
-        if (dy < 0 || dx > 30) reset();
-        return;
-      }
-      pull = Math.min(dy, 140);
-      ind.classList.add("on");
-      ind.classList.toggle("go", pull >= 80);
-      ind.innerHTML = pull >= 80 ? ico("refresh") + "放開更新" : "下拉更新" + ico("down");
-      ind.style.transform = `translate3d(-50%,${pull * 0.6}px,0)`;
-    },
-    { passive: true },
-  );
-  document.addEventListener(
-    "touchend",
-    () => {
-      if (sy !== null && pull >= 80) {
-        ind.textContent = "更新中…";
-        haptic();
-        setTimeout(() => location.reload(), 120);
-        return;
-      }
-      reset();
-    },
-    { passive: true },
-  );
-  document.addEventListener("touchcancel", reset, { passive: true });
-})();
 // 紀念日前一天提醒：首頁顯示「明天是…」；當天第一個打開基地的人會順便推播給兩個人（done 裡記一筆 remind，不重複發）
 const REMIND_SEEN = "love-base-remind-seen";
 function renderRemind() {
