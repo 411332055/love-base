@@ -357,6 +357,12 @@ function markHits(root, q, sel) {
 function toast(msg, ms = 2200, action) {
   const t = $("toast");
   t.innerHTML = emoIco(esc(msg));
+  // 提到誰（夏夏收到你的想念了、夏夏寫了日記…）就在前面放那個人的小頭像
+  try {
+    const s = String(msg),
+      who = NAMES.filter((n) => s.includes(n)).sort((a, b) => s.indexOf(a) - s.indexOf(b))[0];
+    if (who) t.insertAdjacentHTML("afterbegin", face(who, { mood: "happy" }));
+  } catch (e) {}
   t.classList.toggle("has-act", !!action);
   if (action) {
     const b = document.createElement("button");
@@ -487,6 +493,14 @@ function heartRain(n = 26, big = false) {
   haptic(30);
   setTimeout(() => c.remove(), 4800);
 }
+// 慶祝卡片兩邊的小角色：開心地一左一右跳（有節日裝扮）
+const partyPal = (n) => {
+  try {
+    return face(n, { mood: "happy", deco: avDeco(n) });
+  } catch (e) {
+    return "";
+  }
+};
 function nextParty() {
   // 開場動畫還在播、或網站在背景：等一下再出來
   if (document.documentElement.classList.contains("boot-in") || document.hidden) {
@@ -505,7 +519,7 @@ function nextParty() {
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", opt.title);
   box.innerHTML =
-    `<div class="party-card"><div class="party-ic"${opt.color ? ` style="background:${opt.color}"` : ""}>${opt.icon}</div><h2>${esc(opt.title)}</h2>` +
+    `<div class="party-card"><div class="party-pals">${partyPal(NAMES[0])}<div class="party-ic"${opt.color ? ` style="background:${opt.color}"` : ""}>${opt.icon}</div>${partyPal(NAMES[1])}</div><h2>${esc(opt.title)}</h2>` +
     (opt.sub ? `<p>${esc(opt.sub)}</p>` : "") +
     `<button class="btn" type="button" data-party-go>${esc(opt.btn || "好耶")}</button>` +
     (opt.act ? `<button class="btn ghost" type="button" data-party-x>之後再說</button>` : "") +
@@ -3981,6 +3995,42 @@ function missFly() {
     to.classList.add("poke");
     setTimeout(() => to.classList.remove("blush", "poke"), 1800);
   };
+}
+// 離線提示條：兩個小角色打瞌睡；每一頁滑到最底：兩個小角色從下面的選單後面探出頭揮手
+function bootPals() {
+  const ob = $("offlineBar");
+  if (ob)
+    ob.innerHTML =
+      `<span class="ob-pals">${face(NAMES[0], { mood: "sleepy" })}${face(NAMES[1], { mood: "sleepy" })}</span>` +
+      "<span>網路休息中，資料先存在手機</span>";
+  if (document.querySelector(".pal-peek")) return;
+  const pk = document.createElement("div");
+  pk.className = "pal-peek";
+  pk.setAttribute("aria-hidden", "true");
+  pk.innerHTML =
+    face(NAMES[0], { mood: "happy", deco: avDeco(NAMES[0]) }) +
+    face(NAMES[1], { mood: "happy", deco: avDeco(NAMES[1]) });
+  document.body.append(pk);
+  let tm = 0,
+    shown = false;
+  const check = () => {
+    const doc = document.documentElement,
+      gap = doc.scrollHeight - (scrollY + innerHeight),
+      long = doc.scrollHeight > innerHeight * 1.15,
+      busy = doc.classList.contains("lb-lock") || doc.classList.contains("pop-lock");
+    // 滑到最底探頭一次（2.6 秒後自己縮回去）；要往上捲離開底部一段才會再探頭
+    if (!shown && long && gap <= 6 && scrollY > 60 && !busy) {
+      shown = true;
+      pk.classList.add("on");
+      clearTimeout(tm);
+      tm = setTimeout(() => pk.classList.remove("on"), 2600);
+    } else if (shown && gap > 160) {
+      shown = false;
+      clearTimeout(tm);
+      pk.classList.remove("on");
+    }
+  };
+  addEventListener("scroll", () => requestAnimationFrame(check), { passive: true });
 }
 // 開場：兩個小頭像換成小角色（有節日裝扮）。app.js 跑完、開場開始播之前先換一次
 function splashFaces(love) {
@@ -12056,6 +12106,7 @@ setTimeout(() => document.documentElement.classList.remove("no-anchor"), 3000);
 // 開場動畫：等這支程式跑完、手機有空了才開始播（sp-go），不然慢的手機在載入程式時動畫會卡住、數字一口氣跳完
 // 流程：開始播 1.3 秒後（首頁資料還沒到就最多再等 1.5 秒）卡片飛到首頁的數字 → 飛完 0.55 秒才收掉（一個接一個，不會擠在一起）
 safeRun(splashFaces);
+safeRun(bootPals);
 if (window.__spGo) window.__spGo();
 (function endBoot() {
   if (!R.classList.contains("sp-go")) return requestAnimationFrame(endBoot);
