@@ -1,8 +1,8 @@
 /* Layout: iOS 26 Liquid Glass System UI — Crystal Specular Rims, Fluid Capsules & Spring Physics */
 :root{
   --bg:#fff5f8; --plan:#6d4fd6; /* 有顏色的圖示：淺色用深一點、飽和一點，才看得清楚 */ --ice:#0b8fcc; --leaf:#138a40; --cat-eat:#d26a00; --cat-go:#0a6ad6; --cat-do:#9b3fd1; --lock-k:68%; --ic-tint:16%; --badge-depth:0 3px 8px -2px; --badge-k:38%;  --off:.55; --off-f:grayscale(1) brightness(.72); --surface:rgba(255,255,255,.88); --sunk:rgba(250,224,236,.58); --line:rgba(235,69,126,.16);
-  --fg:#2c1422; --muted:#866074;
-  --pink:#d23268; --pink-soft:rgba(255,214,231,.78); --gold:#c88210; --gold-soft:rgba(255,238,198,.82); --ink:#3a162c;
+  --fg:#2c1422; --muted:#78526a;
+  --pink:#bd2659; --pink-soft:rgba(255,214,231,.78); --gold:#c88210; --gold-soft:rgba(255,238,198,.82); --ink:#3a162c;
   --ok:#248a54; --ok-soft:rgba(214,245,228,.82);
   --glass-bg:linear-gradient(135deg,rgba(255,255,255,.95) 0%,rgba(255,246,250,.78) 48%,rgba(255,224,238,.62) 80%,rgba(255,240,218,.7) 100%);
   --glass-rim:inset 0 2px 1.5px rgba(255,255,255,1),inset 1.5px 0 1.5px rgba(255,255,255,.94),inset 0 -1.5px 2.5px rgba(235,69,126,.22),inset -1px 0 2px rgba(255,190,95,.18);
@@ -97,7 +97,7 @@ button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .bar i{display:block;height:100%;width:0;background:var(--pink);border-radius:99px;transition:width .65s cubic-bezier(.22,1,.36,1)}
 .hud .next{font-size:13px;color:var(--muted)}
 .status{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted);background:var(--sunk);border:.5px solid var(--line);border-radius:99px;padding:3px 10px;box-shadow:var(--soft-rim);cursor:pointer}
-#logout{background:none;border:0;color:inherit;text-decoration:underline;font-size:12px;opacity:.82;padding:0 0 0 2px}
+#logout{background:none;border:0;color:inherit;text-decoration:underline;font-size:12px;padding:0 0 0 2px}
 
 /* 側邊選單：桌機固定在左邊可縮成圖示列，手機平常收起、按按鈕滑出 */
 .side{position:fixed;inset:0 auto 0 0;z-index:16;width:var(--side-w);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-right:.5px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(12px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));overflow-y:auto;transition:width .2s ease,transform .2s ease,visibility .2s}
@@ -946,7 +946,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .stk-d.on b{background:linear-gradient(145deg,var(--pink),color-mix(in srgb,var(--pink) 70%,var(--gold)));border-color:transparent;box-shadow:0 2px 6px -1px color-mix(in srgb,var(--pink) 50%,transparent)}
 .stk-d.half b{background:linear-gradient(90deg,var(--pink) 50%,transparent 50%);border-color:var(--pink)}
 .stk-d.now b{outline:2px solid color-mix(in srgb,var(--pink) 30%,transparent);outline-offset:2px}
-.stk-d.later{opacity:.4}
+.stk-d.later b{opacity:.4}
+.stk-d.later small{opacity:.85}
 .stk-d small{font-size:10.5px;color:var(--muted);font-weight:600}
 .stk-d.now small{color:var(--pink)}
 .stk-sub{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);padding-top:10px;border-top:.5px solid var(--line)}
@@ -1374,3 +1375,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .cal-hp .num{color:var(--pink);font-size:18px}
 .mem-acts{justify-content:center;margin-top:6px}
 #giftPop .sub{color:color-mix(in srgb,var(--muted) 80%,var(--fg))}
+/* 深色模式：粉色字放在深粉底上（選到的分頁、今天還差幾項）淡一點才看得清楚 */
+:root[data-theme="dark"] :is(.tabbar a[aria-current="true"],.todo .row.between .num){color:color-mix(in srgb,var(--pink) 72%,#fff)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tabbar a[aria-current="true"],.todo .row.between .num){color:color-mix(in srgb,var(--pink) 72%,#fff)}}

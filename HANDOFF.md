@@ -43,7 +43,8 @@
 ### `done`：其他所有資料
 
 - 文件 id 是 `x~種類~id`，程式用 `xRef(種類, id)` 取得位置，讀進來後放在 `store[種類]`。
-- 不是 `x~` 開頭的舊文件：日期格式的 id 是早期的每日任務紀錄，`draw-state` 是早期的抽題狀態，現在都不再寫入，但讀取時要能略過，不要刪。
+- 不是 `x~` 開頭的舊文件：日期格式的 id 是早期的每日任務紀錄，現在不再寫入，讀取時要能略過（早期抽題狀態 `draw-state` 已在 2026-12-01 刪掉）。
+- `x~arch~YYYY-MM` 是每月封存（見第十節），讀進來時攤回各種類，不是一個種類。
 
 | 種類 | 內容 | 主要欄位 |
 |---|---|---|
@@ -54,7 +55,8 @@
 | `answers` | 抽題的回答 | `round`、`text`、`by`、`at` |
 | `custom` | 自訂題目 | `kind:"q"`、`text`、`by`、`at` |
 | `capsules` | 時光膠囊 | `text`、`openDate`、`by`、`at` |
-| `replies` | 日記的回應（文字留言與表情貼圖） | `entry`、`kind`（`"text"` 或 `"emo"`）、`text`、`by`、`at` |
+| `replies` | 回應（文字留言與表情貼圖）：日記、照片、抽題回答共用 | `entry`（日記／照片／回答的 id）、`kind`（`"text"` 或 `"emo"`）、`text`、`by`、`at` |
+| `prefs` | 每個人的設定（id＝名字） | `eve`：晚上提醒時間 `off`／`21`／`22`／`23`（沒設定＝21） |
 | `hugs` | 想你（以前叫討抱抱） | `text`、`by`、`at`、`n`（同一次說了幾次想你）、`days`（{日期: 次數}）、`sup`（超級想你幾次）、`backBy`／`backAt`（抱回去）、`ack` |
 | `gifts` | 禮物點子（只顯示自己寫的） | `text`、`by`、`at`、`done` |
 | `reviews` | 星期日的這週回顧 | id 是 `日期_名字` |
@@ -64,10 +66,10 @@
 | `fixes` | 補簽卡用掉的紀錄 | `day`、`by`、`at` |
 | `birthdays` | 生日 | id 是名字，`m`、`d` |
 | `backups` | 做過備份的紀錄 | `full`、`by`、`at` |
-| `remind` | 自動提醒已發過推播的紀錄（不重複發） | id：`日期`（網站推的明天紀念日）、`plan-日期`（網站推的明天約會）、`day-日期`／`planday-日期`／`draw-日期`（00:00 推的今天紀念日／約會／抽題）、`cap-膠囊id`、`space-YYYY-MM`；欄位 `date`、`by`、`at` |
+| `remind` | 自動提醒已發過推播的紀錄（不重複發） | id：`日期`（網站推的明天紀念日）、`plan-日期`（網站推的明天約會）、`day-日期`／`planday-日期`／`draw-日期`（00:00 推的今天紀念日／約會／抽題）、`otd-日期`（09:00 那年的今天）、`eve-名字-日期`（晚上還沒寫日記）、`cap-膠囊id`、`space-YYYY-MM`；欄位 `date`、`by`、`at`。40 天前的每天 00:00 自動刪掉（`cap-` 留著） |
 | `push` | 手機推播設定與裝置訂閱 | `cfg` 存 VAPID 金鑰與 Google Apps Script 轉發網址（`url`、`pub`、`x`、`y`、`d`、`at`）；`s_亂數` 存各台裝置的 Web Push 訂閱（`by`、`ep`、`p256dh`、`auth`、`dev`、`pub`、`at`） |
 
-`wrote`、`bonus` 和 `passed` 是 XP 不倒扣的關鍵：日記、照片或抽題刪掉後，這些紀錄還在，分數就不會少。不要刪它們，也不要改成只從 `diary`、`photos`、`answers` 即時計算。
+`wrote`、`bonus` 和 `passed` 是 XP 不倒扣的關鍵（60 天前的會被打包進每月封存，但還是在）：日記、照片或抽題刪掉後，這些紀錄還在，分數就不會少。不要刪它們，也不要改成只從 `diary`、`photos`、`answers` 即時計算。
 
 ### 刪除
 
@@ -75,7 +77,7 @@
 
 ### 存在手機裡的設定（localStorage）
 
-`love-base-room`（暗號）、`love-base-name`（名字）、`love-base-theme`、`love-base-font`、`love-base-haptic`（震動開關 on/off）、`love-base-haptic-level`（震動強度 light/mid/strong）、`love-base-layout`、`love-base-draft`（日記草稿）、`love-base-diary-saving`（正在背景存檔的日記，存失敗時用來放回表單）、`love-base-ans-draft`（抽題草稿）、`love-base-rev-draft`（每週回顧草稿）、`love-base-cap-draft`（時光膠囊草稿）、`love-base-seen`、`love-base-cap-seen`（已看過到期提醒的膠囊）、`love-base-last-backup`、`love-base-backup-snooze`、`love-base-last-pic-scan`、`love-base-pic-snooze`、`love-base-side`、`love-base-remind-seen`（看過的「明天是…」提醒）、`love-base-ios-snooze`（iPhone 加到主畫面提醒的延後時間），`love-base-new-seen`（看過的對方新日記）、`love-base-ph-seen`（看過的對方新照片）、`love-base-plan-seen`（關掉的約會提醒）、`love-base-splash`（今天播過開場動畫了）、`love-base-splash-mode`（開場動畫：`always` 每次打開都播，沒設定就是一天一次），以及沒連伺服器時的整份資料 `love-base-v1`。
+`love-base-room`（暗號）、`love-base-name`（名字）、`love-base-theme`、`love-base-font`、`love-base-haptic`（震動開關 on/off）、`love-base-haptic-level`（震動強度 light/mid/strong）、`love-base-layout`、`love-base-draft`（日記草稿）、`love-base-diary-saving`（正在背景存檔的日記，存失敗時用來放回表單）、`love-base-ans-draft`（抽題草稿）、`love-base-rev-draft`（每週回顧草稿）、`love-base-cap-draft`（時光膠囊草稿）、`love-base-seen`、`love-base-cap-seen`（已看過到期提醒的膠囊）、`love-base-last-backup`、`love-base-backup-snooze`、`love-base-last-pic-scan`、`love-base-pic-snooze`、`love-base-side`、`love-base-remind-seen`（看過的「明天是…」提醒）、`love-base-ios-snooze`（iPhone 加到主畫面提醒的延後時間），`love-base-new-seen`（看過的對方新日記）、`love-base-ph-seen`（看過的對方新照片）、`love-base-plan-seen`（關掉的約會提醒）、`love-base-splash`（今天播過開場動畫了）、`love-base-splash-mode`（開場動畫：`always` 每次打開都播，也包含從背景回來；沒設定就是一天一次）、`love-base-orig-pre`（先下載對方原圖的範圍 off／7／14）、`love-base-cal-mode`（月曆顯示 rec／happy）、`love-base-badges`（看過的徽章）、`love-base-cap-unwrap`（拆過的膠囊）、`love-base-hug-rain`／`love-base-miss-seen`（愛心雨看過了）、`love-base-stk-cheer`（今天的連續天數慶祝播過了）、`love-base-gift-seen`（關掉的禮物點子提醒）、`love-base-title-seen`、`love-base-party-day`、`love-base-bdays`（給開場動畫用的生日），以及沒連伺服器時的整份資料 `love-base-v1`。
 
 ## 四、程式在哪裡（`app.js`，用函式名稱搜尋）
 
@@ -133,6 +135,10 @@
 - **寫日記的表單不放照片欄位**（使用者要求精簡），照片是寫完後在那篇日記按「加照片」。
 - **想做的事不能自己打勾**：使用者要「先約會，願望才能實現」，所以只有約會「變成回憶」時才會完成。
 - **想做的事記下來時不用選分類**：之後在清單上慢慢點；分類只有想吃、想去、想做三種（「其他」使用者覺得不需要）。
+
+- 縮圖一律切照片正中間（`object-fit:cover`），不自動找重點：試過依顏色找主角，但使用者說他們拍照都把重點放在中間，切正中間最好預測、兩支手機一樣。（真正的問題是今天的照片大卡片沒有切正中間，已修。）
+- 網站載入壓縮版 `app.min.js`／`style.min.css`，原始檔才是要改的（見第十節）。
+- 推播的時間（00:00、09:00、21～23 點）都由 Apps Script 觸發，不用 GitHub 的 schedule。
 
 ## 六、已知的限制和還沒做的事
 
@@ -270,75 +276,51 @@
 - 今天頁的提醒（`setNudge`）一則一整行，點整行前往；「之後再說」往左滑（共用 `bindSwipeRows`，卡片用 `.swipe-card`），電腦上滑鼠移過去才出現 ✕。
 - 表情圖示在按鈕上只有 21px：元素之間要留空隙（眼淚放臉的外側、星光離開星星），按過的狀態不要再加粗線條；改了就用全部表情的對照圖在 20px 檢查有沒有黏在一起。
 
-## 十、改動紀錄
+## 十、2026-12 加的功能（依功能整理；每一次改了什麼看 `git log`，版本號看 `sw.js` 第 2 行）
 
-`git log` 有完整紀錄，每一筆的訊息都用中文寫了改了什麼。目前的版本號看 `sw.js` 第 2 行。
-- 每週回顧在月曆頁「全部日記」上面的 `<details id="reviewBox">`：星期日最上面是寫這週回顧（`#todayBox`，由 `renderQuests` 畫，星期日會自動展開一次），下面是以前的回顧（`renderReviewsPast`：依月份分組、日期範圍＋幾週前、兩人各自顏色的泡泡、那週日記數和最幸福的一天）。
-- 功能表四格都是浮動卡片（v274 起第一格換成每月回顧，想你卡片改由右下角按住打開）：想你（`#hugPop`，`renderHugPop`：常用的話小按鈕 `data-hugchip`、自己寫一句、已經在等對方時改成等待中可收回）；一週前的今天（`renderOnThisDay`：每段「一個月前的今天 · 日期」、照片、每篇日記只放一句雙色泡泡、看這一天）；抽一個回憶（`drawGacha`：統一的 `.g-card`，彩色種類標籤＋多久以前）；時光膠囊（`renderCapsules`：封存中只顯示鎖頭和倒數，已經打開的像一封信；打開日期有一個月後／半年後／一年後／下次週年的快速選項 `capPreset`）。
+### 建置
+- **網站用壓縮版**：`index.html`、`sw.js` 載入 `app.min.js`、`style.min.css`，由 `node tools/build.mjs`（esbuild）從 `app.js`、`style.css` 產生。**改完原始檔一定要執行 `node tools/build.mjs`**；`tools/check.js` 比對壓縮版開頭的 `src:指紋`，忘了就不會過。不要直接改 .min 檔。
+- App 圖示、通知圖示、捷徑圖示（`icons/s-*.png`）、Android 主題單色圖示（`icon-mono.png`）、iPhone 啟動畫面（`splash/寬x高@倍率(-d).jpg`，淺色深色各 12 個尺寸，跟開場動畫同背景）都由 `tools/make-icons.mjs` 產生，它也會印出 `<link rel="apple-touch-startup-image">`。
 
-### v271（2026-12-01）
-- iPhone 加到主畫面的啟動畫面：`splash/寬x高@倍率(-d).jpg`（淺色／深色各 12 個尺寸，跟開場動畫同背景，JPG 因為漸層存 PNG 太大），`tools/make-icons.mjs` 產生並印出 `<link rel="apple-touch-startup-image">`。
-- Android 主題圖示 `icon-mono.png`（manifest `purpose: monochrome`）；長按捷徑圖示改成 `icons/s-*.png`（跟 App 圖示同樣粉紅漸層）。通知用的 `icons/n-*.png` 沒變。
-- 收到對方抱回來：`heartRain()` 全螢幕愛心雨，每個抱抱只下一次（LS `love-base-hug-rain`）。一次性的動畫都用 `whenFree(fn)` 等開場動畫、慶祝卡片結束。
-- 今天兩個人都完成：火焰跳一下、數字從昨天數到今天、撒彩帶、提示（一天一次，LS `love-base-stk-cheer`）。
-- 點首頁「在一起第 N 天」：`annivTap()` 數字彈一下冒愛心，輪流說小知識（幾小時、幾分鐘、幾次日出、離下個里程碑幾天、心跳幾下）。
-- 內文字型改成粉圓排第一（`--f-body`），iPhone 的英數字也是粉圓，兩支手機一樣。
-- 照片牆每天的日期標題黏在最上面（`position:sticky` 的半透明膠囊）。
-- 大圖左右滑：旁邊那張 `.peek` 跟著手指一起滑進來，放開滑完才換（`setPeek`／`hidePeek`）。
-- 設定「在 Wi-Fi 時先下載對方最近的原圖」：不要／7 天（6 張）／14 天（12 張），LS `love-base-orig-pre`，`origPreDays()`。
-- 時光膠囊：到期還沒拆的放最上面（`#capNew`）是信封，點了掀開、封蠟彈走、信浮上來；拆過的記在 LS `love-base-cap-unwrap`（第一次用時以前看過的都算拆過）。
-- 自己的日記回應往左滑刪除（`replyHtml`、`.reply-sw`）；電腦用滑鼠才顯示小 ✕。`bindSwipeRow` 會在第一次被摸到時才綁（到處都會畫出來的列也能滑）。
-- 月曆可以點未來的日子（最多翻到一年後），沒紀錄時顯示「在這天排約會」，點了跳到約會、日期填好、游標在名稱。
-- 過關紀錄每個回答下面可以按表情（`ansReacts`，存成 `replies`，entry＝回答 id）；自己的回答不放 ＋。
-- 推播新增早上 09:00「那年的今天」、晚上「還沒寫日記」（v273 起每個人選 21／22／23 點，見第七節）。
+### 今天頁
+- 功能表五格都是浮動卡片：每月回顧（`#monthRecapBtn`）、一週前的今天（`renderOnThisDay`）、抽一個回憶（`drawGacha`）、時光膠囊（`renderCapsules`）、禮物點子（`#giftBtn`）。
+- **想你**（資料是 `hugs`）：右下角圓按鈕 `.miss-fab#missBtn`，只在今天頁、鍵盤和開場動畫時不出現。按一下 `sendMiss` 送出（1.5 秒內連按只飄愛心）；還沒被抱回來再按就是同一筆 `n` +1、`days[日期]` +1；0.9 秒內連按 3 下＝超級想你（`sendSuper`，`sup` +1）；按住 0.5 秒打開 `#hugPop` 多寫一句。對方在想你時按鈕變藍（`.incoming`），點了就是 `hugBack`。已經說了、等對方時外面一圈光（`.waiting`）、次數 `#missN`。對方打開時 `missFloat` 飄小愛心，`sup` 變多就滿版大愛心雨；被抱回來時 `heartRain`。一次性的動畫都用 `whenFree(fn)` 等開場動畫、慶祝卡片結束。
+- 想你紀錄：`missDays()`／`missCount(從, 到)`；月曆的「想你」點點（`.d-miss`）和那天的「夏夏想寒冰 2 次」、想你卡片下的這個月次數、回顧的「N 次 某某說想你」、「你不在時」的「想了你 N 次」。
+- 今天兩個人都完成：火焰跳、數字從昨天數到今天、彩帶（一天一次）；連續天數卡片內容沒變就不重畫，慶祝不會被洗掉。
+- 點「在一起第 N 天」：`annivTap()` 輪流說小知識。
+- 「你不在時」（`renderAway`）也列照片回應和想你次數。
+- 禮物點子：`x~gifts~`，**網站只顯示自己寫的，但資料在共用資料庫、備份檔裡也有，不是加密**。刪除不進垃圾桶（垃圾桶兩個人都看得到），用 `giftDel` 直接刪、可復原。對方生日或週年前 7 天、有還沒送的點子時出現 `giftNudge`（點了打開卡片，要 `stopPropagation`，不然換頁的連結處理會把卡片關掉）。
 
-### v272（2026-12-01）
-- 開場動畫選「每次打開」時，從背景回到網站（回桌面再點開、切 App 回來）也重播：離開時先把開場畫面蓋上並暫停（`.sp-wait`），回來從頭播、數字重跳（`splashCount`）、飛到首頁（`splashFly`，跟第一次打開共用）。離開前 1.2 秒內有點網站裡的東西（選照片、分享、下載、開連結）就不播；大圖開著、還沒登入也不播。
+### 照片
+- 今天的照片大卡片：照片 `position:absolute;inset:0` 鋪滿才會真的切正中間（卡片高度是 `aspect-ratio` 算的，`height:100%` 對它沒效）；直的照片（高比寬多 10%）卡片改 4:5（`.tall`，記在 `phTall`）。
+- 照片牆日期標題黏在上面（sticky 膠囊）；縮圖右上角回應數（`.ph-rc`，`photoReplies(id)`）。
+- 大圖：左右滑時旁邊那張 `.peek` 跟著手指；打開時左右兩張原圖在背景先抓；`fetchPicImg` 先拿手機裡存的（`love-base-pics-1`），照片換過（`dropPicCache`）標記 `picStale` 並刪掉存的舊圖。大圖下面 `#lbTalk`（`renderLbTalk`）可以按表情、回一句話（`replies`，entry＝照片 id）。
+- 設定「在 Wi-Fi 時先下載對方最近的原圖」：`origPreDays()`。
 
-### v273（2026-12-01）
-- **網站用壓縮版**：`index.html`、`sw.js` 載入的是 `app.min.js`、`style.min.css`，由 `node tools/build.mjs`（esbuild）從 `app.js`、`style.css` 產生。**改完原始檔一定要執行 `node tools/build.mjs`**，`tools/check.js` 會比對壓縮版開頭的 `src:指紋`，忘了就不會過。不要直接改 .min 檔。
-- 想你（36）：討抱抱合併成首頁的「想你」按鈕：按一下就送出（`sendMiss`，1.5 秒內連按只飄愛心）；已經說過、對方還沒抱回來再按，就是同一筆 `hugs` 的 `n` +1（顯示 ×2、×3）；按住 0.5 秒打開原本的卡片（`#hugPop`，標題改成「想你」）多寫一句。對方打開網站時飄一陣小愛心（`missFloat`，LS `love-base-miss-seen`）。資料還是 `x~hugs~`，以前的紀錄、次數、「抱回去」都一樣。
-- 每月回顧（34）：`openRecap(year, month)`，month＝第幾個月（`loveMonthStart`、`monthsDone`）；每月紀念日的慶祝卡片可以直接播；回憶書的月份頁有「播放第 N 個月的回顧」。
-- 徽章（35）：`BADGES`（18 個里程碑），畫在「成就」頁 `#badgeGrid`，新拿到的跳慶祝卡片（LS `love-base-badges`，第一次只記下來）。測試程式預先把徽章都設成看過，免得慶祝卡片擋住按鈕。
-- 連續天數卡片內容沒變就不重畫（31），慶祝動畫不會被洗掉。
-- 大圖（32）：打開時左右兩張的原圖馬上在背景抓；滑過去時原圖一到就換上；`fetchPicImg` 先拿手機裡存的（`love-base-pics-1`），照片換過（`dropPicCache`）就標記 `picStale`、刪掉存的舊圖，下次一定從雲端拿。
-- 沒網路時寫的日記（38）：日記快照的 `hasPendingWrites` → `diaryPending`，自己的卡片標「還沒上傳」小雲朵，傳上去就消失。
+### 日記、抽題、膠囊
+- 自己的回應往左滑刪除（`replyHtml`、`.reply-sw`；`bindSwipeRow` 第一次被摸到才綁）；電腦用滑鼠才有小 ✕。
+- 沒網路時寫的日記標「還沒上傳」小雲朵（日記快照的 `hasPendingWrites` → `diaryPending`）。
+- 過關紀錄的回答可以按表情（`ansReacts`；自己的回答不放 ＋）。
+- 時光膠囊到期還沒拆的放最上面是信封（`#capNew`），點了拆開（LS `love-base-cap-unwrap`）。
 
-### v274（2026-12-01）
-- 「想你」改成今天頁右下角的圓形愛心按鈕（`.miss-fab#missBtn`，固定在底部導覽列上面；只在今天頁、鍵盤打開和開場動畫時不出現）。已經說了、對方還沒抱回來時外面有一圈光，說了兩次以上右上角顯示次數（`#missN`）。按住一樣是多寫一句。
-- 功能表的「想你」那格換成「每月回顧」（`#monthRecapBtn`，播最近滿的那個月）。
-- （v275）每月回顧的「最幸福的一天」改成看**對方**的日記（`recapData` 的 `bestWho`）：寒冰看到夏夏最開心的那天，夏夏看到寒冰的；對方那個月沒打分數才用兩個人的。年度回顧不變。測試改成按住右下角愛心打開「想你」卡片。
+### 月曆、約會
+- 可以點未來的日子（最多翻到一年後）→「在這天排約會」。
+- 「紀錄／幸福指數」切換（`#calMode`、`calHappy()`）：幸福模式依兩個人日記幸福指數的平均上色（`--hp`；淺色模式用深一點的粉 `--hp-c:#c22d63` 讓白字看得清楚），點一天最上面 `.cal-hp` 寫兩個人的分數。
+- 約會回憶卡 `#memPop`（`openMemCard`／`renderMemCard`）：變成回憶後自動打開；「變成回憶的約會」每張有「回憶卡」按鈕。
 
-### v276（2026-12-01）每月封存
-- 網站每次打開都要讀整個 `done`，每天固定會多好幾筆（今天有寫 `wrote`、加分 `bonus`、過關 `passed`、抽題 `rounds`、回答 `answers`）。每天 00:00 的 `tools/remind.mjs` 會把**現在往前推 60 天那個月以前的整月**打包成一筆 `x~arch~YYYY-MM`（`{ month, items: { "種類~id": 原本的欄位 } }`，欄位用 REST 原本的格式搬，型別不變），**先寫封存、讀回來確認每一筆都在，才刪原本的**；寫入失敗或讀回少東西就什麼都不刪。單一封存超過 800 KB 就先不打包。
-- 網站（`app.js`）讀到 `x~arch~` 時用 `unpackArch` 攤回 `store`，同一筆兩邊都有時用一般的；原本那筆被刪掉的即時通知（removed）如果封存裡有，就不從畫面拿掉（`archIdx`）。XP、連續天數、徽章、過關紀錄、回顧都跟沒打包一樣（測試比對過）。
-- 備份檔（`backupHtml`）和 Apps Script 每月備份（`GAS_BACKUP_CODE`）都會把封存攤回一筆一筆再排版；備份裡的原始資料就是封存那筆，還原時照樣寫回去。
-- **不要封存會再被改的東西**（日記、照片、回應、想你、願望、約會、膠囊、提醒記號等），要加種類前先確認舊的那筆不會再被 `update`／`delete`。
+### 回顧、徽章、存成圖片
+- 每月回顧：`openRecap(year, month)`（`loveMonthStart`、`monthsDone`）；每月紀念日的慶祝卡片可以直接播；回憶書月份頁也能播。每月回顧的「最幸福的一天」看對方的日記（`bestWho`），年度回顧看兩個人的。
+- 回顧最後一頁不會自動結束，有「存成圖片」（`saveRecapImage`）；約會回憶卡也有（`saveMemImage`）。都是 1080×1920 的 canvas，`shareOrSave` 能分享就叫分享選單，不行就下載。
+- 徽章 `BADGES`（18 個），在「成就」頁 `#badgeGrid`，新拿到跳慶祝卡片（LS `love-base-badges`，第一次只記下來）。**測試程式要預先把徽章設成看過**，不然慶祝卡片會擋住按鈕。
 
-### v277（2026-12-01）
-- 縮圖把重點放中間：`focusOf(img)` 把照片縮到 48 像素，每點算鮮豔度＋邊緣，取前 30% 的重心（往中間拉一點）當重點 `[fx, fy]`；新照片上傳時算好存在照片資料（`photos` 的 `fx`、`fy`，兩個人一樣），以前的照片第一次顯示時算、存在這台手機 `love-base-focus`（最多 600 張）。所有 `[data-open] img` 載入時由 `placeFocus` 依照片和框的長寬比換算 `object-position`。大圖、輪播（`contain`）不受影響。
-- 設定裡的說明全部縮短；照片原圖的設定步驟收進「設定原圖小幫手」（`#origSetup`，跟推播小郵差一樣，沒設定時自動打開）。
-- （v278）找重點改成「跟整張照片的平均顏色差多少」（Lab 色彩距離，背景佔最多、最接近平均）×0.8＋邊緣×0.2，取前 25% 的重心；舊的「鮮豔度」方法會被木頭桌面這種鮮豔又有紋路的背景拉回正中間。手機裡存的結果改用 `love-base-focus2`（舊的不用）。
-- （v279）**拿掉自動找重點**：使用者說他們拍照都會把重點放在正中間，所以縮圖就是照片正中間（`object-fit:cover` 預設），兩支手機一樣、最好預測。`focusOf`、`placeFocus`、照片的 `fx`／`fy` 都刪了；手機裡留下的 `love-base-focus*` 沒有用到。
-- （v280）**今天的照片大卡片只露出直照片的上面一段**（一直都有的問題）：卡片高度是 `aspect-ratio:4/3` 算的，裡面照片的 `height:100%` 不會生效，直的照片被撐成原本比例、從上面開始擺。改成 `.ph-big .ph-slot.has>img{position:absolute;inset:0}` 鋪滿卡片，`object-fit:cover` 才真的切正中間。照片牆、月曆的方形縮圖本來就正常。
+### 開場動畫
+- 選「每次打開」時，從背景回來也重播：離開時先蓋上並暫停（`.sp-wait`），回來從頭播（`splashCount`、`splashFly`）。離開前 1.2 秒內有點網站裡的東西（選照片、分享、下載）就不播。
 
-### v281（2026-12-01）
-- 今天的照片卡片跟著照片方向：直的照片（高比寬多 10%）卡片改 4:5（`.ph-slot.has.tall`），每張記在 `phTall`，重畫不會先橫再直。
-- 對方在想你、你還沒抱回去：右下角愛心變藍色、輕輕跳（`.miss-fab.incoming`），點了直接 `hugBack` 最早那一筆；按住一樣是多寫一句。
-- 想你紀錄：`hugs` 多了 `days`（{日期: 次數}，`sendMiss` 每次 +1；以前的資料沒有就算在 `at` 那天）。`missDays()`／`missCount(從, 到)`；月曆多一種點點「想你」（`.d-miss`），那天的詳細寫「夏夏想寒冰 2 次」；想你卡片下面寫這個月兩個人各想了幾次；每月／年度回顧的數字頁多「N 次 某某說想你」。
-- 回顧最後一頁不會自動結束，有「存成圖片」（`saveRecapImage`：1080×1920 的 canvas，標題、四個數字、最幸福的一天、三張照片），能分享就叫分享選單，不行就下載。
-- 打開時清掉手機裡用不到的 `love-base-focus`、`love-base-focus2`；每天 00:00 刪掉舊版留下的 `draw-state`，資料統計會印出「格式不對的資料」的名稱。
+### 資料量（每月封存）
+- 網站每次打開都要讀整個 `done`。每天 00:00 的 `tools/remind.mjs` 把**往前推 60 天那個月以前的整月**的 `wrote`、`bonus`、`passed`、`rounds`、`answers` 打包成一筆 `x~arch~YYYY-MM`（`{ month, items: { "種類~id": 原本的欄位 } }`，欄位用 REST 原本的格式搬），**先寫封存、讀回來確認每一筆都在，才刪原本的**；失敗就什麼都不刪；超過 800 KB 先不打包。
+- 網站讀到 `x~arch~` 用 `unpackArch` 攤回 `store`（同一筆兩邊都有用一般的；原本那筆被刪的即時通知如果封存裡有就不拿掉，`archIdx`）；備份檔（`backupHtml`）和 Apps Script 每月備份都會攤開再排版。
+- **不要封存會再被改的東西**（日記、照片、回應、想你、願望、約會、膠囊、提醒記號等）。
+- 00:00 也會刪 40 天前的提醒記號，並在 Actions 紀錄印出 `done` 筆數和各種類幾筆（看資料有沒有長太快）。
 
-### v282（2026-12-01）
-- 回顧存成圖片：引號另外加在頭尾（不會只剩「」」掉到下一行）；照片優先挑最幸福那天的、有寫一句話的。
-- 超級想你：右下角愛心 0.9 秒內連按 3 下（`sendSuper`，`hugs` 的 `sup` +1），自己畫面先下大愛心雨；對方打開時 `missFloat` 看到 `sup` 變多就下滿版大愛心雨（`heartRain(60, true)`），卡片寫「超級想你」。
-- 幸福月曆：月曆上方「紀錄／幸福指數」切換（`#calMode`，LS `love-base-cal-mode`，`calHappy()`），幸福模式每天依兩個人日記幸福指數的平均上色（`--hp` 0～1），下面換成「沒寫 → 超幸福」的色條。
-- 照片回應：大圖下面 `#lbTalk`（`renderLbTalk`）：表情（跟日記同一套 `data-react`）和回一句話，存成 `replies`（entry＝照片 id），自己的回應一樣往左滑刪除；通知會連到那天的月曆。
-- 約會回憶卡：`#memPop`（`openMemCard`／`renderMemCard`）：封面（有寫一句話的照片優先）、名稱、日期、在一起第幾天、行程、那天的照片、兩個人那天的日記各一句。變成回憶後自動打開，「變成回憶的約會」每一張有「回憶卡」按鈕（取代原本的「看那天」）。
-- 禮物點子：今天頁「功能表」第五格（`#giftBtn` → 浮動卡片 `#giftPop`，`openGifts`；v283 從設定搬過來），存在 `x~gifts~`，**網站只顯示自己寫的，但資料在共用的資料庫裡、備份檔也會有，不是加密**。打勾＝送過了；刪除不進垃圾桶（垃圾桶兩個人都看得到），用 `giftDel` 直接刪、提示裡可以復原。對方生日或週年前 7 天、有還沒送的點子時，今天頁出現 `giftNudge`（點了直接打開禮物點子卡片，要 `stopPropagation`，不然換頁的連結處理會把卡片關掉；按「知道了」這一次就不再出現）。
-
-### v284（2026-12-01）
-- 照片縮圖右上角顯示回應數（`.ph-rc`，`photoReplies(id)` 每次重畫算一次）；「你不在時」卡片多「回應了你的照片（N）」，想你改成「想了你 N 次，還超級想你」。
-- 幸福月曆點一天：最上面 `.cal-hp` 寫兩個人當天的分數。
-- 約會回憶卡可以存成圖片（`saveMemImage`，1080×1920：封面、名稱日期、行程、兩個人那天的一句話）；分享或下載共用 `shareOrSave(canvas, 檔名)`。
-- 新功能的文字對比都在淺色、深色模式量過（截圖比對有字／沒字算出真正的背景，標準 4.5）：還沒拿到的徽章不再整塊變透明（只淡圖示）；淺色模式的幸福月曆上色改用深一點的粉 `--hp-c:#c22d63`；禮物點子改白底、說明和日期、回憶卡小標的灰字加深。
+### 文字對比
+- 淺色、深色模式都用「截圖比對有字／沒字」算出字後面真正的背景量過，標準 4.5（大字 3）。淺色模式的 `--pink` 是 `#bd2659`、`--muted` 是 `#78526a`（為了對比調深過）；深色模式選到的分頁、今天還差幾項的粉字淡一點。
