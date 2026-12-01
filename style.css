@@ -479,7 +479,35 @@ mark.hl{background:color-mix(in srgb,var(--gold) 42%,transparent);color:inherit;
 .splash::before{content:"";position:absolute;inset:0;z-index:-1;background-color:var(--bg);background-image:radial-gradient(circle at 50% 42%,rgba(255,120,175,.36) 0%,transparent 58%),radial-gradient(circle at 50% 58%,rgba(255,200,115,.28) 0%,transparent 54%);}
 .splash{isolation:isolate}
 .splash-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:min(88vw,360px);padding:44px 28px;border-radius:30px;background:var(--glass-bg);border:1px solid var(--line);box-shadow:var(--card-shadow);text-align:center;will-change:transform,opacity;animation:splashCard .36s cubic-bezier(.34,1.56,.64,1) both}
-.splash-names{font-size:18px;font-weight:800;letter-spacing:.04em;color:var(--fg)}
+.splash-names{font-size:18px;font-weight:800;letter-spacing:.04em;color:var(--fg);display:flex;align-items:center;justify-content:center;gap:6px}
+/* 兩個小頭像從左右滑進來，愛心合在一起時碰一下頭 */
+.splash-names .sn{display:inline-flex;align-items:center}
+.splash-names .sn1{animation:snIn1 .7s cubic-bezier(.34,1.4,.64,1) .4s both,snBump1 .38s ease-in-out 1.12s}
+.splash-names .sn2{animation:snIn2 .7s cubic-bezier(.34,1.4,.64,1) .4s both,snBump2 .38s ease-in-out 1.12s}
+.splash-names .sn-dot{animation:snDot .3s ease .85s both}
+@keyframes snIn1{from{opacity:0;transform:translateX(-52px) rotate(-14deg)}to{opacity:1;transform:none}}
+@keyframes snIn2{from{opacity:0;transform:translateX(52px) rotate(14deg)}to{opacity:1;transform:none}}
+@keyframes snBump1{50%{transform:translateX(5px) rotate(7deg)}}
+@keyframes snBump2{50%{transform:translateX(-5px) rotate(-7deg)}}
+@keyframes snDot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+/* 對方的新動態：開場那句話換成「夏夏在想你」，彈一下 */
+.splash-sub.news{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,var(--pink),#ff8a5c);color:#fff;box-shadow:0 6px 16px -6px color-mix(in srgb,var(--pink) 70%,transparent);animation:numPop .5s cubic-bezier(.34,1.56,.64,1)}
+.splash-sub.news svg.ic{margin:0;width:15px;height:15px}
+/* 點一下跳過；飛走時就不擋畫面 */
+.splash{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.splash.out{pointer-events:none}
+/* 12 月飄雪、情人節等等下愛心雨（整個畫面，在卡片後面） */
+.splash-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none;--flake:#fff}
+:root:not([data-theme="dark"]) .splash-sky{--flake:#7cc3ec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .splash-sky{--flake:#fff}}
+.splash-sky i{position:absolute;top:-30px;width:var(--s);height:var(--s);opacity:0;animation:skyFall var(--t) linear var(--d) infinite}
+.splash-sky i.dot{border-radius:50%;background:var(--flake)}
+.splash-sky svg{display:block;width:100%;height:100%;fill:none;stroke:var(--flake);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sp-hrain .splash-sky svg{stroke:#ff6b9e;stroke-width:2.2;filter:drop-shadow(0 0 4px rgba(255,92,147,.5))}
+.sp-hrain .splash-sky i.b svg{stroke:#5ec4f5;filter:drop-shadow(0 0 4px rgba(94,196,245,.5))}
+@keyframes skyFall{0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}10%,85%{opacity:.85}100%{opacity:0;transform:translate3d(var(--x),calc(100vh + 60px),0) rotate(220deg)}}
+.splash.out .splash-sky{animation:spBgOut .45s ease forwards}
+@media (prefers-reduced-motion:reduce){.splash-sky{display:none}.splash-names .sn,.splash-names .sn-dot{animation:none}}
 .splash-days{font-size:24px;font-weight:800;color:var(--fg);line-height:1.2;display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap}
 .splash-days .num{font-size:58px;font-weight:600;line-height:1;filter:drop-shadow(0 4px 12px rgba(235,69,126,.25))}
 .splash-sub{font-size:13.5px;font-weight:700;color:var(--pink);background:var(--pink-soft);padding:4px 16px;border-radius:99px;box-shadow:var(--glass-rim)}
@@ -1248,7 +1276,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .sh-cake .flame{stroke:#ff4f8b;fill:#ffd36e;transform-origin:12px 7px;animation:flame .5s ease-in-out .6s infinite alternate}
 @keyframes flame{from{transform:scale(1) rotate(-6deg)}to{transform:scale(1.15,1.25) rotate(6deg)}}
 @keyframes heartPop2{0%,100%{transform:scale(1)}45%{transform:scale(1.14)}}
-.sp-cake .splash-sub,.sp-fw .splash-sub{background:linear-gradient(135deg,var(--pink),#ff8a5c);color:#fff;box-shadow:0 6px 16px -6px color-mix(in srgb,var(--pink) 70%,transparent)}
+.sp-cake .splash-sub,.sp-fw .splash-sub,.sp-day .splash-sub{background:linear-gradient(135deg,var(--pink),#ff8a5c);color:#fff;box-shadow:0 6px 16px -6px color-mix(in srgb,var(--pink) 70%,transparent)}
 .splash-card{position:relative}
 .splash-fx{position:absolute;inset:0;pointer-events:none}
 .splash-fx .fw{position:absolute;width:0;height:0}

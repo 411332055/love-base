@@ -11773,11 +11773,49 @@ if (window.__spGo) window.__spGo();
   splashFly(sp);
 })();
 // 卡片飛到首頁的數字再收掉（第一次打開、和「每次打開」從背景回來時共用）
+// 開場時對方有新動態（想你、抱回來、日記、照片、回應）就把底下那句話換掉，多停一下讓人看到
+function splashNews() {
+  if (!db || !seenMs) return "";
+  const me = myName(),
+    fresh = (x) => x.by && x.by !== me && x.at && new Date(x.at).getTime() > seenMs,
+    miss = store.hugs.filter((h) => h.by && h.by !== me && !h.backAt),
+    back = store.hugs.filter((h) => h.by === me && h.backBy && new Date(h.backAt).getTime() > seenMs),
+    es = entries.filter(fresh),
+    ps = photos.filter(fresh),
+    rs = store.replies.filter(fresh);
+  if (miss.length) return `${nameOf(miss[0].by)}${miss.some((h) => h.sup) ? "超級想你" : "在想你"}`;
+  if (back.length) return `${nameOf(back[0].backBy)}抱了你一下`;
+  if (es.length) return `${nameOf(es[0].by)}寫了新日記`;
+  if (ps.length) return `${nameOf(ps[0].by)}傳了 ${ps.length} 張新照片`;
+  if (rs.length) return `${nameOf(rs[0].by)}回應了你`;
+  return "";
+}
 function splashFly(sp) {
   const t0 = Date.now();
-  const fly = () => {
-    if (sp.hidden) return;
-    if (!dataReady && Date.now() - t0 < 2800) return setTimeout(fly, 120);
+  let news = false,
+    done = false,
+    tm = 0;
+  // 點一下就跳過：不等資料、不等新動態，數字直接跳到今天
+  sp.onclick = () => {
+    if (done || sp.hidden) return;
+    clearTimeout(tm);
+    const el = $("splashNum");
+    if (el) el.textContent = Math.max(1, Math.round((today() - LOVE_START) / 864e5) + 1);
+    fly(true);
+  };
+  const fly = (skip) => {
+    if (sp.hidden || done) return;
+    if (!skip && !dataReady && Date.now() - t0 < 2800) return (tm = setTimeout(fly, 120));
+    const sub = $("splashSub"),
+      txt = !skip && !news && !R.classList.contains("sp-day") ? splashNews() : "";
+    if (txt && sub) {
+      news = true;
+      if (!sub.dataset.t) sub.dataset.t = sub.textContent;
+      sub.innerHTML = ico("heart") + esc(txt);
+      sub.classList.add("news");
+      return (tm = setTimeout(fly, 1300));
+    }
+    done = true;
     // 首頁的數字還沒畫出來就飛到首頁卡片上面那一段
     const card = sp.querySelector(".splash-card"),
       num = document.querySelector("#anniv .num"),
@@ -11798,7 +11836,7 @@ function splashFly(sp) {
       setTimeout(() => (sp.hidden = true), 560);
     });
   };
-  setTimeout(fly, 1300);
+  tm = setTimeout(fly, 1300);
 }
 // 開場動畫選「每次打開」：從背景回到網站（回桌面再點開、切換 App 回來）也重播一次。
 // 離開時就先把開場畫面蓋上（暫停著），回來直接從頭播，不會先閃一下首頁；
@@ -11815,6 +11853,11 @@ document.addEventListener("visibilitychange", () => {
     sp.style.removeProperty("--fy");
     sp.classList.add("sp-wait");
     sp.hidden = false;
+    const sub = $("splashSub");
+    if (sub && sub.classList.contains("news")) {
+      sub.classList.remove("news");
+      sub.textContent = sub.dataset.t || "我們的戀愛遊戲基地";
+    }
     const num = $("splashNum");
     if (num) {
       num.classList.remove("pop");
