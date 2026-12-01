@@ -115,11 +115,38 @@ await shot(
   512,
   true,
 );
-// 長按 App 圖示跳出來的捷徑：跟 App 圖示同一個粉紅漸層＋白色線條
-const shortcut = (paths) => `<div style="width:192px;height:192px;display:grid;place-items:center;
+// 長按 App 圖示跳出來的捷徑（可愛版）：跟 App 圖示同一個粉紅漸層，小角色拿著那個功能的東西
+// 日記＝小冰塊＋筆記本、抽題＝小芽臉＋骰子、約會＝愛心日曆＋兩個人、照片牆＝小冰塊＋相機
+const BL2 = BLUSH,
+  PK = "#e8467f";
+const iceAt = (tx, ty, sc, r = 0) =>
+  `<g transform="translate(${tx} ${ty}) scale(${sc}) rotate(${r} 12 12)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">` +
+  `<path stroke="${ICE_C}" fill="#fff" d="M7 4.5h10a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3z"/>` +
+  `<path stroke="${ICE_C}" fill="none" d="M7.3 9c.15 -1.1 .85 -1.8 1.9 -2"/>` +
+  `<circle cx="8" cy="14.3" r="1.25" fill="${BL2}" stroke="none"/><circle cx="16" cy="14.3" r="1.25" fill="${BL2}" stroke="none"/>` +
+  `<path stroke="${ICE_C}" fill="none" d="M8.6 12.5l1 -1l1 1M13.4 12.5l1 -1l1 1M9.9 15c1.2 1.5 3 1.5 4.2 0"/></g>`;
+const leafAt = (tx, ty, sc, r = 0) =>
+  `<g transform="translate(${tx} ${ty}) scale(${sc}) rotate(${r} 12 14)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">` +
+  `<path stroke="${LEAF_C}" fill="#fff" d="M6 14.6a6 6 0 1 0 12 0a6 6 0 1 0 -12 0"/><path stroke="${LEAF_C}" fill="none" d="M12 8.6v-2.4"/>` +
+  `<path stroke="${LEAF_C}" fill="#7be0a0" d="M12 6.3c-.4 -1.9 -1.9 -3.1 -4.1 -3.1c.3 2 1.8 3.2 4.1 3.1zM12 6.3c.4 -1.6 1.8 -2.7 3.6 -2.7c-.3 1.7 -1.6 2.8 -3.6 2.7z"/>` +
+  `<circle cx="8.3" cy="16.3" r="1.25" fill="${BL2}" stroke="none"/><circle cx="15.7" cy="16.3" r="1.25" fill="${BL2}" stroke="none"/>` +
+  `<path stroke="${LEAF_C}" fill="none" d="M8.8 14.7l1 -1l1 1M13.2 14.7l1 -1l1 1M10.2 16.8c1 1.2 2.6 1.2 3.6 0"/></g>`;
+const itemAt = (tx, ty, sc, paths, r = 0, col = PK) =>
+  `<g transform="translate(${tx} ${ty}) scale(${sc}) rotate(${r} 12 12)" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`;
+const NOTE = `<path fill="#fff" d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-16a1 1 0 0 1 1 -1z"/><path fill="none" d="M9 3v18M13 8h2.5M13 12h2.5"/><path fill="${BL2}" stroke="none" d="M14.2 17.6l-1.5 -1.5a.9 .9 0 0 1 1.5 -1.1a.9 .9 0 0 1 1.5 1.1z"/>`,
+  DICE = `<path fill="#fff" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z"/><circle cx="8.3" cy="8.3" r="1.3" fill="#8e5cf0" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="#8e5cf0" stroke="none"/><circle cx="15.7" cy="15.7" r="1.3" fill="#8e5cf0" stroke="none"/>`,
+  CAL = `<path fill="#fff" d="M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z"/><path fill="${BL2}" stroke="none" d="M6 5h12a2 2 0 0 1 2 2v3h-16v-3a2 2 0 0 1 2 -2z"/><path fill="none" d="M16 3v4M8 3v4M4 10h16"/><path fill="#ff5c93" stroke="none" d="M12 18.6l-2.6 -2.6a1.6 1.6 0 0 1 2.6 -2a1.6 1.6 0 0 1 2.6 2z"/>`,
+  CAM = `<path fill="#fff" d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path fill="#d6efff" d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><circle cx="17.6" cy="9.6" r=".8" fill="${ICE_C}" stroke="none"/>`;
+const CUTE = {
+  notebook: iceAt(4, 12, 2.3, -8) + itemAt(40, 36, 2.1, NOTE, 8),
+  dice: leafAt(8, 6, 2.45, -6) + itemAt(45, 43, 1.75, DICE, 12, "#7a52d8"),
+  calendar: itemAt(28, 4, 1.85, CAL, 0) + iceAt(2, 46, 1.75, -8) + leafAt(52, 44, 1.75, 8),
+  camera: iceAt(9, 7, 2.15, -6) + itemAt(35, 41, 2.15, CAM, -8, ICE_C),
+};
+const shortcut = (n) => `<div style="width:192px;height:192px;position:relative;overflow:hidden;
   background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.28),transparent 46%),linear-gradient(145deg,#ff8db4 0%,#f4609a 48%,#e83f7a 100%)">
-  <div style="width:96px;height:96px;filter:drop-shadow(0 3px 5px rgba(160,20,70,.28))">${svgOf(paths, "#fff", 2)}</div></div>`;
-for (const n of ["notebook", "dice", "calendar", "camera"]) await shot(shortcut(N[n][1]), `icons/s-${n}.png`, 192, 192);
+  <svg viewBox="0 0 100 100" style="position:absolute;inset:0;filter:drop-shadow(0 3px 5px rgba(150,20,70,.3))">${CUTE[n]}</svg></div>`;
+for (const n of ["notebook", "dice", "calendar", "camera"]) await shot(shortcut(n), `icons/s-${n}.png`, 192, 192);
 // 狀態列小圖示：Android 只看透明度，用白色線條愛心
 await shot(
   `<div style="width:96px;height:96px;padding:10px;box-sizing:border-box">${svgOf(HEART, "#fff", 2.4)}</div>`,

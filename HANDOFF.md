@@ -342,7 +342,7 @@
 - **自動提醒與封存**：`tools/remind.mjs` 修正只有照片時「那年的今天」文案、自動刪除 HTTP 404/410 失效推播訂閱、封存改用 UTF-8 位元組上限與台灣時間月份、照片空間檢查改為每月 1～3 號補查一次；`tools/gas/midnight.gs` 加上呼叫 GitHub 失敗重試（最多 3 次）與失敗寄信通知擁有者；`tools/check.js` 補檢 `book.js`/`tools/remind.mjs` 語法與內建題庫重複。
 
 ### 美術（v295）
-- App 圖示：`tools/make-icons.mjs` 的 `pair()` 畫兩個小角色（白色小冰塊、頭上長小芽的白色小臉）＋小愛心，改完跑 `node tools/make-icons.mjs` 重新產生 icon-*.png、apple-touch-icon.png（登入畫面也用 icon-192）。
+- App 圖示：`tools/make-icons.mjs` 的 `pair()`（長按圖示的捷徑也是可愛版 `CUTE`：小冰塊＋筆記本、小芽臉＋骰子、愛心日曆＋兩個人、小冰塊＋相機） 畫兩個小角色（白色小冰塊、頭上長小芽的白色小臉）＋小愛心，改完跑 `node tools/make-icons.mjs` 重新產生 icon-*.png、apple-touch-icon.png（登入畫面也用 icon-192）。
 - 照片頁的照片牆（只有 `#wall`）是拍立得風：白邊、底下寫名字、`--tilt` 每張歪一點點、每 5 張貼一條紙膠帶（`::before`）。
 - 幸福曲線：一筆畫出來（`pathLength=1`＋`hLine`）、10 分的點上面放小愛心（`.peak`）。
 - 月度回顧：`statCount()` 捲到畫面上時數字從 0 數上去；這個月還是 0 的格子換成 `STAT_HINT` 的一句小字（以前的月份照樣顯示 0）。
