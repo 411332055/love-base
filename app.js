@@ -6238,7 +6238,7 @@ function renderChart() {
   $("hMean").textContent = "平均 " + Math.round(mean * 10) / 10;
   box.innerHTML =
     `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="幸福指數曲線"><defs>` +
-    `<linearGradient id="hGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--pink);stop-opacity:.3"/><stop offset="100%" style="stop-color:var(--pink);stop-opacity:0"/></linearGradient>` +
+    `<linearGradient id="hGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--pink);stop-opacity:.38"/><stop offset="55%" style="stop-color:color-mix(in srgb,var(--pink) 50%,var(--gold));stop-opacity:.14"/><stop offset="100%" style="stop-color:var(--gold);stop-opacity:0"/></linearGradient>` +
     `<linearGradient id="hStroke" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" style="stop-color:var(--pink)"/><stop offset="100%" style="stop-color:color-mix(in srgb,var(--pink) 45%,var(--gold))"/></linearGradient></defs>` +
     [1, 5, 10]
       .map(
@@ -6252,8 +6252,16 @@ function renderChart() {
       ? `<text class="axis" x="${x(Math.round(last / 2))}" y="${H - 5}" text-anchor="middle">${fmt(mid)}</text>`
       : "") +
     `<text class="axis" x="${W - R}" y="${H - 5}" text-anchor="end">今天</text>` +
-    `<path d="${area}" fill="url(#hGrad)"/>` +
-    `<path class="line" d="${line}"/>` +
+    `<path class="area" d="${area}" fill="url(#hGrad)"/>` +
+    `<path class="line" pathLength="1" d="${line}"/>` +
+    // 10 分的日子：高點上放一顆小愛心
+    pts
+      .map((p, n) =>
+        p.v >= 10
+          ? `<path class="peak" style="--i:${n}" transform="translate(${(P[n][0] - 6).toFixed(1)} ${(P[n][1] - 17).toFixed(1)}) scale(.5)" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/>`
+          : "",
+      )
+      .join("") +
     pts
       .map(
         (p, n) =>
@@ -6295,14 +6303,57 @@ function renderChart() {
     openDay(key(picked.d));
   };
 }
+// 月度回顧的數字：卡片捲到畫面上時從 0 數上去（換月份也重數一次）
+let statIO = null;
+function statCount(box) {
+  if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  const run = () => {
+    box.querySelectorAll("b[data-n]").forEach((b) => {
+      const to = parseFloat(b.dataset.n),
+        dec = /\./.test(b.dataset.n) ? 1 : 0,
+        txt = b.firstChild;
+      if (!(to > 0) || !txt || txt.nodeType !== 3) return;
+      const t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / 750);
+        txt.nodeValue = (to * (1 - Math.pow(1 - k, 3))).toFixed(dec);
+        if (k < 1) requestAnimationFrame(step);
+        else b.classList.add("pop");
+      };
+      txt.nodeValue = (0).toFixed(dec);
+      requestAnimationFrame(step);
+    });
+  };
+  statIO?.disconnect();
+  statIO = new IntersectionObserver((es) => {
+    if (es.some((e) => e.isIntersecting)) {
+      statIO.disconnect();
+      run();
+    }
+  });
+  statIO.observe(box);
+}
 // 統計小卡：數字大、單位小，排在同一行
-function statTile([label, v]) {
+// 這個月還是 0 的格子：換成一句鼓勵的小字（只有這個月；以前的月份照樣顯示 0）
+const STAT_HINT = {
+  日記: "寫一篇吧",
+  照片: "傳一張吧",
+  一起完成: "今天一起",
+  抽題過關: "抽一題吧",
+  達成願望: "挑一個吧",
+  抱抱: "抱一下吧",
+  回應貼圖: "回應一下",
+  平均幸福: "打個分數",
+};
+function statTile([label, v], hint) {
   const m = String(v).match(/^([\d.]+|—|-)\s*(.*)$/),
     num = m ? m[1] : String(v),
     unit = m ? m[2] : "";
   // 0 的格子調淡，有數字的才跳出來
   const zero = num === "0" || num === "—" || num === "-";
-  return `<div class="stat${zero ? " zero" : ""}"><span>${label}</span><b>${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ""}</b></div>`;
+  if (zero && hint && STAT_HINT[label])
+    return `<div class="stat zero hint"><span>${label}</span><em>${STAT_HINT[label]}</em></div>`;
+  return `<div class="stat${zero ? " zero" : ""}"><span>${label}</span><b data-n="${esc(num)}">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ""}</b></div>`;
 }
 function renderMonth() {
   const pick = $("mPick"),
@@ -6317,7 +6368,12 @@ function renderMonth() {
     ps = calAllPhotos().filter((p) => inR(p.date));
   loadCalPhotos(m);
   const { tiles, best } = bookSummaryData(es, ps, inR);
-  $("mStats").innerHTML = tiles.map(statTile).join("");
+  const sh = tiles.map((t) => statTile(t, m === cur)).join("");
+  if ($("mStats")._html !== sh) {
+    $("mStats")._html = sh;
+    $("mStats").innerHTML = sh;
+    statCount($("mStats"));
+  }
   const funny = es.filter((e) => e.funny).slice(-3);
   $("mBest").innerHTML =
     (best

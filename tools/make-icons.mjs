@@ -53,17 +53,41 @@ const N = {
 };
 const svgOf = (paths, stroke, w = 1.9) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-// App 圖示（使用者選的 B 款）：粉紅漸層底＋兩顆白色線條愛心重疊，右上角兩顆小亮點
-// safe=true 是 Android 的 maskable 版：系統會裁成圓形或圓角，內容縮到中間 80% 以內
+// App 圖示：粉紅漸層底＋兩個小角色（寒冰＝白色小冰塊、夏夏＝頭上長小芽的白色小臉）靠在一起，中間上面一顆小愛心，右上角兩顆小亮點
+// 小角色的線條跟網站的 face() 一樣（24 格座標），這裡放大擺進 100×100 的畫面
+// safe=true 是 Android 的 maskable 版：系統會裁成圓形或圓角，內容縮到中間 78% 以內
+const ICE_C = "#2b9fe0",
+  LEAF_C = "#1fa457",
+  BLUSH = "#ff8fb4";
+const pair = (mono) => {
+  const st = (c) => (mono ? 'stroke="#fff" fill="none"' : `stroke="${c}" fill="#fff"`),
+    ln = (c) => (mono ? 'stroke="#fff"' : `stroke="${c}"`),
+    blush = (cx, cy) => (mono ? "" : `<circle cx="${cx}" cy="${cy}" r="1.25" fill="${BLUSH}" stroke="none"/>`);
+  const ice =
+    `<g transform="translate(5 33) scale(1.95) rotate(-7 12 12)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path ${st(ICE_C)} d="M7 4.5h10a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3z"/>` +
+    `<path ${ln(ICE_C)} fill="none" d="M7.3 9c.15 -1.1 .85 -1.8 1.9 -2"/>` +
+    blush(8, 14.3) +
+    blush(16, 14.3) +
+    `<path ${ln(ICE_C)} fill="none" d="M8.6 12.5l1 -1l1 1M13.4 12.5l1 -1l1 1M9.9 15c1.2 1.5 3 1.5 4.2 0"/></g>`;
+  const leaf =
+    `<g transform="translate(45.5 30) scale(1.95) rotate(7 12 14)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path ${st(LEAF_C)} d="M6 14.6a6 6 0 1 0 12 0a6 6 0 1 0 -12 0"/>` +
+    `<path ${ln(LEAF_C)} fill="none" d="M12 8.6v-2.4"/>` +
+    `<path ${mono ? 'stroke="#fff" fill="none"' : `stroke="${LEAF_C}" fill="#7be0a0"`} d="M12 6.3c-.4 -1.9 -1.9 -3.1 -4.1 -3.1c.3 2 1.8 3.2 4.1 3.1zM12 6.3c.4 -1.6 1.8 -2.7 3.6 -2.7c-.3 1.7 -1.6 2.8 -3.6 2.7z"/>` +
+    blush(8.3, 16.3) +
+    blush(15.7, 16.3) +
+    `<path ${ln(LEAF_C)} fill="none" d="M8.8 14.7l1 -1l1 1M13.2 14.7l1 -1l1 1M10.2 16.8c1 1.2 2.6 1.2 3.6 0"/></g>`;
+  const heart = `<g transform="translate(41.5 13) scale(.72)"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
+  return ice + leaf + heart;
+};
 const app = (size, safe) => {
-  const k = safe ? 0.78 : 1,
-    at = (v) => 50 + (v - 50) * k;
+  const k = safe ? 0.78 : 1;
   return `<div style="width:${size}px;height:${size}px;position:relative;overflow:hidden;
   background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.28),transparent 46%),linear-gradient(145deg,#ff8db4 0%,#f4609a 48%,#e83f7a 100%)">
-  <div style="position:absolute;left:${at(13)}%;top:${at(18)}%;width:${58 * k}%;filter:drop-shadow(0 ${size / 60}px ${size / 40}px rgba(160,20,70,.28))">${svgOf(HEART, "#fff", 2.1)}</div>
-  <div style="position:absolute;left:${at(43)}%;top:${at(40)}%;width:${41 * k}%;filter:drop-shadow(0 ${size / 60}px ${size / 40}px rgba(160,20,70,.28))">${svgOf(HEART, "#fff", 2.35)}</div>
-  <div style="position:absolute;left:${at(79)}%;top:${at(17)}%;width:${size * 0.04 * k}px;height:${size * 0.04 * k}px;border-radius:50%;background:#fff;opacity:.85"></div>
-  <div style="position:absolute;left:${at(85.5)}%;top:${at(27)}%;width:${size * 0.02 * k}px;height:${size * 0.02 * k}px;border-radius:50%;background:#fff;opacity:.65"></div></div>`;
+  <svg viewBox="0 0 100 100" style="position:absolute;inset:0;filter:drop-shadow(0 ${size / 70}px ${size / 45}px rgba(150,20,70,.3))"><g transform="translate(${50 - 50 * k} ${52 - 50 * k}) scale(${k})">${pair(false)}</g></svg>
+  <div style="position:absolute;left:${50 + (82 - 50) * k}%;top:${50 + (14 - 50) * k}%;width:${size * 0.04 * k}px;height:${size * 0.04 * k}px;border-radius:50%;background:#fff;opacity:.85"></div>
+  <div style="position:absolute;left:${50 + (88 - 50) * k}%;top:${50 + (23 - 50) * k}%;width:${size * 0.02 * k}px;height:${size * 0.02 * k}px;border-radius:50%;background:#fff;opacity:.65"></div></div>`;
 };
 const tile = (
   c,
@@ -83,11 +107,9 @@ await shot(app(512, true), "icon-maskable.png", 512, 512);
 await shot(app(192), "icon-192.png", 192, 192);
 await shot(app(180), "apple-touch-icon.png", 180, 180);
 for (const [n, [c, paths]] of Object.entries(N)) await shot(tile(c, paths), `icons/n-${n}.png`, 192, 192, true);
-// Android 主題圖示（桌面圖示統一顏色時用）：只看透明度，跟 App 圖示同樣兩顆愛心，留 maskable 的安全邊
+// Android 主題圖示（桌面圖示統一顏色時用）：只看透明度，跟 App 圖示同樣兩個小角色（白色線條），留 maskable 的安全邊
 await shot(
-  `<div style="width:512px;height:512px;position:relative">
-  <div style="position:absolute;left:${50 + (13 - 50) * 0.78}%;top:${50 + (18 - 50) * 0.78}%;width:${58 * 0.78}%">${svgOf(HEART, "#fff", 2.1)}</div>
-  <div style="position:absolute;left:${50 + (43 - 50) * 0.78}%;top:${50 + (40 - 50) * 0.78}%;width:${41 * 0.78}%">${svgOf(HEART, "#fff", 2.35)}</div></div>`,
+  `<div style="width:512px;height:512px"><svg viewBox="0 0 100 100" style="width:512px;height:512px"><g transform="translate(11 11.5) scale(.78)">${pair(true)}</g></svg></div>`,
   "icon-mono.png",
   512,
   512,

@@ -1538,3 +1538,60 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 @keyframes snAp1{0%{transform:none}25%,60%{transform:translateX(-10px) rotate(-30deg) scale(.9);opacity:.7}85%{transform:translateX(4px) rotate(8deg)}100%{transform:none}}
 @keyframes snAp2{0%{transform:none}25%,60%{transform:translateX(10px) rotate(30deg) scale(.9);opacity:.7}85%{transform:translateX(-4px) rotate(-8deg)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.av .bd,.av .zz,.av .sprout,.av svg,.sn-h{animation:none!important}.sn-h{opacity:1}}
+
+/* ===== 照片牆：拍立得風（白邊、底下寫名字、每張歪一點點、偶爾貼一條紙膠帶）；只有「照片」頁的照片牆，其他地方的照片格子不變 ===== */
+#wall .wall-grid{gap:16px 12px;padding:12px 4px 4px}
+#wall .wall-grid button{aspect-ratio:auto;overflow:visible;border-radius:4px;padding:6px 6px 0;background:#fffaf6;box-shadow:0 8px 18px -8px rgba(120,30,70,.35),0 1px 2px rgba(120,30,70,.12);transform:rotate(var(--tilt,0deg));transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+#wall .wall-grid button:active{transform:rotate(0deg) scale(.97)}
+#wall .wall-grid button::after{display:none}
+#wall .wall-grid img{aspect-ratio:1;height:auto;border-radius:2px}
+#wall .wall-grid button:nth-child(4n+1){--tilt:-2.2deg}
+#wall .wall-grid button:nth-child(4n+2){--tilt:1.6deg}
+#wall .wall-grid button:nth-child(4n+3){--tilt:-.8deg}
+#wall .wall-grid button:nth-child(4n){--tilt:2.4deg}
+#wall .wall-grid .nm{position:static;display:flex;align-items:center;gap:3px;justify-content:center;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#7a4a62;font-size:12px;font-weight:700;padding:4px 2px 6px;border-radius:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wall .wall-grid .nm svg.ic{width:12px;height:12px;margin:0;color:var(--pink)}
+/* 紙膠帶：每 5 張貼一條，粉紅／藍兩種，半透明有斜紋 */
+#wall .wall-grid button:nth-child(5n+1)::before,#wall .wall-grid button:nth-child(5n+4)::before{content:"";position:absolute;z-index:2;top:-8px;left:50%;width:42px;height:15px;margin-left:-21px;transform:rotate(-5deg);border-radius:2px;background:repeating-linear-gradient(135deg,rgba(255,170,200,.8) 0 6px,rgba(255,200,220,.8) 6px 12px);box-shadow:0 1px 2px rgba(120,30,70,.15)}
+#wall .wall-grid button:nth-child(5n+4)::before{transform:rotate(6deg);left:auto;right:-10px;margin:0;background:repeating-linear-gradient(135deg,rgba(150,210,245,.8) 0 6px,rgba(190,228,250,.8) 6px 12px)}
+#wall .wall-grid .ph-rc{top:10px;right:10px}
+:root[data-theme="dark"] #wall .wall-grid button{background:#efe4ea;box-shadow:0 10px 22px -10px rgba(0,0,0,.7)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wall .wall-grid button{background:#efe4ea;box-shadow:0 10px 22px -10px rgba(0,0,0,.7)}}
+@media (prefers-reduced-motion:reduce){#wall .wall-grid button{transition:none}}
+
+/* ===== 幸福曲線：第一次畫出來時一筆畫過去，底下漸層慢慢浮出來，10 分的小愛心彈出來 ===== */
+.chart .line{stroke-dasharray:1;stroke-dashoffset:0;animation:hLine 1.1s cubic-bezier(.45,0,.2,1)}
+.chart .area{animation:hArea 1.1s ease}
+.chart .peak{fill:#ff5c93;stroke:#ff5c93;stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(255,92,147,.55));transform-box:fill-box;animation:hPeak .5s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(.6s + var(--i) * 12ms)}
+@keyframes hLine{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes hArea{0%,40%{opacity:0}100%{opacity:1}}
+@keyframes hPeak{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){.chart .line,.chart .area,.chart .peak{animation:none}}
+
+/* ===== 月度回顧：數字數完彈一下；這個月還是 0 的格子換成一句小字 ===== */
+.stat b.pop{animation:numPop .45s cubic-bezier(.34,1.56,.64,1)}
+.stat.hint em{font-style:normal;font-size:12.5px;font-weight:700;color:color-mix(in srgb,var(--pink) 75%,var(--muted));line-height:1.6;white-space:nowrap}
+
+/* ===== 載入中的骨架：資料還沒到時，空的地方先放淡淡的卡片形狀一閃一閃 ===== */
+:root:not(.ready) :is(#wall,#entries,#diaryToday,#todoCard,#dateList,#wishList):has(>.empty)::before,
+:root:not(.ready) :is(#wall,#entries,#diaryToday,#todoCard,#dateList,#wishList):empty::before{content:"";display:block;height:132px;--sk:color-mix(in srgb,var(--muted) 22%,transparent);border-radius:var(--r);
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%) 0 0/250% 100%,
+  linear-gradient(var(--sk),var(--sk)) 18px 24px/44% 12px no-repeat,
+  linear-gradient(var(--sk),var(--sk)) 18px 52px/78% 10px no-repeat,
+  linear-gradient(var(--sk),var(--sk)) 18px 74px/64% 10px no-repeat,
+  linear-gradient(var(--sk),var(--sk)) 18px 96px/38% 10px no-repeat,
+  var(--sunk);
+  border:.5px solid var(--line);animation:skel 1.3s ease-in-out infinite}
+:root:not(.ready) #wall:has(>.empty)::before,:root:not(.ready) #wall:empty::before{height:auto;aspect-ratio:3/1}
+@keyframes skel{from{background-position:120% 0,18px 24px,18px 52px,18px 74px,18px 96px,0 0}to{background-position:-120% 0,18px 24px,18px 52px,18px 74px,18px 96px,0 0}}
+@media (prefers-reduced-motion:reduce){:root:not(.ready) :is(#wall,#entries,#diaryToday,#todoCard,#dateList,#wishList)::before{animation:none}}
+
+/* ===== 12 月節日主題（12/1～12/26，index.html 開頭加 season-xmas）：背景帶一點紅綠的暖光，幾張卡片的角落一小片雪花 ===== */
+:root.season-xmas{--bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 14%,rgba(235,70,95,.2) 0%,transparent 48%),radial-gradient(circle at 88% 18%,rgba(60,175,115,.16) 0%,transparent 46%),radial-gradient(circle at 84% 78%,rgba(255,190,110,.2) 0%,transparent 52%),radial-gradient(circle at 16% 82%,rgba(255,150,190,.2) 0%,transparent 52%)}
+:root.season-xmas[data-theme="dark"]{--bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 16%,rgba(230,55,85,.24) 0%,transparent 48%),radial-gradient(circle at 88% 20%,rgba(45,165,105,.17) 0%,transparent 46%),radial-gradient(circle at 82% 80%,rgba(247,185,75,.14) 0%,transparent 50%),radial-gradient(circle at 18% 84%,rgba(255,85,155,.18) 0%,transparent 50%)}
+@media (prefers-color-scheme:dark){:root.season-xmas:not([data-theme="light"]){--bg-glow:linear-gradient(180deg,var(--bg) 0px,transparent 56px),radial-gradient(circle at 12% 16%,rgba(230,55,85,.24) 0%,transparent 48%),radial-gradient(circle at 88% 20%,rgba(45,165,105,.17) 0%,transparent 46%),radial-gradient(circle at 82% 80%,rgba(247,185,75,.14) 0%,transparent 50%),radial-gradient(circle at 18% 84%,rgba(255,85,155,.18) 0%,transparent 50%)}}
+.season-xmas :is(.streak,.todo,.badges-card){position:relative}
+.season-xmas :is(.streak,.badges-card)::before,.season-xmas .todo::before{content:"";position:absolute;bottom:10px;right:12px;width:18px;height:18px;pointer-events:none;opacity:.32;background:var(--ice);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6.5l2.5-2M9.5 19.5L12 17.5l2.5 2M3.6 10.2l3.1 .6l-.9 2.6M20.4 13.8l-3.1 -.6l.9 -2.6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6.5l2.5-2M9.5 19.5L12 17.5l2.5 2M3.6 10.2l3.1 .6l-.9 2.6M20.4 13.8l-3.1 -.6l.9 -2.6'/%3E%3C/svg%3E") center/contain no-repeat}
+.season-xmas .streak::before{width:22px;height:22px;opacity:.26}
