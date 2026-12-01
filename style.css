@@ -1039,6 +1039,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .day-card>.streak,.day-card>.todo{background:none;border:0;border-radius:0;box-shadow:none}
 .day-card>.todo{border-top:.5px solid var(--line);padding-top:12px}
 .day-card>.todo:empty{display:none}
+/* 聖誕倒數樹放在每日任務同一張卡片的最下面 */
+.day-card>.xmas-card{margin:0;border:0;border-top:.5px solid var(--line);border-radius:0;box-shadow:none;background:none}
 /* 今天頁的提醒：一整行，點了就前往；往左滑出「之後再說」 */
 .nudge-swipe{border-radius:14px}
 .nudge-row{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:12px 4px;border-radius:14px;background:transparent;color:var(--fg);text-decoration:none;transition:transform .28s cubic-bezier(.22,1,.36,1);touch-action:pan-y}
@@ -1719,7 +1721,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 @media (prefers-reduced-motion:reduce){.xm-tree .orn,.xm-tree .star.lit{animation:none}}
 
 .xm-bar span svg.ic{width:14px;height:14px;margin:0 0 0 2px;color:var(--leaf)}
-.xm-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pink);margin-right:6px;vertical-align:middle}
 .xmas-card.flash{animation:xmFlash 2.2s ease}
 .xmas-card.flash .xm-tree.mini{animation:xmTree .8s cubic-bezier(.34,1.56,.64,1) 2}
 @keyframes xmFlash{0%,100%{box-shadow:var(--card-shadow)}30%{box-shadow:0 0 0 3px color-mix(in srgb,#ffd36e 70%,transparent),var(--card-shadow)}}

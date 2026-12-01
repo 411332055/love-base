@@ -59,6 +59,7 @@ const NOSAVE = "沒存到，請再試一次";
 
 // 線條圖示（Tabler Icons，MIT）
 const ICONS = {
+  tree: '<path d="M12 3l-4.5 6.5h2.7l-4.2 6.5h12l-4.2 -6.5h2.7z"/><path d="M12 16v5"/><path d="M9.5 21h5"/>',
   // 自己畫的：兩個人的小頭像（寒冰＝冰塊臉、夏夏＝小芽臉）、徽章的進化圖示
   "av-ice":
     '<path d="M7 4.5h10a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3z"/><path d="M7.3 9c.15 -1.1 .85 -1.8 1.9 -2"/><path d="M9.6 11.4v1.3"/><path d="M14.4 11.4v1.3"/><path d="M10.1 15.2c1.1 .9 2.7 .9 3.8 0"/>',
@@ -208,6 +209,7 @@ const EMO_IC = {
   "🗓": "calendar",
   "📅": "calendar",
   "🎉": "sparkles",
+  "🎄": "tree",
   "🎊": "sparkles",
   "🎂": "gift",
   "🎁": "gift",
@@ -4141,7 +4143,6 @@ function renderXmas() {
       if (entries.some((e) => e.date === k && e.by === n)) hung.push(n);
     });
   }
-  const mineToday = entries.some((e) => e.by === myName() && e.date === key(t));
   const orn = hung
     .map((n, i) => {
       const [cx, cy] = XMAS_SPOTS[i] || [50, 60];
@@ -4157,7 +4158,7 @@ function renderXmas() {
   // 平常收成一條細細的橫條（小樹＋一行字），點一下才展開大的樹，不搶今天任務的注意力
   const bar =
     `<button type="button" class="xm-bar" aria-expanded="false">${tree.replace('class="xm-tree"', 'class="xm-tree mini"')}` +
-    `<span>${left ? (mineToday ? `今天的裝飾掛好了${ico("check")}` : `<i class="xm-dot"></i>今天還沒掛上你的裝飾`) + `・再 <b>${left}</b> 天聖誕節` : `<b>聖誕快樂！</b>・樹上 <b>${hung.length}</b> 顆裝飾`}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>`;
+    `<span>${left ? `再 <b>${left}</b> 天聖誕節・樹上 <b>${hung.length}</b> 顆裝飾` : `<b>聖誕快樂！</b>・樹上 <b>${hung.length}</b> 顆裝飾`}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>`;
   const html =
     bar +
     `<div class="xm-body">` +
@@ -8494,6 +8495,9 @@ function renderTodo() {
   if (store.hugs.some((h) => h.by && h.by !== me && !h.backAt)) items.push([false, "🤗 抱抱對方", "hugCard"]);
   if (dow(t) === 6) items.push([store.reviews.some((r) => r.date === tk && r.by === me), "📝 寫這週回顧", "todayBox"]);
   if (db) items.push([!!myPhoto(tk), "📷 上傳我的照片", "diary"]);
+  // 12/1～12/24：寫日記就幫聖誕樹掛一顆裝飾（樹在這張卡片最下面）
+  if (t.getMonth() === 11 && t.getDate() <= 24)
+    items.push([entries.some((e) => e.by === me && e.date === tk), "🎄 寫日記，幫聖誕樹掛裝飾", "diary"]);
   const r = shownRound(),
     ans = r ? pairOf(r.id) : [],
     answered = ans.some((a) => a.by === me),
