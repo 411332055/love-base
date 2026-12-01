@@ -12532,16 +12532,25 @@ function safeRun(fn) {
     fn();
   } catch (e) {}
 }
-// 打開網站閒下來時，先在背景把最常去的日記頁畫好，第一次切過去就不會頓一下
+// 打開網站閒下來時，先在背景一頁一頁把各分頁畫好（每次手機有空才畫一頁，不搶時間），第一次切過去就不會頓一下
 const prerender = new Set();
+const PRE_VIEWS = ["quests", "wishes", "draw", "memories", "ladder", "photos", "calendar", "book"];
 function prerenderIdle() {
-  const go = () => {
-    if (view === "quests") return;
-    prerender.add("quests");
-    safeRun(renderOpen);
-    prerender.clear();
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 400));
+  let i = 0;
+  const step = (dl) => {
+    // 這次空檔不夠（少於 12 毫秒）就等下一次
+    if (dl && dl.timeRemaining && dl.timeRemaining() < 12 && !dl.didTimeout) return idle(step, { timeout: 3000 });
+    const v = PRE_VIEWS[i++];
+    if (!v) return;
+    if (v !== view && $(v)) {
+      prerender.add(v);
+      safeRun(renderOpen);
+      prerender.clear();
+    }
+    idle(step, { timeout: 3000 });
   };
-  (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(go, { timeout: 2500 });
+  idle(step, { timeout: 2500 });
 }
 function renderOpen() {
   const open = (id) => $(id).classList.contains("open") || prerender.has(id);
