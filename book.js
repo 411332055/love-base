@@ -432,8 +432,8 @@ function memoryBook(data, o) {
     ? '<div class="best">' +
       ic("star") +
       "<span>最幸福的一天：" +
-      '<a href="#d' +
-      esc(best[0]) +
+      '<a href="' +
+      (year ? "#m" + esc(best[0].slice(0, 7)) : "#d" + esc(best[0])) +
       '" style="color:inherit">' +
       esc(md(best[0])) +
       "（" +

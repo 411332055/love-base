@@ -127,10 +127,16 @@ async function pushAll(cfg, subs, payload) {
       });
       sent++;
     } catch (e) {
+      const dead = (e.statusCode === 404 || e.statusCode === 410) && s.id;
       console.log(
-        `有一台裝置沒送到（${s.by || "?"} 的 ${s.dev || "裝置"}，HTTP ${e.statusCode || "?"}）`,
+        `有一台裝置沒送到（${s.by || "?"} 的 ${s.dev || "裝置"}，HTTP ${e.statusCode || "?"}${dead ? "，已自動清掉失效訂閱" : ""}）`,
         process.env.DEBUG ? e.message : "",
       );
+      if (dead) {
+        try {
+          await fetch(`${BASE}/${encodeURIComponent(s.id)}?key=${API_KEY}`, { method: "DELETE" });
+        } catch {}
+      }
     }
   }
   return sent;
@@ -154,7 +160,7 @@ for (const [id, v] of Object.entries(done)) if (id.startsWith("x~birthdays~")) b
 const cfg = done["x~push~cfg"];
 const subs = Object.entries(done)
   .filter(([id, v]) => id.startsWith("x~push~") && id !== "x~push~cfg" && v.ep && v.p256dh && v.auth)
-  .map(([, v]) => v);
+  .map(([id, v]) => ({ id, ...v }));
 const canPush = !!(cfg && cfg.pub && cfg.d && subs.length);
 
 // SLOT：GitHub「Run workflow」傳進來的時段。midnight（預設）＝下面原本的 00:00 提醒；
@@ -207,9 +213,10 @@ if (SLOT !== "midnight") {
         e = es.find((x) => x.say || x.mood || x.funny || x.food || x.s1 || x.s2),
         line = e ? String(e.say || e.mood || e.funny || e.food || e.s1 || e.s2).slice(0, 28) : "";
       const body =
-        (line ? `${e.by}寫了「${line}」` : `你們寫了 ${es.length} 篇日記`) +
-        (ps.length ? `，還有 ${ps.length} 張照片` : "") +
-        "，點進來一起回味";
+        (es.length
+          ? (line ? `${e.by}寫了「${line}」` : `你們寫了 ${es.length} 篇日記`) +
+            (ps.length ? `，還有 ${ps.length} 張照片` : "")
+          : `那天拍了 ${ps.length} 張照片`) + "，點進來一起回味";
       const sent = await pushAll(
         cfg,
         subs,
@@ -287,10 +294,12 @@ if (SLOT !== "midnight") {
 const todayTW = new Date(Date.now() + 8 * 3600e3);
 const todayKey = todayTW.toISOString().slice(0, 10);
 const monthKey = todayTW.toISOString().slice(0, 7);
-if (todayTW.getUTCDate() === 1 || process.env.FORCE_SPACE) {
+const spChkId = "x~remind~space-chk-" + monthKey;
+if ((todayTW.getUTCDate() <= 3 && !done[spChkId]) || process.env.FORCE_SPACE) {
   try {
     const { mb, count } = await picsMB();
     console.log(`照片空間：${count} 張，約 ${mb} MB / 1024 MB（提醒門檻 ${WARN_MB} MB）。`);
+    if (!done[spChkId]) await markSent(spChkId, monthKey);
     const sid = "x~remind~space-" + monthKey;
     if (mb >= WARN_MB && canPush && !done[sid]) {
       const left = Math.max(0, 1024 - mb);
@@ -458,7 +467,7 @@ else {
 {
   const KINDS = ["wrote", "bonus", "passed", "rounds", "answers"];
   const before = keyOf(new Date(td.getTime() - 60 * 864e5)).slice(0, 7); // 這個月份（不含）以前的整月才封存
-  const monthOf = (v) => String(v.date || v.day || v.at || "").slice(0, 7);
+  const monthOf = (v) => String(v.date || v.day || dayOfTW(v.at) || "").slice(0, 7);
   const groups = {};
   for (const [id, v] of Object.entries(done)) {
     const [, kind, ...rest] = id.split("~");
@@ -472,8 +481,9 @@ else {
       items = { ...(RAW[aid]?.items?.mapValue?.fields || {}) };
     for (const [k, id] of list) items[k] = { mapValue: { fields: RAW[id] } };
     const body = JSON.stringify({ fields: { month: { stringValue: m }, items: { mapValue: { fields: items } } } });
-    if (body.length > 800000) {
-      console.log(`封存 ${m} 太大（${Math.round(body.length / 1024)} KB），這次先不打包。`);
+    const bytes = Buffer.byteLength(body, "utf8");
+    if (bytes > 800000) {
+      console.log(`封存 ${m} 太大（${Math.round(bytes / 1024)} KB），這次先不打包。`);
       continue;
     }
     const w = await fetch(`${BASE}/${encodeURIComponent(aid)}?key=${API_KEY}`, {

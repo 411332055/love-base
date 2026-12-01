@@ -10,7 +10,7 @@ const fail = (msg) => {
 };
 
 // 1. 程式語法
-for (const f of ["app.js", "sw.js"]) {
+for (const f of ["app.js", "book.js", "sw.js", "tools/remind.mjs"]) {
   try {
     execSync(`node --check ${f}`, { stdio: "pipe" });
     ok(`${f} 語法正確`);
@@ -19,7 +19,7 @@ for (const f of ["app.js", "sw.js"]) {
   }
 }
 
-// 2. 題庫格式、每月題數不少於天數、沒有重複
+// 2. 題庫格式、每月題數不少於天數、沒有重複（含 app.js 內建題庫）
 try {
   const q = JSON.parse(fs.readFileSync("questions.json", "utf8"));
   const all = [];
@@ -28,10 +28,15 @@ try {
     const days = new Date(y, m, 0).getDate();
     if (!/^\d{4}-\d{2}$/.test(k) || !Array.isArray(v.q)) fail(`questions.json 的 ${k} 格式不對`);
     else if (v.q.length < days) fail(`questions.json 的 ${k} 只有 ${v.q.length} 題，少於 ${days} 天`);
+    if (Array.isArray(v.q) && v.q.some((x) => typeof x !== "string" || !x.trim()))
+      fail(`questions.json 的 ${k} 有空白題目`);
     all.push(...(v.q || []));
   }
-  const dup = all.filter((x, i) => all.indexOf(x) !== i);
-  if (dup.length) fail(`questions.json 有重複的題目：${[...new Set(dup)].slice(0, 3).join("、")}`);
+  const baseM = fs.readFileSync("app.js", "utf8").match(/const QUESTIONS\s*=\s*(\[[\s\S]*?\n\]);/);
+  const baseQ = baseM ? Function("return " + baseM[1])() : [];
+  const combined = [...all, ...baseQ];
+  const dup = combined.filter((x, i) => combined.indexOf(x) !== i);
+  if (dup.length) fail(`題庫有重複的題目：${[...new Set(dup)].slice(0, 3).join("、")}`);
   const months = Object.keys(q).sort();
   ok(`questions.json 格式正確（${months[0]} 到 ${months[months.length - 1]}）`);
   // 題庫快用完時提醒（不算失敗）
@@ -78,7 +83,7 @@ try {
 
 // 4b. 壓縮版有沒有跟著原始檔重新產生（app.min.js、style.min.css 開頭記著原始檔的指紋）
 {
-  const sha = (t) => require("crypto").createHash("sha1").update(t).digest("hex").slice(0, 12);
+  const sha = (t) => require("crypto").createHash("sha1").update(t.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12);
   const rd = (f) => fs.readFileSync(f, "utf8");
   const stale = [
     [rd("book.js") + "\n" + rd("app.js"), "app.min.js"],

@@ -5,7 +5,7 @@
 import { transform } from "esbuild";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-const sha = (t) => createHash("sha1").update(t).digest("hex").slice(0, 12);
+const sha = (t) => createHash("sha1").update(t.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12);
 const book = readFileSync("book.js", "utf8"),
   app = readFileSync("app.js", "utf8"),
   css = readFileSync("style.css", "utf8");

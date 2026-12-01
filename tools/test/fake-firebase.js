@@ -22,6 +22,10 @@
             b = String((y.data() || {})[o.ob]);
           return o.dir === "desc" ? b.localeCompare(a) : a.localeCompare(b);
         });
+      if (o.after) {
+        const idx = d.findIndex((x) => x.id === o.after.id);
+        if (idx >= 0) d = d.slice(idx + 1);
+      }
       if (o.lim) d = d.slice(0, o.lim);
       return {
         docs: d,
@@ -32,6 +36,7 @@
     return {
       where: (k, op, v) => q(path, { ...o, w: [...o.w, [k, op, v]] }),
       orderBy: (k, dir) => q(path, { ...o, ob: k, dir }),
+      startAfter: (doc) => q(path, { ...o, after: doc }),
       limit: (n) => q(path, { ...o, lim: n }),
       get: () => Promise.resolve(run()),
       onSnapshot(a, b) {
@@ -77,7 +82,25 @@
     });
   }
   window.__store = store;
-  const fs = () => ({ collection: col, enablePersistence: () => Promise.resolve(), settings() {} });
+  const fs = () => ({
+    collection: col,
+    enablePersistence: () => Promise.resolve(),
+    settings() {},
+    runTransaction(fn) {
+      const tx = {
+        get: (ref) => ref.get(),
+        update: (ref, d) => {
+          ref.update(d);
+          return tx;
+        },
+        set: (ref, d, o) => {
+          ref.set(d, o);
+          return tx;
+        },
+      };
+      return Promise.resolve(fn(tx));
+    },
+  });
   fs.FieldValue = { serverTimestamp: () => new Date().toISOString(), delete: () => null };
   window.firebase = { initializeApp() {}, firestore: fs };
 })();

@@ -2231,7 +2231,7 @@ function renderWall() {
   if (!shown.length) {
     w.innerHTML = `<div class="empty">${phFilter === "cap" ? "還沒有寫了一句話的照片。" : phFilter === "me" ? "你還沒傳過照片。" : "對方還沒傳過照片。"}</div>`;
     wallHtml = "";
-    $("wallMore").hidden = photoRawCount < photoLimit;
+    $("wallMore").hidden = !photoHasMore;
     return;
   }
   const byDay = new Map();
@@ -2256,7 +2256,7 @@ function renderWall() {
   });
   const html = parts.map((x) => x[1]).join("");
   if (wallHtml === html && w.firstElementChild?.classList.contains("wall-day")) {
-    $("wallMore").hidden = photoRawCount < photoLimit;
+    $("wallMore").hidden = !photoHasMore;
     return;
   }
   // 一天一組比對：沒變的日期整組留著（照片不用重新解碼，往下滑自動載入更早的照片時不會閃、不會頓），
@@ -2295,7 +2295,7 @@ function renderWall() {
     at = nx;
   }
   wallHtml = html;
-  $("wallMore").hidden = photoRawCount < photoLimit;
+  $("wallMore").hidden = !photoHasMore;
 }
 
 function loadImg(file) {
@@ -2383,13 +2383,36 @@ async function shrink(im, side, maxLen, q) {
   return out;
 }
 // 照片牆往下滑到快到底就自動載入更早的 30 張（不用按按鈕）；按鈕留著當備用，載入中圖示轉圈
+// 只對最新 30 張開即時監聽，更早的照片改用一次性的游標分頁往下追加，滑很深也不會讓監聽越來越肥
 let wallLoading = false;
-function loadMorePhotos() {
+async function loadMorePhotos() {
   if (wallLoading || $("wallMore").hidden || !db) return;
+  if (!photoCursor) {
+    photoHasMore = false;
+    $("wallMore").hidden = true;
+    return;
+  }
   wallLoading = true;
   $("wallMore").classList.add("busy");
-  photoLimit += 30;
-  subPhotos();
+  try {
+    const s = await db.collection("photos").orderBy("date", "desc").startAfter(photoCursor).limit(30).get();
+    if (s.docs.length) photoCursor = s.docs[s.docs.length - 1];
+    photoHasMore = s.docs.length >= 30;
+    const seen = new Set(photoOlder.map((p) => p.id));
+    s.docs.forEach((d) => {
+      const p = { id: d.id, ...d.data() };
+      if (!p.trashed && !seen.has(p.id)) {
+        seen.add(p.id);
+        photoOlder.push(p);
+      }
+    });
+    mergePhotos();
+    renderAll();
+  } catch (e) {
+    toast("載入更早的照片失敗，請稍後再試");
+  } finally {
+    requestAnimationFrame(wallLoaded);
+  }
 }
 function wallLoaded() {
   if (!wallLoading) return;
@@ -3638,7 +3661,14 @@ $("lbDel").onclick = async () => {
     toast("刪除失敗，請再試一次");
   }
 };
-let photoRawCount = 0;
+let photoLive = [],
+  photoOlder = [],
+  photoCursor = null,
+  photoHasMore = false;
+function mergePhotos() {
+  const liveIds = new Set(photoLive.map((p) => p.id));
+  photos = [...photoLive, ...photoOlder.filter((p) => !liveIds.has(p.id) && !p.trashed)];
+}
 function subPhotos() {
   if (!db) return;
   if (photoUnsub) photoUnsub();
@@ -3652,9 +3682,8 @@ function subPhotos() {
         syncBroken.photos = false;
         pendingSync.photos = !!s.metadata?.hasPendingWrites;
         updateSyncStatus();
-        if (photos.length && typeof s.docChanges === "function" && !s.docChanges().length) return;
-        photoRawCount = s.docs.length;
-        const prev = new Map(photos.map((p) => [p.id, p]));
+        if (photoLive.length && typeof s.docChanges === "function" && !s.docChanges().length) return;
+        const prev = new Map(photoLive.map((p) => [p.id, p]));
         const next = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !p.trashed);
         const nextIds = new Set(next.map((p) => p.id));
         prev.forEach((old, id) => {
@@ -3664,7 +3693,12 @@ function subPhotos() {
           const old = prev.get(p.id);
           if (old && (old.at !== p.at || old.th !== p.th)) dropPicCache(p.id);
         });
-        photos = next;
+        photoLive = next;
+        if (!photoOlder.length) {
+          photoCursor = s.docs[s.docs.length - 1] || null;
+          photoHasMore = s.docs.length >= photoLimit;
+        }
+        mergePhotos();
         photoErr = "";
         renderAll();
         syncPhotoBonus();
@@ -4700,7 +4734,7 @@ function renderWishes() {
             ([k, [l, i, c]]) =>
               `<button type="button" data-setcat="${k}" data-wid="${esc(w.id)}" aria-pressed="${w.cat === k}" style="--ic:${c}">${ico(i)}${l}</button>`,
           )
-          .join("")}</div>`
+          .join("")}<button type="button" data-wedit="${esc(w.id)}">${ico("pencil")}改字</button></div>`
       : "") +
     `<div class="wish-extra"><span class="wish-by">${esc(w.by || "")}${
       w.done ? ` · <span class="nw">${esc(shortDone(w.doneDate))} ${w.doneBy ? "約會去過了" : "完成"}</span>` : ""
@@ -4751,6 +4785,37 @@ function renderWishes() {
         catOpen = null;
         if (w && w.cat !== b.dataset.setcat) updDoc("wishes", w.id, { cat: b.dataset.setcat });
         else renderWishes();
+      }),
+  );
+  box.querySelectorAll("[data-wedit]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const w = store.wishes.find((x) => x.id === b.dataset.wedit);
+        if (!w) return;
+        const card = b.closest(".wish"),
+          pick = card.querySelector(".cat-pick");
+        if (pick) pick.remove();
+        if (card.querySelector(".inline-edit")) return;
+        const f = document.createElement("form");
+        f.className = "inline-edit";
+        f.innerHTML = `<input maxlength="120" required aria-label="修改想一起做的事"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
+        const inp = f.querySelector("input");
+        inp.value = String(w.text || "");
+        card.querySelector(".t").after(f);
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+        f.querySelector("[data-cancel]").onclick = () => {
+          catOpen = null;
+          renderWishes();
+        };
+        f.onsubmit = (ev) => {
+          ev.preventDefault();
+          const text = inp.value.trim();
+          if (!text) return;
+          catOpen = null;
+          if (text !== w.text) updDoc("wishes", w.id, { text });
+          else renderWishes();
+        };
       }),
   );
   if (q) markHits(box, q, ".wish .t b");
@@ -4913,12 +4978,33 @@ function insertStop(stops, st) {
   else out.splice(i, 0, st);
   return out;
 }
-function setStops(d, stops) {
-  updDoc("dates", d.id, { stops });
+// 兩個人同時排同一場約會時，連線中用 transaction 讀最新 stops 再套用改動，避免互蓋對方剛加的那一站
+function mutateStops(d, fn) {
+  const localNext = fn(d.stops || []);
+  const prev = d.stops;
+  d.stops = localNext;
+  renderAll();
+  const fs = db && window.firebase && firebase.firestore ? firebase.firestore() : null;
+  if (!db || !navigator.onLine || !fs || typeof fs.runTransaction !== "function") {
+    d.stops = prev;
+    updDoc("dates", d.id, { stops: localNext });
+    return;
+  }
+  const ref = xRef("dates", d.id);
+  fs.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return;
+    const cur = (snap.data() && snap.data().stops) || [];
+    tx.update(ref, { stops: fn(cur) });
+  }).catch(() => {
+    d.stops = prev;
+    updDoc("dates", d.id, { stops: localNext });
+  });
 }
 function addWishToDate(d, w) {
   if ((d.stops || []).some((st) => st.wish === w.id)) return toast("這個願望已經在行程裡了");
-  setStops(d, insertStop(d.stops || [], { id: newStopId(), t: "", text: String(w.text || ""), wish: w.id }));
+  const item = { id: newStopId(), t: "", text: String(w.text || ""), wish: w.id };
+  mutateStops(d, (cur) => (cur.some((st) => st.wish === w.id) ? cur : insertStop(cur, item)));
   toast(`🗓️ 排進 ${mdw(d.date)} 的約會了`);
 }
 function scrollToDate(id) {
@@ -5144,7 +5230,7 @@ function renderDates() {
       `<div class="dc-title"><b>${esc(d.title || "約會")}</b><span class="date-when${late ? " late" : ""}">${dateWhen(d.date)}` +
       `${stops.length ? ` · ${stops.length} 站` : ""}</span></div>` +
       `<button type="button" class="dc-more" data-more aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button></header>` +
-      `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
+      `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost" type="button" data-dtitle="${esc(d.id)}">改名稱</button><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
       (stops.length
         ? `<ol class="stops tl edit">${stops
             .map(
@@ -5155,6 +5241,7 @@ function renderDates() {
                   st,
                   `<div class="tl-edit"><label class="stop-t pick${st.t ? "" : " empty-t"}">${st.t ? "改時間" : "＋時間"}` +
                     `<input type="time" value="${esc(st.t || "")}" aria-label="第 ${i + 1} 站的時間"></label>` +
+                    `<button type="button" class="btn ghost small" data-sedit>改內容</button>` +
                     `<button type="button" class="btn ghost small" data-mv="-1" ${i ? "" : "disabled"}>上移</button>` +
                     `<button type="button" class="btn ghost small" data-mv="1" ${i < stops.length - 1 ? "" : "disabled"}>下移</button>` +
                     `<button type="button" class="btn ghost small" data-rm>刪除</button></div>`,
@@ -5211,19 +5298,75 @@ function renderDates() {
   box.querySelectorAll(".stops input[type=time]").forEach((inp) =>
     inp.addEventListener("change", () => {
       const d = dOf(inp),
-        sid = inp.closest("li").dataset.sid;
+        sid = inp.closest("li").dataset.sid,
+        val = inp.value;
       if (!d) return;
       const st = d.stops.find((x) => x.id === sid);
-      if (!st || st.t === inp.value) return;
+      if (!st || st.t === val) return;
       // 改了時間就照時間重新排（沒填時間的那幾站留在原本的位置後面）
-      setStops(
-        d,
-        insertStop(
-          d.stops.filter((x) => x.id !== sid),
-          { ...st, t: inp.value },
-        ),
-      );
+      mutateStops(d, (cur) => {
+        const hit = cur.find((x) => x.id === sid);
+        return hit
+          ? insertStop(
+              cur.filter((x) => x.id !== sid),
+              { ...hit, t: val },
+            )
+          : cur;
+      });
     }),
+  );
+  box.querySelectorAll("[data-dtitle]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b);
+        if (!d) return;
+        const card = b.closest(".date-card"),
+          menu = card.querySelector(".dc-menu");
+        if (menu) menu.hidden = true;
+        if (card.querySelector(".dc-title-edit")) return;
+        const f = document.createElement("form");
+        f.className = "inline-edit dc-title-edit";
+        f.innerHTML = `<input maxlength="40" placeholder="約會名稱" aria-label="修改約會名稱"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
+        const inp = f.querySelector("input");
+        inp.value = String(d.title || "");
+        card.querySelector(".dc-head").after(f);
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+        f.querySelector("[data-cancel]").onclick = () => f.remove();
+        f.onsubmit = (ev) => {
+          ev.preventDefault();
+          const title = inp.value.trim();
+          f.remove();
+          if (title !== String(d.title || "")) updDoc("dates", d.id, { title });
+        };
+      }),
+  );
+  box.querySelectorAll("[data-sedit]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b),
+          li = b.closest("li"),
+          sid = li.dataset.sid;
+        if (!d) return;
+        const st = (d.stops || []).find((x) => x.id === sid);
+        if (!st || li.querySelector(".inline-edit")) return;
+        const f = document.createElement("form");
+        f.className = "inline-edit";
+        f.innerHTML = `<input maxlength="80" required placeholder="地點、要做的事，或地圖連結" aria-label="修改這一站內容"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
+        const inp = f.querySelector("input");
+        inp.value = String(st.text || "");
+        li.querySelector(".tl-edit").after(f);
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+        f.querySelector("[data-cancel]").onclick = () => f.remove();
+        f.onsubmit = (ev) => {
+          ev.preventDefault();
+          const text = inp.value.trim();
+          if (!text) return;
+          f.remove();
+          if (text !== st.text) mutateStops(d, (cur) => cur.map((x) => (x.id === sid ? { ...x, text } : x)));
+        };
+      }),
   );
   box.querySelectorAll("[data-open]").forEach(
     (b) =>
@@ -5251,14 +5394,17 @@ function renderDates() {
     (b) =>
       (b.onclick = () => {
         const d = dOf(b),
-          sid = b.closest("li").dataset.sid;
+          sid = b.closest("li").dataset.sid,
+          step = +b.dataset.mv;
         if (!d) return;
-        const a = d.stops.slice(),
-          i = a.findIndex((x) => x.id === sid),
-          j = i + +b.dataset.mv;
-        if (i < 0 || j < 0 || j >= a.length) return;
-        [a[i], a[j]] = [a[j], a[i]];
-        setStops(d, a);
+        mutateStops(d, (cur) => {
+          const a = cur.slice(),
+            i = a.findIndex((x) => x.id === sid),
+            j = i + step;
+          if (i < 0 || j < 0 || j >= a.length) return cur;
+          [a[i], a[j]] = [a[j], a[i]];
+          return a;
+        });
       }),
   );
   box.querySelectorAll("[data-rm]").forEach(
@@ -5266,11 +5412,7 @@ function renderDates() {
       (b.onclick = () => {
         const d = dOf(b),
           sid = b.closest("li").dataset.sid;
-        if (d && confirmTap(b, "確定刪除？", "刪除"))
-          setStops(
-            d,
-            d.stops.filter((x) => x.id !== sid),
-          );
+        if (d && confirmTap(b, "確定刪除？", "刪除")) mutateStops(d, (cur) => cur.filter((x) => x.id !== sid));
       }),
   );
   box.querySelectorAll(".stop-add").forEach((f) => {
@@ -5300,7 +5442,8 @@ function renderDates() {
       f.querySelector("[name=t]").value = "";
       f.querySelector("[name=x]").value = "";
       showT();
-      setStops(d, insertStop(d.stops || [], { id: newStopId(), t, text: x, wish: null }));
+      const item = { id: newStopId(), t, text: x, wish: null };
+      mutateStops(d, (cur) => insertStop(cur, item));
     });
   });
   box.querySelectorAll("[data-pw]").forEach(
@@ -5982,6 +6125,12 @@ function closePop(id, fromHistory = false) {
       if (!pop.classList.contains("closing")) return;
       pop.hidden = true;
       pop.classList.remove("closing");
+      if (pop.id === "bookPop") {
+        const f = $("bookFrame");
+        if (f) f.src = "about:blank";
+        if (bookNow.url) URL.revokeObjectURL(bookNow.url);
+        bookNow = { m: "", html: "", url: "" };
+      }
     }, 260);
   });
   if (!openPops().length) document.documentElement.classList.remove("pop-lock");
@@ -6581,18 +6730,30 @@ function backupHtml(b) {
 }
 // 做某個月（YYYY-MM）或某一年（YYYY，年度回憶冊）的回憶冊：照片用縮圖，手機的雲端硬碟也打得開
 async function buildBook(m) {
-  if (!db || !navigator.onLine) {
-    toast("要連上網路才能做回憶冊");
-    return "";
-  }
-  const data = {};
-  for (const c of ["done", "diary", "photos"]) {
-    const s = await db.collection(c).get();
-    data[c] = {};
-    s.docs.forEach((d) => (data[c][d.id] = d.data()));
+  const isYear = m.length === 4,
+    start = isYear ? m + "-01-01" : m + "-01",
+    end = isYear ? m + "-12-31" : m + "-31";
+  const data = { done: {}, diary: {}, photos: {} };
+  for (const [k, list] of Object.entries(store))
+    list.forEach((x) => {
+      if (x && x.id) data.done[`x~${k}~${x.id}`] = x;
+    });
+  entries.forEach((e) => {
+    if (e && e.id) data.diary[e.id] = e;
+  });
+  photos.forEach((p) => {
+    if (p && p.id && p.date >= start && p.date <= end) data.photos[p.id] = p;
+  });
+  if (db) {
+    try {
+      const s = await db.collection("photos").where("date", ">=", start).where("date", "<=", end).get();
+      s.docs.forEach((d) => (data.photos[d.id] = d.data()));
+    } catch {
+      if (!Object.keys(data.photos).length && !navigator.onLine) toast("目前離線，只顯示手機裡已載入的照片");
+    }
   }
   const o = { names: NAMES, start: key(LOVE_START), today: key(today()) };
-  o[m.length === 4 ? "year" : "month"] = m;
+  o[isYear ? "year" : "month"] = m;
   return memoryBook(data, o);
 }
 const bookName = (m) => (m.length === 4 ? `戀愛基地年度回憶冊_${m}.html` : `戀愛基地回憶冊_${m}.html`);
@@ -6651,6 +6812,18 @@ async function printBook(html) {
     "</style>" +
     body;
   await Promise.all([...box.querySelectorAll("img")].map((im) => (im.decode ? im.decode().catch(() => {}) : 0)));
+  const clearPrint = () => {
+    if (box) box.innerHTML = "";
+  };
+  const fallback = setTimeout(clearPrint, 60000);
+  window.addEventListener(
+    "afterprint",
+    () => {
+      clearTimeout(fallback);
+      clearPrint();
+    },
+    { once: true },
+  );
   window.print();
 }
 // 讓瀏覽器下載一個檔案（備份、照片、照片壓縮檔都用這個）
@@ -8019,6 +8192,22 @@ function restoreScroll(id) {
   // 內容還在畫時頁面可能不夠長，等畫好再捲一次
   if (y) requestAnimationFrame(() => requestAnimationFrame(() => view === id && scrollTo(0, y)));
 }
+let pendingCalTarget = "";
+function focusCalTarget(d) {
+  if (view !== "calendar" || calDay !== d) return;
+  document.documentElement.classList.remove("no-anchor");
+  renderCalendar();
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const box = $("calDetail");
+      if (!box) return;
+      box.scrollIntoView({ block: "start", behavior: "smooth" });
+      box.classList.remove("flash");
+      void box.offsetWidth;
+      box.classList.add("flash");
+    }),
+  );
+}
 function openFor(id, noScroll) {
   closePop(undefined, true);
   // 時光膠囊現在是今天頁上的浮動卡片（通知、提醒連過來時也一樣）
@@ -8058,6 +8247,10 @@ function openFor(id, noScroll) {
   // 要捲到頁面中間某個位置（例如「看那天」）時，開站時擋住瀏覽器自己跳的 no-anchor 先拿掉
   const letScroll = () => document.documentElement.classList.remove("no-anchor");
   if (calTarget) {
+    if (!dataReady) {
+      pendingCalTarget = calTarget;
+      return;
+    }
     letScroll();
     // 指定某一天：捲到那天的日記和照片，並閃一下讓人知道在哪
     scrollTo(0, 0);
@@ -11691,29 +11884,43 @@ $("logout").onclick = () => {
   updateSyncStatus();
   $("logout").hidden = false;
   initSeen();
-  let got = { done: false, diary: false };
-  const timer = setTimeout(() => {
+  let got = { done: false, diary: false },
+    cloudSynced = false;
+  const finishBoot = () => {
+    if (dataReady) return;
+    clearTimeout(timer);
+    dataReady = true;
     R.classList.add("ready");
+    prerenderIdle();
+    setTimeout(maybeDayParty, 600);
+    updateSyncStatus();
+    renderToday();
+    recoverUnsavedDiary();
+    if (pendingCalTarget) {
+      const d = pendingCalTarget;
+      pendingCalTarget = "";
+      requestAnimationFrame(() => focusCalTarget(d));
+    }
+  };
+  const timer = setTimeout(() => {
+    finishBoot();
     $("status").textContent = navigator.onLine ? "暫時連不上，資料可能不是最新" : OFFLINE_TEXT;
   }, 10000);
+  const hasCachedData = () => entries.length > 0 || Object.values(store).some((a) => a.length > 0);
   const ready = (src) => {
+    // 離線或手機已有快取資料時，收到雙快照就直接顯示畫面，不用被骨架卡住 10 秒
+    if (!dataReady && hasSnap.done && hasSnap.diary && (!navigator.onLine || hasCachedData())) finishBoot();
     if (!got.done || !got.diary) return;
-    if (!dataReady) {
-      clearTimeout(timer);
-      dataReady = true;
-      R.classList.add("ready");
-      prerenderIdle();
+    if (!cloudSynced) {
+      cloudSynced = true;
+      finishBoot();
       setTimeout(origWarm, 3000); // 先叫醒 Google 的程式，之後下載原圖不用等它睡醒
       setTimeout(prefetchRecentPics, 20000); // 最近的照片大圖存進手機，沒網路也看得到
-      setTimeout(maybeDayParty, 600);
       setTimeout(prefetchPartnerOrigs, 8000);
-      updateSyncStatus();
-      renderToday();
       purgeExpired();
       syncPhotoBonus();
       syncDiaryMarks();
       syncDrawMarks();
-      recoverUnsavedDiary();
       origFlush(); // 上次沒傳完的原圖繼續傳
       return;
     }

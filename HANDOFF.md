@@ -330,4 +330,13 @@
 - **改了 `book.js` 或 `GAS_BACKUP_CODE`，Apps Script 的程式不會自己變**：要把 `tools/gas/backup.gs` 貼進「戀愛基地 原圖」專案（保留原本那行 `ROOM_CODE`），存檔就好（每月備份跑的是存檔的程式；原圖的網頁應用程式沒改到就不用重新部署）。
 
 ### 文字對比
-- 淺色、深色模式都用「截圖比對有字／沒字」算出字後面真正的背景量過，標準 4.5（大字 3）。淺色模式的 `--pink` 是 `#bd2659`、`--muted` 是 `#78526a`（為了對比調深過）；深色模式選到的分頁、今天還差幾項的粉字淡一點。
+- 淺色、深色模式都用「截圖比對有字／沒字」算出字後面真正的背景量過，標準 4.5（大字 3）。淺色模式的 `--pink` 是 `#bd2659`、`--muted` 是 `#78526a`（為了對比調深過）；深色模式選到的分頁、今天還差幾項的粉字淡一點；實心白字按鈕與滑塊使用 `--pink-fill`（深色 `#cf2d66`），手動切淺色時 `:root` 有 `color-scheme:light` 統一原生日期／時間選單。
+
+### v288 效能、同步與日常順手度
+- **離線／弱網秒開**：`ready()` 收到本機快取雙快照（離線或快取已有資料）即解除骨架與啟動初始化（`finishBoot`）；雲端維護工作維持等 `!fromCache` 才跑。`sw.js` 首頁網路逾時縮短至 400ms，並預快取推播圖示。
+- **回憶冊**：`buildBook` 改複用記憶體中的 `store`/`entries`，只對選取月份或年份範圍查詢 `photos`（離線也能看）；關閉 `#bookPop` 與列印 PDF 結束（`afterprint`）時釋放 iframe／Blob／`#printBook` 記憶體；年度回憶冊「最幸福的一天」連結指向對應月份 `#mYYYY-MM`。
+- **照片牆**：即時 `onSnapshot` 固定最新 30 張，更早的照片改以游標分頁 `.startAfter(photoCursor).limit(30).get()` 往下追加（`photoLive`/`photoOlder`/`mergePhotos`）。
+- **約會與想做的事**：可編輯約會名稱（`⋯` →「改名稱」）、站點內容（「改內容」）、想一起做的事（分類展開列 →「改字」）；約會行程異動改用 `mutateStops`（連線時 `runTransaction`，離線自動退回 `updDoc`）避免雙人同時排行程互蓋。
+- **冷啟動通知捲動**：`openFor("calendar:日期")` 在資料未到前先記 `pendingCalTarget`，`finishBoot` 完成後呼叫 `focusCalTarget` 捲動並閃爍提醒。
+- **省電與手感**：移除 `svg.who` 常駐 `will-change`，列表與表情區停用無限動畫；`prefers-reduced-motion` 涵蓋偽元素；補齊 `.dc-more`/`.gift-chk`/`.ph-edit`/`.stop-map` 的點擊熱區；`.stk-top` 允許換行。
+- **自動提醒與封存**：`tools/remind.mjs` 修正只有照片時「那年的今天」文案、自動刪除 HTTP 404/410 失效推播訂閱、封存改用 UTF-8 位元組上限與台灣時間月份、照片空間檢查改為每月 1～3 號補查一次；`tools/gas/midnight.gs` 加上呼叫 GitHub 失敗重試（最多 3 次）與失敗寄信通知擁有者；`tools/check.js` 補檢 `book.js`/`tools/remind.mjs` 語法與內建題庫重複。

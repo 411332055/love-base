@@ -13,24 +13,58 @@ var SLOTS = [
   ["kickEve23", "eve23", "23:00:00"]
 ];
 
+function notifyFail(slot, reason) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var day = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd");
+    if (props.getProperty("ALERT_DAY") === day) return;
+    var to = Session.getEffectiveUser().getEmail();
+    if (!to) return;
+    MailApp.sendEmail(
+      to,
+      "戀愛基地提醒排程沒跑成功（" + slot + "）",
+      "今天（" + day + "）的 " + slot + " 提醒呼叫 GitHub 失敗：" + reason +
+        "\n\n如果回應是 401 或 403，代表 GitHub 金鑰（GH_TOKEN）失效了，請到 GitHub 重新產生一把並貼回 Apps Script「專案設定 → 指令碼屬性」。"
+    );
+    props.setProperty("ALERT_DAY", day);
+  } catch (e) {
+    console.log("寄出失敗通知信時出錯：" + e.message);
+  }
+}
+
 function kick(slot) {
   var tok = PropertiesService.getScriptProperties().getProperty("GH_TOKEN");
   if (!tok) {
     console.log("還沒設定 GH_TOKEN");
+    notifyFail(slot, "還沒設定 GH_TOKEN");
     return;
   }
-  var res = UrlFetchApp.fetch(
-    "https://api.github.com/repos/" + REPO + "/actions/workflows/remind.yml/dispatches",
-    {
-      method: "post",
-      contentType: "application/json",
-      headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" },
-      payload: JSON.stringify({ ref: "main", inputs: { slot: slot } }),
-      muteHttpExceptions: true
+  var url = "https://api.github.com/repos/" + REPO + "/actions/workflows/remind.yml/dispatches";
+  var opt = {
+    method: "post",
+    contentType: "application/json",
+    headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" },
+    payload: JSON.stringify({ ref: "main", inputs: { slot: slot } }),
+    muteHttpExceptions: true
+  };
+  var lastErr = "";
+  for (var i = 1; i <= 3; i++) {
+    try {
+      var res = UrlFetchApp.fetch(url, opt);
+      var code = res.getResponseCode();
+      console.log(slot + "：GitHub 回應 " + code + (i > 1 ? "（第 " + i + " 次）" : ""));
+      // 204 代表 GitHub 收到了
+      if (code === 204) return;
+      lastErr = "HTTP " + code;
+      // 401/403 是金鑰問題，重試沒用，直接寄信
+      if (code === 401 || code === 403) break;
+    } catch (e) {
+      lastErr = String(e.message || e);
+      console.log(slot + "：第 " + i + " 次呼叫失敗：" + lastErr);
     }
-  );
-  // 204 代表 GitHub 收到了
-  console.log(slot + "：GitHub 回應 " + res.getResponseCode());
+    if (i < 3) Utilities.sleep(3000 * i);
+  }
+  notifyFail(slot, lastErr);
 }
 function run(fn) {
   var s = SLOTS.filter(function (x) { return x[0] === fn; })[0];

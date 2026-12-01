@@ -1,5 +1,5 @@
 // 讓網站沒網路也打得開：帶版本號的程式和樣式直接用快取秒開，網頁本體優先拿新版、超過 1 秒改用快取
-const CACHE = "love-base-v287";
+const CACHE = "love-base-v288";
 const VER = CACHE.split("-").pop().slice(1);
 // 字型（Google Fonts）另外放一個不跟版本號走的快取：中文圓體比較大，更新網站時不用重新下載
 const FONT_CACHE = "love-base-fonts-1";
@@ -27,6 +27,7 @@ const SHELL = [
   `./icon-512.png?v=${VER}`,
   `./apple-touch-icon.png?v=${VER}`
 ];
+const PUSH_ICONS = [BADGE_ICON, ...new Set(Object.values(PUSH_IC).map((ic) => `./icons/n-${ic}.png`))];
 const LIBS = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"
@@ -37,7 +38,10 @@ self.addEventListener("install", ev => {
     const c = await caches.open(CACHE);
     // cache:"reload"：不要拿瀏覽器 HTTP 快取裡的舊首頁（GitHub 會快取 10 分鐘），不然新版會裝到舊畫面
     await c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })));
-    await Promise.allSettled(LIBS.map(u => c.add(new Request(u, { mode: "no-cors" }))));
+    await Promise.allSettled([
+      ...PUSH_ICONS.map((u) => c.add(new Request(u, { cache: "reload" }))),
+      ...LIBS.map((u) => c.add(new Request(u, { mode: "no-cors" }))),
+    ]);
     await self.skipWaiting();
   })());
 });
@@ -78,8 +82,8 @@ self.addEventListener("fetch", ev => {
         return res;
       });
       ev.waitUntil(net.catch(() => {}));
-      // 網路超過 1 秒沒回應就先用手機快取打開，背景照樣抓最新版存起來
-      const slow = new Promise((r) => setTimeout(r, 1000)).then(() => c.match(ev.request));
+      // 網路超過 400ms 沒回應就先用手機快取打開，背景照樣抓最新版存起來
+      const slow = new Promise((r) => setTimeout(r, 400)).then(() => c.match(ev.request));
       try {
         const res = await Promise.race([net, slow.then((hit) => hit || net)]);
         if (res) return res;
