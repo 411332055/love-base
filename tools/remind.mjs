@@ -152,6 +152,99 @@ const subs = Object.entries(done)
   .map(([, v]) => v);
 const canPush = !!(cfg && cfg.pub && cfg.d && subs.length);
 
+// SLOT：GitHub「Run workflow」傳進來的時段。midnight（預設）＝下面原本的 00:00 提醒；
+//   morning（09:00）＝一個月前／一年前的今天；evening（21:30）＝今天還沒寫日記或傳照片的人
+const SLOT = process.env.SLOT || "midnight";
+async function loadColl(name) {
+  const out = [],
+    base = BASE.replace(/\/done$/, "/" + name);
+  let token = "";
+  do {
+    const res = await fetch(
+      `${base}?pageSize=300&mask.fieldPaths=date&mask.fieldPaths=by&mask.fieldPaths=trashed&mask.fieldPaths=say&mask.fieldPaths=mood&mask.fieldPaths=funny&mask.fieldPaths=food&mask.fieldPaths=s1&mask.fieldPaths=s2&key=${API_KEY}${token ? "&pageToken=" + token : ""}`,
+    );
+    if (!res.ok) throw new Error(`讀取 ${name} 失敗：HTTP ` + res.status);
+    const j = await res.json();
+    for (const d of j.documents || []) out.push(fields(d.fields));
+    token = j.nextPageToken || "";
+  } while (token);
+  return out.filter((x) => !x.trashed);
+}
+if (SLOT !== "midnight") {
+  if (!canPush) {
+    console.log("還沒有裝置開啟推播，略過。");
+    process.exit(0);
+  }
+  const td = todayTWDate(),
+    tk = keyOf(td),
+    [diary, photos] = await Promise.all([loadColl("diary"), loadColl("photos")]),
+    mdOf = (k) => `${+k.slice(5, 7)}/${+k.slice(8, 10)}`;
+  if (SLOT === "morning") {
+    // 跟網站「那年的今天」一樣：一年前（以上）同一天、一個月前同一天（那個月沒有這天就跳過）
+    const slots = [];
+    for (let y = td.getUTCFullYear() - 1; y >= LOVE_START.getUTCFullYear(); y--) {
+      const d = new Date(Date.UTC(y, td.getUTCMonth(), td.getUTCDate()));
+      if (d.getUTCDate() === td.getUTCDate() && d >= LOVE_START)
+        slots.push([
+          td.getUTCFullYear() - y === 1 ? "一年前的今天" : `${td.getUTCFullYear() - y} 年前的今天`,
+          keyOf(d),
+        ]);
+    }
+    const m = new Date(Date.UTC(td.getUTCFullYear(), td.getUTCMonth() - 1, td.getUTCDate()));
+    if (m.getUTCDate() === td.getUTCDate() && m >= LOVE_START) slots.push(["一個月前的今天", keyOf(m)]);
+    const hit = slots
+      .map(([label, k]) => [label, k, diary.filter((e) => e.date === k), photos.filter((p) => p.date === k)])
+      .find(([, , es, ps]) => es.length || ps.length);
+    if (!hit) console.log(`今天（${tk}）沒有那年的今天。`);
+    else if (done["x~remind~otd-" + tk]) console.log("那年的今天推播已經發過了。");
+    else {
+      const [label, k, es, ps] = hit,
+        e = es.find((x) => x.say || x.mood || x.funny || x.food || x.s1 || x.s2),
+        line = e ? String(e.say || e.mood || e.funny || e.food || e.s1 || e.s2).slice(0, 28) : "";
+      const body =
+        (line ? `${e.by}寫了「${line}」` : `你們寫了 ${es.length} 篇日記`) +
+        (ps.length ? `，還有 ${ps.length} 張照片` : "") +
+        "，點進來一起回味";
+      const sent = await pushAll(
+        cfg,
+        subs,
+        JSON.stringify({ title: `📷 ${label}（${mdOf(k)}）`, body, url: "./#otd", tag: "otd-" + tk }),
+      );
+      console.log(`${label}（${k}）推播送出 ${sent} / ${subs.length} 台。`);
+      if (sent) await markSent("x~remind~otd-" + tk, tk);
+    }
+  } else if (SLOT === "evening") {
+    // 晚上 21:30：今天還沒寫日記也沒傳照片的人，只推給他自己
+    const did = (n) =>
+      diary.some((e) => e.date === tk && e.by === n) || photos.some((p) => p.date === tk && p.by === n);
+    for (const n of NAMES) {
+      const other = NAMES.find((x) => x !== n),
+        id = `x~remind~eve-${n}-${tk}`,
+        mine = subs.filter((s) => s.by === n);
+      if (did(n)) console.log(`${n}今天已經完成了。`);
+      else if (done[id]) console.log(`${n}的晚上提醒已經發過了。`);
+      else if (!mine.length) console.log(`${n}的裝置沒有開推播，略過。`);
+      else {
+        const sent = await pushAll(
+          cfg,
+          mine,
+          JSON.stringify({
+            title: "📝 今天的日記還沒寫喔",
+            body: did(other)
+              ? `${other}今天已經寫好了，換你囉！兩個人都完成，連續天數才會 +1`
+              : "花一分鐘記下今天吧，兩個人都完成，連續天數才會 +1",
+            url: "./#quests",
+            tag: "eve-" + tk,
+          }),
+        );
+        console.log(`${n}今天還沒完成，推播送出 ${sent} / ${mine.length} 台。`);
+        if (sent) await markSent(id, tk);
+      }
+    }
+  }
+  process.exit(0);
+}
+
 const todayTW = new Date(Date.now() + 8 * 3600e3);
 const todayKey = todayTW.toISOString().slice(0, 10);
 const monthKey = todayTW.toISOString().slice(0, 7);

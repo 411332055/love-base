@@ -435,6 +435,33 @@ function confettiBurst(box, n = 46) {
   box.append(c);
   setTimeout(() => c.remove(), 3600);
 }
+// 等開場動畫播完、網站在前景、沒有慶祝卡片時才做（愛心雨、連續天數慶祝這種一次性的動畫用）
+function whenFree(fn) {
+  if (document.documentElement.classList.contains("boot-in") || document.hidden || partyOn)
+    setTimeout(() => whenFree(fn), 500);
+  else fn();
+}
+// 全螢幕下一陣愛心雨（收到對方抱回來時）；開了「減少動態效果」就不下
+function heartRain(n = 26) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("div");
+  c.className = "heart-rain";
+  c.setAttribute("aria-hidden", "true");
+  let h = "";
+  for (let i = 0; i < n; i++) {
+    const x = (Math.random() * 96).toFixed(1),
+      sz = 16 + Math.round(Math.random() * 18),
+      d = (2.2 + Math.random() * 1.6).toFixed(2),
+      dl = (Math.random() * 1.4).toFixed(2),
+      sw = ((Math.random() - 0.5) * 60).toFixed(0),
+      col = i % 3 === 2 ? "var(--ice)" : "var(--pink)";
+    h += `<i style="left:${x}%;width:${sz}px;height:${sz}px;--d:${d}s;--dl:${dl}s;--sw:${sw}px;color:${col}">${ico("heart")}</i>`;
+  }
+  c.innerHTML = h; // esc-ok: 只有數字、固定顏色和圖示
+  document.body.append(c);
+  haptic(30);
+  setTimeout(() => c.remove(), 4800);
+}
 function nextParty() {
   // 開場動畫還在播、或網站在背景：等一下再出來
   if (document.documentElement.classList.contains("boot-in") || document.hidden) {
@@ -792,6 +819,27 @@ function renderStreak() {
     `<div class="stk-sub"><span>再 ${STREAK_STEP - (n % STREAK_STEP)} 天 +${STREAK_BONUS} XP</span><span>${ico("ticket")}補簽卡 ${Math.max(0, cards)} 張</span>` +
     `<span class="stk-who">今天：${NAMES.map((nm) => `${avatar(nm)}${nm}${todayWho.has(nm) ? ico("check") : "還沒"}`).join("　")}</span></div>` +
     `${repair ? `<button class="btn" type="button" id="fixBtn">補上 ${gap.length > 1 ? `${md(gap[gap.length - 1])}～${md(gap[0])}（用 ${gap.length} 張）` : md(c)}</button>` : ""}`;
+  // 27：今天兩個人都完成了 → 一天一次：火焰跳一下、數字從昨天數到今天、撒一點彩帶
+  if (dataReady && a.has(tk) && lsGet("love-base-stk-cheer") !== tk) {
+    lsSet("love-base-stk-cheer", tk);
+    whenFree(() => {
+      const box = $("streak"),
+        nEl = box.querySelector(".stk-n"),
+        num = nEl && nEl.querySelector(".num");
+      if (!nEl) return;
+      if (num && n > 1) num.textContent = n - 1;
+      nEl.classList.remove("cheer");
+      void nEl.offsetWidth;
+      nEl.classList.add("cheer");
+      setTimeout(() => {
+        if (num) num.textContent = n;
+      }, 420);
+      box.style.position ||= "relative";
+      confettiBurst(box, 22);
+      haptic(35);
+      toast(n > 1 ? `今天兩個人都完成了，連續 ${n} 天！` : "今天兩個人都完成了！");
+    });
+  }
   if (repair)
     $("fixBtn").onclick = async () => {
       try {
@@ -943,6 +991,32 @@ function renderAnniv() {
         : `在一起第<span class="num">${n}</span>天`) + "";
 }
 
+// 28：點首頁「在一起第 N 天」→ 數字彈一下、冒愛心，輪流說一個小知識
+let annivTip = 0;
+function annivTap() {
+  const el = $("anniv"),
+    n = Math.round((today() - LOVE_START) / 864e5) + 1,
+    mins = Math.max(1, Math.round((Date.now() - LOVE_START) / 6e4)),
+    fmt = (v) => v.toLocaleString("zh-Hant"),
+    next = [30, 50, 100, 200, 300, 365, 500, 520, 600, 700, 730, 800, 900, 1000, 1095, 1314].find((m) => m > n),
+    tips = [
+      `在一起 ${fmt(Math.floor(mins / 60))} 個小時了`,
+      `在一起 ${fmt(mins)} 分鐘了`,
+      `一起看過 ${fmt(n)} 次日出`,
+      next ? `再 ${next - n} 天就是第 ${next} 天` : `已經一起走過 ${fmt(n)} 天`,
+      `心跳了大約 ${fmt(Math.round(mins * 72))} 下，每一下都算數`,
+    ];
+  const num = el.querySelector(".num");
+  if (num) {
+    num.classList.remove("pop");
+    void num.offsetWidth;
+    num.classList.add("pop");
+  }
+  popFloat(num || el, "💕");
+  toast(tips[annivTip++ % tips.length]);
+}
+$("anniv").onclick = annivTap;
+$("anniv").setAttribute("role", "button");
 function renderHUD() {
   renderAnniv();
   renderBdays();
@@ -2361,7 +2435,34 @@ let lbResetZoom = () => {};
     tapY = 0,
     moved = false;
   const im = $("lbImg"),
-    stage = document.querySelector("#lightbox .stage");
+    stage = document.querySelector("#lightbox .stage"),
+    // 3：左右滑時旁邊那張跟著手指一起滑進來（像相簿）
+    peek = document.createElement("img");
+  peek.className = "peek";
+  peek.alt = "";
+  peek.draggable = false;
+  peek.hidden = true;
+  stage.prepend(peek);
+  let peekDir = 0;
+  const peekGap = () => stage.offsetWidth + 20;
+  function setPeek(dir) {
+    if (dir === peekDir) return;
+    peekDir = dir;
+    const nid = dir ? lbList[lbList.indexOf(lbId) + dir] : null,
+      p = nid && calAllPhotos().find((x) => x.id === nid);
+    if (!p) {
+      peek.hidden = true;
+      return;
+    }
+    peek.src = picCache.get(nid) || p.th;
+    peek.hidden = false;
+  }
+  function hidePeek() {
+    peekDir = 0;
+    peek.hidden = true;
+    peek.style.transition = "none";
+    peek.style.transform = "";
+  }
   function clampPan(x, y, s) {
     if (s <= 1) return [0, 0];
     const mx = Math.max(0, (im.offsetWidth * (s - 1)) / 2),
@@ -2414,7 +2515,13 @@ let lbResetZoom = () => {};
     } else if (axis === "x") {
       const i = lbList.indexOf(lbId),
         atEdge = (dx > 0 && i <= 0) || (dx < 0 && i >= lbList.length - 1);
-      im.style.transform = `translate3d(${(dx * (atEdge ? 0.18 : 0.45)).toFixed(1)}px,0,0)`;
+      const x = dx * (atEdge ? 0.18 : 1);
+      im.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+      setPeek(atEdge || !dx ? 0 : dx < 0 ? 1 : -1);
+      if (peekDir) {
+        peek.style.transition = "none";
+        peek.style.transform = `translate3d(${(x + peekDir * peekGap()).toFixed(1)}px,0,0)`;
+      }
     }
   }
   stage.addEventListener(
@@ -2537,8 +2644,23 @@ let lbResetZoom = () => {};
       mode = "";
       const nextIdx = lbList.indexOf(lbId) + (dx < 0 ? 1 : -1);
       if (axis === "x" && Math.abs(dx) > 45 && nextIdx >= 0 && nextIdx < lbList.length) {
-        lbResetZoom();
-        lbStep(dx < 0 ? 1 : -1);
+        const dir = dx < 0 ? 1 : -1,
+          ease = "transform .24s cubic-bezier(.22,1,.36,1)";
+        if (peekDir === dir && !peek.hidden) {
+          im.style.transition = ease;
+          im.style.transform = `translate3d(${-dir * peekGap()}px,0,0)`;
+          peek.style.transition = ease;
+          peek.style.transform = "translate3d(0,0,0)";
+          setTimeout(() => {
+            lbResetZoom();
+            lbStep(dir);
+            hidePeek();
+          }, 240);
+        } else {
+          hidePeek();
+          lbResetZoom();
+          lbStep(dir);
+        }
       } else if (axis === "y" && dy > 55) {
         sliderTick();
         im.style.transition = "transform .15s ease-out,opacity .15s ease-out";
@@ -2549,6 +2671,11 @@ let lbResetZoom = () => {};
           closePhotoByUser();
         }, 145);
       } else {
+        if (peekDir) {
+          peek.style.transition = "transform .22s cubic-bezier(.22,1,.36,1)";
+          peek.style.transform = `translate3d(${peekDir * peekGap()}px,0,0)`;
+          setTimeout(hidePeek, 230);
+        }
         applyZoom(true);
       }
     },
@@ -3790,7 +3917,7 @@ function renderLog() {
           (r) =>
             `<article class="entry"><header><b>${esc(r.q)}</b><span>${esc(shortDate(roundDay(r)))}</span></header>` +
             `<dl>${pairOf(r.id)
-              .map((a) => `<dt>${esc(nameOf(a.by))}</dt><dd>${esc(a.text)}</dd>`)
+              .map((a) => `<dt>${esc(nameOf(a.by))}</dt><dd>${esc(a.text)}${ansReacts(a)}</dd>`)
               .join("")}</dl></article>`,
         )
         .join("") +
@@ -3804,6 +3931,27 @@ function renderLog() {
       logShown += LOG_PAGE;
       renderLog();
     };
+}
+// 17：過關紀錄每個回答下面可以按表情（存成回應，entry＝回答的 id）；只顯示按過的，＋ 打開表情選單
+function ansReacts(a) {
+  if (!db || !a.id) return "";
+  const me = myName(),
+    emos = store.replies.filter((r) => r.entry === a.id && r.kind === "emo"),
+    ems = [...new Set(emos.map((r) => reN(r.text)))],
+    btn = (em) => {
+      const who = [...new Set(emos.filter((r) => reN(r.text) === em).map((r) => r.by))],
+        mine = who.includes(me);
+      return (
+        `<button type="button" class="react-btn has${mine ? " on" : ""}" data-react="${esc(a.id)}" data-em="${em}"${reactStyle(em)} ` +
+        `aria-pressed="${mine}" aria-label="${reactLabel(em)}" title="${esc(who.join("、"))}">${reactIco(em)}<small>${who.map((n) => avatar(n)).join("")}</small></button>`
+      );
+    },
+    // 自己的回答不放 ＋（只顯示對方按的）
+    more =
+      a.by === me
+        ? ""
+        : `<button type="button" class="react-btn react-more" data-reactmore="${esc(a.id)}" aria-label="對這個回答按表情" aria-haspopup="menu">${ico("plus")}</button>`;
+  return ems.length || more ? `<span class="ans-react">${ems.map(btn).join("")}${more}</span>` : "";
 }
 async function drawQ() {
   if (!myTurn()) return;
@@ -4119,7 +4267,7 @@ let swipeOpen = null;
 function closeSwipe(except) {
   if (swipeOpen && swipeOpen !== except) {
     swipeOpen.classList.remove("open");
-    swipeOpen.querySelector(".wish,.swipe-card").style.transform = "";
+    swipeOpen.querySelector(".wish,.swipe-card,.reply").style.transform = "";
   }
   if (swipeOpen !== except) swipeOpen = null;
 }
@@ -4131,61 +4279,73 @@ document.addEventListener(
   { passive: true },
 );
 function bindSwipeRows(box) {
-  box.querySelectorAll(".swipe").forEach((row) => {
-    const card = row.querySelector(".wish,.swipe-card");
-    let x0 = null,
-      y0 = 0,
-      mode = "",
+  box.querySelectorAll(".swipe").forEach(bindSwipeRow);
+}
+// 回應這種到處都會畫出來的列：第一次被摸到時才綁手勢
+document.addEventListener(
+  "touchstart",
+  (ev) => {
+    const row = ev.target.closest && ev.target.closest(".swipe");
+    if (row && !row._sw) bindSwipeRow(row);
+  },
+  { passive: true, capture: true },
+);
+function bindSwipeRow(row) {
+  if (row._sw) return;
+  row._sw = 1;
+  const card = row.querySelector(".wish,.swipe-card,.reply");
+  let x0 = null,
+    y0 = 0,
+    mode = "",
+    dx = 0;
+  row.addEventListener(
+    "touchstart",
+    (ev) => {
+      if (ev.touches.length > 1 || ev.target.closest(".swipe-del")) return;
+      x0 = ev.touches[0].clientX;
+      y0 = ev.touches[0].clientY;
+      mode = "";
       dx = 0;
-    row.addEventListener(
-      "touchstart",
-      (ev) => {
-        if (ev.touches.length > 1 || ev.target.closest(".swipe-del")) return;
-        x0 = ev.touches[0].clientX;
-        y0 = ev.touches[0].clientY;
-        mode = "";
-        dx = 0;
-      },
-      { passive: true },
-    );
-    row.addEventListener(
-      "touchmove",
-      (ev) => {
-        if (x0 === null || mode === "v") return;
-        const mx = ev.touches[0].clientX - x0,
-          my = ev.touches[0].clientY - y0;
-        if (!mode) {
-          if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
-          mode = Math.abs(mx) > Math.abs(my) * 1.2 ? "h" : "v";
-          if (mode === "v") return;
-          closeSwipe(row);
-          card.style.transition = "none";
-        }
-        ev.preventDefault();
-        const base = row.classList.contains("open") ? -SWIPE_W : 0;
-        dx = Math.min(0, base + mx);
-        // 拉超過刪除鈕的寬度時像橡皮筋一樣變慢
-        const x = dx < -SWIPE_W ? -SWIPE_W + (dx + SWIPE_W) * 0.3 : dx;
-        card.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
-      },
-      { passive: false },
-    );
-    const end = () => {
-      if (x0 === null) return;
-      x0 = null;
-      if (mode !== "h") return;
-      card.style.transition = "";
-      const open = dx < -SWIPE_W * 0.45;
-      row.classList.toggle("open", open);
-      card.style.transform = open ? `translate3d(${-SWIPE_W}px,0,0)` : "";
-      if (open) {
-        swipeOpen = row;
-        haptic(12);
-      } else if (swipeOpen === row) swipeOpen = null;
-    };
-    row.addEventListener("touchend", end, { passive: true });
-    row.addEventListener("touchcancel", end, { passive: true });
-  });
+    },
+    { passive: true },
+  );
+  row.addEventListener(
+    "touchmove",
+    (ev) => {
+      if (x0 === null || mode === "v") return;
+      const mx = ev.touches[0].clientX - x0,
+        my = ev.touches[0].clientY - y0;
+      if (!mode) {
+        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+        mode = Math.abs(mx) > Math.abs(my) * 1.2 ? "h" : "v";
+        if (mode === "v") return;
+        closeSwipe(row);
+        card.style.transition = "none";
+      }
+      ev.preventDefault();
+      const base = row.classList.contains("open") ? -SWIPE_W : 0;
+      dx = Math.min(0, base + mx);
+      // 拉超過刪除鈕的寬度時像橡皮筋一樣變慢
+      const x = dx < -SWIPE_W ? -SWIPE_W + (dx + SWIPE_W) * 0.3 : dx;
+      card.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+    },
+    { passive: false },
+  );
+  const end = () => {
+    if (x0 === null) return;
+    x0 = null;
+    if (mode !== "h") return;
+    card.style.transition = "";
+    const open = dx < -SWIPE_W * 0.45;
+    row.classList.toggle("open", open);
+    card.style.transform = open ? `translate3d(${-SWIPE_W}px,0,0)` : "";
+    if (open) {
+      swipeOpen = row;
+      haptic(12);
+    } else if (swipeOpen === row) swipeOpen = null;
+  };
+  row.addEventListener("touchend", end, { passive: true });
+  row.addEventListener("touchcancel", end, { passive: true });
 }
 bindForm(
   "wishForm",
@@ -4330,6 +4490,21 @@ function syncDnDay() {
   const v = $("dnDate").value;
   $("dnDay").textContent = isDay(v) ? mdw(v) : "選日期";
 }
+// 7：月曆點還沒到的日子 →「在這天排約會」：跳到約會、日期先填好，直接輸入名字
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-plandate]");
+  if (!b) return;
+  const d = b.dataset.plandate;
+  document.querySelectorAll(".pop-wrap:not([hidden])").forEach((p) => closePop(p.id));
+  setView("wishes");
+  showDateNew(true);
+  $("dnDate").value = d;
+  syncDnDay();
+  setTimeout(() => {
+    $("dates").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("dnTitle").focus({ preventScroll: true });
+  }, 60);
+});
 $("dnDate").addEventListener("change", syncDnDay);
 $("dnDate").addEventListener("focus", () => ($("dnDate").min = key(today())));
 bindForm(
@@ -4772,6 +4947,13 @@ bindForm(
 );
 
 // 時光膠囊
+// 拆過的膠囊（存在這台手機）；第一次用這個功能時，以前看過的都算拆過了
+const CAP_UNWRAP_KEY = "love-base-cap-unwrap",
+  capJustOpen = new Set();
+function capUnwrapped() {
+  if (lsGet(CAP_UNWRAP_KEY) == null) lsSet(CAP_UNWRAP_KEY, JSON.stringify(seenCaps()));
+  return new Set(lsJson(CAP_UNWRAP_KEY, []));
+}
 function renderCapsules() {
   const box = $("capList"),
     tk = key(today());
@@ -4786,7 +4968,48 @@ function renderCapsules() {
     return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
   };
   const del = (c) => `<button class="btn ghost del" type="button" data-id="${esc(c.id)}">刪除</button>`;
-  const opened = store.capsules.filter((c) => c.openDate <= tk).sort((a, b) => b.openDate.localeCompare(a.openDate));
+  // 5：到期但還沒拆過的膠囊放最上面，是一個信封，點了才拆開（拆開的動畫）；這次打開才拆的信也留在最上面
+  const unwrapped = capUnwrapped(),
+    fresh = store.capsules
+      .filter((c) => c.openDate <= tk && (!unwrapped.has(c.id) || capJustOpen.has(c.id)))
+      .sort((a, b) => b.openDate.localeCompare(a.openDate)),
+    freshIds = new Set(fresh.map((c) => c.id));
+  const letter = (c) =>
+    `<article class="cap-letter${capJustOpen.has(c.id) ? " just-open" : ""}" data-cap="${esc(c.id)}"><header><span>${ymd(c.openDate)} 打開</span>${del(c)}</header>` +
+    `<p class="letter">${esc(c.text)}</p><footer>— ${esc(nameOf(c.by))}，寫於 ${esc(ymd(dayOf(c.at)))}</footer></article>`;
+  $("capNew").innerHTML = fresh
+    .map((c) =>
+      unwrapped.has(c.id)
+        ? letter(c)
+        : `<button type="button" class="cap-env" data-unwrap="${esc(c.id)}" aria-label="拆開${esc(nameOf(c.by))}的膠囊">` +
+          `<span class="env-back"></span><span class="env-flap"></span><span class="env-seal">${ico("heart")}</span>` +
+          `<span class="env-txt"><b>${esc(nameOf(c.by))}寫給你們的信到了</b><small>${ymd(c.openDate)} · 點一下拆開</small></span></button>`,
+    )
+    .join("");
+  $("capNew")
+    .querySelectorAll("[data-unwrap]")
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          if (b.classList.contains("opening")) return;
+          const id = b.dataset.unwrap;
+          b.classList.add("opening");
+          haptic(30);
+          setTimeout(() => {
+            capJustOpen.add(id);
+            lsSet(CAP_UNWRAP_KEY, JSON.stringify([...capUnwrapped(), id].slice(-200)));
+            markCapsSeen([id]);
+            renderCapNudge();
+            renderCapsules();
+            const el = $("capNew").querySelector(`[data-cap="${CSS.escape(id)}"]`);
+            if (el) confettiBurst(el, 18);
+          }, 720);
+        }),
+    );
+  armDelete($("capNew"), "capsules");
+  const opened = store.capsules
+    .filter((c) => c.openDate <= tk && !freshIds.has(c.id))
+    .sort((a, b) => b.openDate.localeCompare(a.openDate));
   const sealed = store.capsules.filter((c) => c.openDate > tk).sort((a, b) => a.openDate.localeCompare(b.openDate));
   // 已經打開的像一封信；封存中的只看得到鎖頭、倒數和打開的日子
   box.innerHTML =
@@ -4801,13 +5024,7 @@ function renderCapsules() {
       })
       .join("") +
     (opened.length ? `<h4 class="rv-month">已經打開 · ${opened.length} 顆</h4>` : "") +
-    opened
-      .map(
-        (c) =>
-          `<article class="cap-letter"><header><span>${ymd(c.openDate)} 打開</span>${del(c)}</header>` +
-          `<p class="letter">${esc(c.text)}</p><footer>— ${esc(nameOf(c.by))}，寫於 ${esc(ymd(dayOf(c.at)))}</footer></article>`,
-      )
-      .join("");
+    opened.map(letter).join("");
   armDelete(box, "capsules");
 }
 // 打開日期的快速選項：一個月後、半年後、一年後、下次週年；跟選到的日期一樣的那顆會亮起來
@@ -5312,6 +5529,7 @@ $("gachaBtn").onclick = () => {
 $("gachaAgain").onclick = drawGacha;
 // 時光膠囊：打開時，已經到期的膠囊就算看過了（今天頁的提醒跟著消失）
 function openCapsule() {
+  capJustOpen.clear();
   renderCapsules();
   openPop("capPop");
   const tk = key(today()),
@@ -5573,7 +5791,9 @@ function renderCalendar() {
     (a, d) => (isDay(d.date) && d.date.slice(0, 7) > a ? d.date.slice(0, 7) : a),
     cur,
   );
-  $("calNext").disabled = calMonth >= lastPlanMonth;
+  // 未來的月份也可以翻（最多到一年後），點還沒到的日子可以直接排約會
+  const yearOut = key(addDays(today(), 365)).slice(0, 7);
+  $("calNext").disabled = calMonth >= (lastPlanMonth > yearOut ? lastPlanMonth : yearOut);
   let h = "<span></span>".repeat(offset);
   for (let d = 1; d <= count; d++) {
     const k = calMonth + "-" + pad(d);
@@ -5599,7 +5819,7 @@ function renderCalendar() {
       `${both ? " both" : ""}${half ? " half" : ""}${sp ? " special" : ""}" aria-pressed="${k === calDay}"` +
       ` aria-label="${isToday ? "今天，" : ""}${m} 月 ${d} 日${halfText}${sp ? "，" + esc(sp.text) : ""}` +
       `${marks.length ? "，有" + marks.map((x) => x[2]).join("、") : ""}" ${sp ? `title="${esc(sp.text)}"` : ""}` +
-      ` ${k > tk && !datesOn(k).length ? "disabled" : ""}>` +
+      `${k > tk && !datesOn(k).length ? ' data-later=""' : ""}>` +
       `${sp ? `<span class="cal-sp" aria-hidden="true">${emoIco(sp.emo)}</span>` : ""}${d}` +
       `<span class="dots">${marks.map((x) => `<i class="d-${x[1]}"></i>`).join("")}</span>` +
       `</button>`;
@@ -5642,7 +5862,9 @@ function dayDetailHtml(k, where) {
     caps = store.capsules.filter((c) => c.openDate === k && c.openDate <= tk),
     pls = datesOn(k);
   if (!es.length && !ps.length && !ws.length && !rs.length && !revs.length && !caps.length && !pls.length)
-    return `<div class="empty">${label} 還沒有紀錄。</div>`;
+    return k > tk
+      ? `<div class="empty cal-future">${label} 還沒到<button class="btn" type="button" data-plandate="${esc(k)}">${ico("calendar")}在這天排約會</button></div>`
+      : `<div class="empty">${label} 還沒有紀錄。</div>`;
   const head = pls.length || ws.length || caps.length || ps.length;
   return (
     (head || where === "cal"
@@ -6582,6 +6804,16 @@ function renderHug() {
   const incoming = store.hugs.filter((h) => h.by && h.by !== me && !h.backAt).sort(byAt);
   const mine = store.hugs.find((h) => h.by === me && !h.backAt);
   const back = store.hugs.filter((h) => h.by === me && h.backAt && !h.ack).sort(byAt);
+  // 26：對方抱回來了 → 每個抱抱只下一次愛心雨
+  if (dataReady && back.length) {
+    const seen = new Set((lsGet("love-base-hug-rain") || "").split(",").filter(Boolean)),
+      fresh = back.filter((h) => !seen.has(h.id));
+    if (fresh.length) {
+      fresh.forEach((h) => seen.add(h.id));
+      lsSet("love-base-hug-rain", [...seen].slice(-40).join(","));
+      whenFree(() => heartRain());
+    }
+  }
   $("hugState").innerHTML = [
     ...incoming.map(
       (h) =>
@@ -6974,6 +7206,14 @@ bindSeg(
   () => (lsGet("love-base-splash-mode") === "always" ? "always" : "daily"),
   () => {},
 );
+bindSeg(
+  "segOrigPre",
+  "love-base-orig-pre",
+  () => String(origPreDays() || "off"),
+  () => {
+    prefetchPartnerOrigs.at = 0;
+  },
+);
 // 測試震動：按下去直接震，並顯示是卡在瀏覽器還是手機設定
 $("hapticTest").onclick = () => {
   let res = "這個瀏覽器不支援震動";
@@ -7053,6 +7293,13 @@ function openFor(id, noScroll) {
   if (id === "capsule") {
     setView("today");
     openCapsule();
+    return;
+  }
+  // 「一個月前的今天」早上的推播連過來
+  if (id === "otd") {
+    setView("today");
+    renderOnThisDay();
+    openPop("otdPop");
     return;
   }
   let calTarget = "";
@@ -7870,7 +8117,7 @@ function entryExtras(e, where) {
     .join("");
   return (
     `${phs.length ? `<div class="wall-grid">${phs.map((p) => photoBtn(p, "")).join("")}</div>` : ""}` +
-    `${texts.length ? `<div class="replies">${texts.map((r) => `<div class="reply ${r.by === me ? "me" : ""}"><b>${esc(r.by)}</b> ${escLink(r.text)}` + `${r.by === me ? ` <button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">${ico("x")}</button>` : ""}` + `</div>`).join("")}` + `</div>` : ""}` +
+    `${texts.length ? `<div class="replies">${texts.map((r) => replyHtml(r, me)).join("")}</div>` : ""}` +
     `<div class="reply-bar"><div class="react-bar">${reactBtns}<button type="button" class="react-btn react-more" ` +
     `data-reactmore="${esc(e.id)}" aria-label="更多表情" aria-haspopup="menu">${ico("plus")}</button></div><button type="button" class="btn ghost" data-reply="${esc(e.id)}" data-where="${where}` +
     `">${ico("message")}回應</button></div>${addBtn ? `<div class="entry-acts">${addBtn}</div>` : ""}<div data-replyslot="${where}:${esc(e.id)}"></div>`
@@ -7897,6 +8144,15 @@ function bindEntryActs(box, where) {
   attachReply(where);
   box.querySelectorAll(".edit").forEach((b) => (b.onclick = () => startEdit(b.dataset.id)));
   armDelete(box, "diary", delEntry, "確定刪除？再按一次");
+}
+// 6：自己的回應往左滑出刪除鈕（跟其他清單一樣）；電腦用滑鼠時旁邊才有小 ✕
+function replyHtml(r, me) {
+  const body = `<b>${esc(r.by)}</b> ${escLink(r.text)}`;
+  if (r.by !== me) return `<div class="reply">${body}</div>`;
+  return (
+    `<div class="swipe reply-sw"><button class="swipe-del" type="button" data-replyswipe="${esc(r.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
+    `<div class="reply me">${body} <button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">${ico("x")}</button></div></div>`
+  );
 }
 async function dropReply(id) {
   const item = store.replies.find((r) => r.id === id);
@@ -7931,10 +8187,18 @@ document.addEventListener("click", (ev) => {
       dropReply(hit.id);
     } else {
       popFloat(rc, text);
-      const eDate = entries.find((e) => e.id === entry)?.date;
-      const target = !eDate || eDate === key(today()) ? "#quests" : "#calendar:" + eDate;
+      const eDate = entries.find((e) => e.id === entry)?.date,
+        ans = !eDate && store.answers.find((x) => x.id === entry);
+      const target = ans ? "#draw" : !eDate || eDate === key(today()) ? "#quests" : "#calendar:" + eDate;
       addDoc("replies", { entry, kind: "emo", text, by: me, at: nowIso() })
-        .then(() => notifyPartner("💗 日記回應", `${me}對日記按了「${reactLabel(text)}」`, target, "react-" + entry))
+        .then(() =>
+          notifyPartner(
+            ans ? "💗 抽題回應" : "💗 日記回應",
+            `${me}對${ans ? "你的回答" : "日記"}按了「${reactLabel(text)}」`,
+            target,
+            "react-" + entry,
+          ),
+        )
         .catch(() => toast(NOSAVE));
     }
     return;
@@ -7947,6 +8211,12 @@ document.addEventListener("click", (ev) => {
     }
     replyTo = { entry: r.dataset.reply, where: r.dataset.where };
     attachReply(replyTo.where);
+    return;
+  }
+  const sw = ev.target.closest("[data-replyswipe]");
+  if (sw) {
+    closeSwipe();
+    dropReply(sw.dataset.replyswipe);
     return;
   }
   const d = ev.target.closest("[data-replydel]");
@@ -8977,23 +9247,25 @@ async function origFetch(p, user) {
 }
 // 對方新傳的原圖先在背景抓到手機裡：打開對方的照片按下載／分享就不用等 Google（一張要好幾秒）
 // 只抓最近 7 天、最多 6 張，一張一張抓；省數據、確定是行動網路、網站在背景時不抓；10 分鐘最多跑一次
-const ORIG_PRE_DAYS = 7,
-  ORIG_PRE_N = 6;
+// 設定裡可以選：不要／最近 7 天（最多 6 張）／最近 14 天（最多 12 張）
+function origPreDays() {
+  return { off: 0, 14: 14 }[lsGet("love-base-orig-pre")] ?? 7;
+}
 let origPreBusy = false;
 async function prefetchPartnerOrigs() {
   const c = navigator.connection;
   if (origPreBusy || !origUrl() || !navigator.onLine || document.hidden) return;
   if (c && (c.saveData || c.type === "cellular")) return;
-  if (Date.now() - (prefetchPartnerOrigs.at || 0) < 600000) return;
+  if (!origPreDays() || Date.now() - (prefetchPartnerOrigs.at || 0) < 600000) return;
   prefetchPartnerOrigs.at = Date.now();
   origPreBusy = true;
   try {
     const me = myName(),
-      since = key(addDays(today(), -ORIG_PRE_DAYS)),
+      since = key(addDays(today(), -origPreDays())),
       list = calAllPhotos()
         .filter((p) => p.orig && p.by && p.by !== me && String(p.date) >= since)
         .sort((a, b) => String(b.date).localeCompare(String(a.date)))
-        .slice(0, ORIG_PRE_N);
+        .slice(0, origPreDays() > 7 ? 12 : 6);
     for (const p of list) {
       // 正在看大圖或自己按了下載：背景先停，把網路和 Google 讓給眼前這張
       if (document.hidden || !navigator.onLine || lbId || origUserBusy) {

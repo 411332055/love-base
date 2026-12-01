@@ -5,18 +5,51 @@ import { writeFileSync, mkdirSync } from "node:fs";
 const HEART = '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/>';
 const N = {
   heart: ["#ff2d78", HEART],
-  notebook: ["#ff6b9a", '<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18"/><path d="M13 8l2 0"/><path d="M13 12l2 0"/>'],
-  camera: ["#30b0c7", '<path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>'],
-  dice: ["#5e5ce6", '<path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M8.5 8.5l0 .01"/><path d="M12 12l0 .01"/><path d="M15.5 15.5l0 .01"/>'],
-  bulb: ["#ff9f0a", '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>'],
-  calendar: ["#8e7cf0", '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>'],
-  hourglass: ["#bf5af2", '<path d="M6.5 7h11"/><path d="M6.5 17h11"/><path d="M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1z"/><path d="M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1z"/>'],
-  message: ["#0a84ff", '<path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>'],
+  notebook: [
+    "#ff6b9a",
+    '<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18"/><path d="M13 8l2 0"/><path d="M13 12l2 0"/>',
+  ],
+  camera: [
+    "#30b0c7",
+    '<path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>',
+  ],
+  dice: [
+    "#5e5ce6",
+    '<path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M8.5 8.5l0 .01"/><path d="M12 12l0 .01"/><path d="M15.5 15.5l0 .01"/>',
+  ],
+  bulb: [
+    "#ff9f0a",
+    '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>',
+  ],
+  calendar: [
+    "#8e7cf0",
+    '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>',
+  ],
+  hourglass: [
+    "#bf5af2",
+    '<path d="M6.5 7h11"/><path d="M6.5 17h11"/><path d="M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1z"/><path d="M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1z"/>',
+  ],
+  message: [
+    "#0a84ff",
+    '<path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>',
+  ],
   pencil: ["#34c759", '<path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/>'],
-  bell: ["#ff3b30", '<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/>'],
-  cloud: ["#0a84ff", '<path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1"/><path d="M9 15l3 -3l3 3"/><path d="M12 12l0 9"/>'],
-  gift: ["#ee5d93", '<path d="M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z"/><path d="M12 8l0 13"/><path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"/>'],
-  sparkles: ["#e8a800", '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/>'],
+  bell: [
+    "#ff3b30",
+    '<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/>',
+  ],
+  cloud: [
+    "#0a84ff",
+    '<path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1"/><path d="M9 15l3 -3l3 3"/><path d="M12 12l0 9"/>',
+  ],
+  gift: [
+    "#ee5d93",
+    '<path d="M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z"/><path d="M12 8l0 13"/><path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"/>',
+  ],
+  sparkles: [
+    "#e8a800",
+    '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/>',
+  ],
 };
 const svgOf = (paths, stroke, w = 1.9) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -32,7 +65,10 @@ const app = (size, safe) => {
   <div style="position:absolute;left:${at(79)}%;top:${at(17)}%;width:${size * 0.04 * k}px;height:${size * 0.04 * k}px;border-radius:50%;background:#fff;opacity:.85"></div>
   <div style="position:absolute;left:${at(85.5)}%;top:${at(27)}%;width:${size * 0.02 * k}px;height:${size * 0.02 * k}px;border-radius:50%;background:#fff;opacity:.65"></div></div>`;
 };
-const tile = (c, paths) => `<div style="width:192px;height:192px;border-radius:44px;background:${c};display:grid;place-items:center">
+const tile = (
+  c,
+  paths,
+) => `<div style="width:192px;height:192px;border-radius:44px;background:${c};display:grid;place-items:center">
   <div style="width:118px;height:118px">${svgOf(paths, "#fff", 1.8)}</div></div>`;
 const b = await chromium.launch();
 const p = await b.newPage();
@@ -47,7 +83,65 @@ await shot(app(512, true), "icon-maskable.png", 512, 512);
 await shot(app(192), "icon-192.png", 192, 192);
 await shot(app(180), "apple-touch-icon.png", 180, 180);
 for (const [n, [c, paths]] of Object.entries(N)) await shot(tile(c, paths), `icons/n-${n}.png`, 192, 192, true);
+// Android 主題圖示（桌面圖示統一顏色時用）：只看透明度，跟 App 圖示同樣兩顆愛心，留 maskable 的安全邊
+await shot(
+  `<div style="width:512px;height:512px;position:relative">
+  <div style="position:absolute;left:${50 + (13 - 50) * 0.78}%;top:${50 + (18 - 50) * 0.78}%;width:${58 * 0.78}%">${svgOf(HEART, "#fff", 2.1)}</div>
+  <div style="position:absolute;left:${50 + (43 - 50) * 0.78}%;top:${50 + (40 - 50) * 0.78}%;width:${41 * 0.78}%">${svgOf(HEART, "#fff", 2.35)}</div></div>`,
+  "icon-mono.png",
+  512,
+  512,
+  true,
+);
+// 長按 App 圖示跳出來的捷徑：跟 App 圖示同一個粉紅漸層＋白色線條
+const shortcut = (paths) => `<div style="width:192px;height:192px;display:grid;place-items:center;
+  background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.28),transparent 46%),linear-gradient(145deg,#ff8db4 0%,#f4609a 48%,#e83f7a 100%)">
+  <div style="width:96px;height:96px;filter:drop-shadow(0 3px 5px rgba(160,20,70,.28))">${svgOf(paths, "#fff", 2)}</div></div>`;
+for (const n of ["notebook", "dice", "calendar", "camera"]) await shot(shortcut(N[n][1]), `icons/s-${n}.png`, 192, 192);
 // 狀態列小圖示：Android 只看透明度，用白色線條愛心
-await shot(`<div style="width:96px;height:96px;padding:10px;box-sizing:border-box">${svgOf(HEART, "#fff", 2.4)}</div>`, "icons/badge.png", 96, 96, true);
+await shot(
+  `<div style="width:96px;height:96px;padding:10px;box-sizing:border-box">${svgOf(HEART, "#fff", 2.4)}</div>`,
+  "icons/badge.png",
+  96,
+  96,
+  true,
+);
+// iPhone 加到主畫面後打開時的啟動畫面：跟開場動畫同一個背景（底色＋粉色、金色光暈），淺色深色各一套
+// [寬, 高, 倍率]（直向、CSS 像素）
+const IPH = [
+  [440, 956, 3],
+  [430, 932, 3],
+  [420, 912, 3],
+  [402, 874, 3],
+  [393, 852, 3],
+  [428, 926, 3],
+  [390, 844, 3],
+  [414, 896, 3],
+  [375, 812, 3],
+  [414, 896, 2],
+  [414, 736, 3],
+  [375, 667, 2],
+];
+mkdirSync("splash", { recursive: true });
+for (const [w, h, r] of IPH)
+  for (const dark of [0, 1]) {
+    await p.setViewportSize({ width: w, height: h });
+    const ctx = `<div style="width:${w}px;height:${h}px;background-color:${dark ? "#0d0811" : "#fff5f8"};background-image:radial-gradient(circle at 50% 42%,rgba(255,120,175,.36) 0%,transparent 58%),radial-gradient(circle at 50% 58%,rgba(255,200,115,.28) 0%,transparent 54%)"></div>`;
+    const pg = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: r });
+    await pg.setContent(`<style>*{margin:0}</style>${ctx}`);
+    writeFileSync(
+      `splash/${w}x${h}@${r}${dark ? "-d" : ""}.jpg`,
+      await pg.screenshot({ type: "jpeg", quality: 84, clip: { x: 0, y: 0, width: w, height: h } }),
+    );
+    await pg.close();
+  }
+console.log(
+  IPH.flatMap(([w, h, r]) =>
+    [0, 1].map(
+      (d) =>
+        `<link rel="apple-touch-startup-image" media="${d ? "(prefers-color-scheme: dark) and " : "(prefers-color-scheme: light) and "}(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r})" href="splash/${w}x${h}@${r}${d ? "-d" : ""}.jpg?v=VER">`,
+    ),
+  ).join("\n"),
+);
 await b.close();
 console.log("圖示產生好了");

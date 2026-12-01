@@ -3,7 +3,13 @@ on:
   # 每天台灣時間 00:00：今天的紀念日、約會、時光膠囊、輪到誰抽題。
   # 不用 GitHub 自己的排程（常晚好幾個小時），改由 Google Apps Script「戀愛基地 通知」的 midnight.gs
   # 每天 00:00:20 準時呼叫（tools/gas/midnight.gs）。也可以在 Actions 頁籤手動 Run workflow。
+  # 早上 09:00（morning：那年的今天）、晚上 21:30（evening：還沒寫日記的人）也由同一支 Apps Script 叫，帶 slot 參數。
   workflow_dispatch:
+    inputs:
+      slot:
+        description: "時段：midnight / morning / evening"
+        required: false
+        default: midnight
 permissions:
   contents: read
 jobs:
@@ -18,3 +24,4 @@ jobs:
       - run: node tools/remind.mjs
         env:
           ROOM_CODE: ${{ secrets.ROOM_CODE }}
+          SLOT: ${{ inputs.slot || 'midnight' }}

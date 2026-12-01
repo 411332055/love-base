@@ -18,7 +18,7 @@
   --glass-blur:blur(16px) saturate(180%);
   /* 數字用 Fredoka 圓體（兩支手機一樣；只下載數字和 XP 幾個字，很小） */
   --f-display:"Fredoka",ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
-  --f-body:ui-rounded,"SF Pro Rounded","Huninn",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-body:"Huninn",ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif;
   --r:22px; --side-w:216px; --rail-w:64px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -389,6 +389,7 @@ a[target="_blank"]:active{opacity:.65}
 @keyframes todayGlow{0%,100%{opacity:.25}50%{opacity:1}}
 .cal button[aria-pressed="true"]{outline:0;border-color:var(--pink);box-shadow:0 0 0 2.5px var(--pink),0 6px 14px -3px color-mix(in srgb,var(--pink) 38%,transparent);transform:scale(1.04)}
 .cal button:disabled{opacity:.35;cursor:default}
+.cal button[data-later]:not([aria-pressed="true"]){opacity:.5}
 .dots{display:flex;gap:2px;height:6px}
 .dots i,.cal-legend i{display:inline-block;width:6px;height:6px;border-radius:50%}
 .d-diary{background:var(--pink)}
@@ -681,7 +682,7 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 .ph-slot.editing .ph-edit{background:var(--pink);border-color:#fff}
 .ph-note{font-size:13px;color:var(--muted)}
 .wall{display:flex;flex-direction:column;gap:16px}
-.wall-day h3{font-size:14px;color:var(--muted);font-weight:700;margin:0 0 6px}
+.wall-day h3{font-size:14px;color:var(--muted);font-weight:700;margin:0 0 6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3;width:max-content;padding:1px 12px;border-radius:99px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim)}
 .wall-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .wall-grid button{padding:0;border:0;aspect-ratio:1;max-width:100%;border-radius:13px;overflow:hidden;background:var(--sunk);position:relative;box-shadow:0 6px 16px -4px rgba(155,40,85,.18)}
 .wall-grid .nm{left:4px;bottom:4px;font-size:12px;padding:1px 7px}
@@ -689,6 +690,7 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 @keyframes lbStage{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
 .lightbox{position:fixed;inset:0;overflow:hidden;background:rgba(10,6,10,.82);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));touch-action:none;animation:lbBg .18s ease-out}
 .lightbox img{max-width:100%;max-height:62vh;border-radius:16px;box-shadow:0 20px 48px -8px rgba(0,0,0,.65);object-fit:contain;touch-action:none;will-change:transform,opacity;user-select:none;-webkit-user-drag:none}
+.lightbox .stage .peek{position:absolute;inset:0;margin:auto;pointer-events:none}
 .lightbox .stage{position:relative;display:flex;align-items:center;justify-content:center;width:100%;animation:lbStage .22s cubic-bezier(.22,1,.36,1)}
 .lightbox .nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:56px;border:1px solid rgba(255,255,255,.35);border-radius:16px;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.35);color:#fff;font-size:24px;padding:0}
 .lightbox .nav:active:not(:disabled){transform:translateY(-50%) scale(.92);transition-duration:.08s}
@@ -1065,7 +1067,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .cap-letter footer{font-size:12.5px;color:var(--muted);text-align:right}
 .cap-sealed .del,.cap-letter .del{font-size:12px;padding:4px 10px}
 .cap-chips .chip{font-size:13px;padding:6px 11px}
-/* 小數字不用 Fredoka（縮小後又粗又擠），改用內文字型：iPhone 會是 SF Pro Rounded 圓體 */
+/* 小數字不用 Fredoka（縮小後又粗又擠），改用內文字型（粉圓，兩支手機一樣） */
 .bdays b.num,.todo .row.between .num,.rung .need.num,.xpchip.num{font-family:var(--f-body);font-weight:800;letter-spacing:0}
 /* 按鈕在忙（準備下載／分享的照片）：圖示轉圈，按第二次沒反應 */
 .btn.busy{pointer-events:none}
@@ -1204,7 +1206,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .rc-moods span{padding:12px 18px;border-radius:18px;background:rgba(255,255,255,.18);font-size:19px;font-weight:800;display:flex;flex-direction:column;gap:2px}
 .rc-moods small{font-size:12.5px;font-weight:700;opacity:.85}
 /* ===== 開場動畫：數字彈一下、特別的日子（蛋糕／煙火）、結束時卡片飛到首頁的「在一起第 N 天」 ===== */
-.splash-days .num.pop{animation:numPop .45s cubic-bezier(.34,1.56,.64,1)}
+.splash-days .num.pop,.anniv .num.pop{animation:numPop .45s cubic-bezier(.34,1.56,.64,1)}
 @keyframes numPop{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1)}}
 .splash-hearts .sh-cake{display:none;left:14px;top:4px;width:66px;height:66px;stroke:#ff9f0a;filter:drop-shadow(0 0 5px rgba(255,170,40,.6))}
 .sp-cake .splash-hearts .sh1,.sp-cake .splash-hearts .sh2{display:none}
@@ -1225,3 +1227,43 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .splash.out .splash-card{animation:spFly .52s cubic-bezier(.55,0,.25,1) forwards}
 @keyframes spFly{0%{transform:none;opacity:1}30%{opacity:1}100%{transform:translate3d(var(--fx,0),var(--fy,-40px),0) scale(.18);opacity:0}}
 @media (prefers-reduced-motion:reduce){.splash-hearts svg,.sh-cake .flame,.splash-fx .fw b{animation:none!important}.splash.out .splash-card{animation:spBgOut .3s ease forwards}}
+/* 收到抱抱的愛心雨、今天兩個人都完成的慶祝、點「在一起第 N 天」 */
+.heart-rain{position:fixed;inset:0;z-index:56;pointer-events:none;overflow:hidden}
+.heart-rain i{position:absolute;top:-40px;opacity:0;will-change:transform,opacity;filter:drop-shadow(0 2px 6px color-mix(in srgb,currentColor 45%,transparent));animation:heartRain var(--d) cubic-bezier(.3,.5,.5,1) var(--dl) forwards}
+.heart-rain i svg.ic{width:100%;height:100%;fill:color-mix(in srgb,currentColor 30%,transparent)}
+@keyframes heartRain{0%{opacity:0;transform:translate3d(0,0,0) rotate(-12deg) scale(.6)}12%{opacity:1}50%{transform:translate3d(var(--sw),55vh,0) rotate(10deg) scale(1)}85%{opacity:.9}100%{opacity:0;transform:translate3d(0,112vh,0) rotate(-8deg) scale(.9)}}
+.stk-n.cheer svg.ic{animation:flameHop .7s cubic-bezier(.34,1.56,.64,1)}
+.stk-n.cheer .num{animation:numPop .45s cubic-bezier(.34,1.56,.64,1) .4s}
+@keyframes flameHop{0%{transform:scale(1)}35%{transform:translateY(-6px) scale(1.35) rotate(-8deg)}70%{transform:translateY(0) scale(.94)}100%{transform:scale(1)}}
+#anniv{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+#anniv .num{display:inline-block}
+/* 時光膠囊：到期還沒拆的信封，點了掀開封口、愛心封蠟彈走，信從下面浮上來 */
+.cap-new{display:flex;flex-direction:column;gap:12px}
+.cap-new:empty{display:none}
+.cap-env{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;min-height:176px;padding:0 16px 16px;border:0;border-radius:var(--r);background:none;color:var(--fg);font:inherit;cursor:pointer;perspective:600px;-webkit-tap-highlight-color:transparent;animation:envIn .5s cubic-bezier(.34,1.56,.64,1) both}
+.cap-env .env-back{position:absolute;inset:0;border-radius:var(--r);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 16%,var(--surface)),color-mix(in srgb,var(--pink) 10%,var(--surface)));border:.5px solid color-mix(in srgb,var(--gold) 35%,transparent);box-shadow:var(--card-shadow)}
+.cap-env .env-flap{position:absolute;left:0;right:0;top:0;height:50%;transform-origin:50% 0;clip-path:polygon(0 0,100% 0,50% 100%);background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 26%,var(--surface)),color-mix(in srgb,var(--pink) 18%,var(--surface)));border-radius:var(--r) var(--r) 0 0;filter:drop-shadow(0 3px 4px rgba(120,40,70,.18));transition:transform .5s cubic-bezier(.5,0,.3,1)}
+.cap-env .env-seal{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ff8db4,#e83f7a);color:#fff;box-shadow:0 6px 14px -4px rgba(232,63,122,.6);animation:sealBeat 1.6s ease-in-out infinite;transition:transform .35s cubic-bezier(.5,-.4,.6,1),opacity .3s ease}
+.cap-env .env-seal svg.ic{width:20px;height:20px;margin:0;color:#fff}
+.cap-env .env-txt{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:118px;text-align:center}
+.cap-env .env-txt b{font-size:15px}
+.cap-env .env-txt small{font-size:12.5px;color:var(--muted);font-weight:700}
+.cap-env.opening .env-seal{transform:translateY(-30px) scale(.2) rotate(40deg);opacity:0;animation:none}
+.cap-env.opening .env-flap{transform:rotateX(180deg);transition-delay:.18s}
+.cap-env.opening .env-txt{opacity:0;transition:opacity .25s ease .3s}
+.cap-letter.just-open{animation:letterUp .6s cubic-bezier(.34,1.4,.64,1) both}
+@keyframes envIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes sealBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@keyframes letterUp{from{opacity:0;transform:translateY(34px) scale(.92)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cap-env,.cap-env .env-seal,.cap-letter.just-open{animation:none}}
+.cap-letter{position:relative}
+/* 自己的回應往左滑刪除 */
+.reply-sw{border-radius:14px}
+.reply-sw>.swipe-del{border-radius:0 14px 14px 0;width:92px}
+.reply-sw>.reply{position:relative;z-index:1;transition:transform .28s cubic-bezier(.22,1,.36,1);touch-action:pan-y;background:linear-gradient(135deg,var(--pink-soft),color-mix(in srgb,var(--pink-soft) 55%,var(--surface))),var(--bg)}
+@media not ((hover:hover) and (pointer:fine)){.reply-del{display:none}}
+.cal-future{display:flex;flex-direction:column;align-items:center;gap:12px}
+/* 過關紀錄：回答下面的表情 */
+.ans-react{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}
+.ans-react .react-btn{padding:2px 8px;font-size:12.5px}
+.cal-future .btn svg.ic{color:currentColor}
