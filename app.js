@@ -875,6 +875,8 @@ function bdayOf(n) {
 }
 function renderBdays() {
   const t = today();
+  // 生日記在手機裡，開場動畫（index.html 開頭，資料還沒載入）才知道今天是不是誰的生日
+  lsSet("love-base-bdays", JSON.stringify(store.birthdays.map((b) => [b.id, b.m, b.d])));
   // 週年和兩個人的生日倒數：縮短成小膠囊排在同一行（完整的說法放在 title 和讀螢幕軟體）
   const aLeft = Math.round((nextAnniv() - t) / 864e5),
     aDay = `${LOVE_START.getMonth() + 1}/${LOVE_START.getDate()}`;
@@ -10471,10 +10473,29 @@ setTimeout(() => document.documentElement.classList.remove("no-anchor"), 3000);
 // 開場和卡片進場是從畫面真的出現（sp-go）才開始播的，所以從那時候起算 1.35 秒再收掉
 (function endBoot() {
   if (!document.documentElement.classList.contains("sp-go")) return requestAnimationFrame(endBoot);
+  // 1.3 秒時卡片縮小飛到首頁「在一起第 N 天」的數字，背景同時淡掉；0.55 秒後收掉
+  setTimeout(() => {
+    const sp = $("splash");
+    if (!sp || sp.hidden) return;
+    // 首頁的數字還沒畫出來（資料還沒到）就飛到首頁卡片上面那一段
+    const card = sp.querySelector(".splash-card"),
+      num = document.querySelector("#anniv .num"),
+      target = num && num.getBoundingClientRect().width ? num : $("top");
+    if (card && target && view === "today") {
+      const a = card.getBoundingClientRect(),
+        r = target.getBoundingClientRect(),
+        b = target === num ? r : { left: r.left, width: r.width * 0.6, top: r.top + 60, height: 60 };
+      if (b.width && b.top < innerHeight) {
+        sp.style.setProperty("--fx", Math.round(b.left + b.width / 2 - (a.left + a.width / 2)) + "px");
+        sp.style.setProperty("--fy", Math.round(b.top + b.height / 2 - (a.top + a.height / 2)) + "px");
+      }
+    }
+    sp.classList.add("out");
+  }, 1300);
   setTimeout(() => {
     document.documentElement.classList.remove("boot-in");
     if ($("splash")) $("splash").hidden = true;
-  }, 1350);
+  }, 1850);
 })();
 
 /* ===== 伺服器連線（Firebase） ===== */

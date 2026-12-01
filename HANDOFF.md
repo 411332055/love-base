@@ -102,7 +102,7 @@
 | 備份、補回、更換暗號 | `exportBackup`、`backupHtml`、`prepRestore`、`applyRestore`、`moveRoomBtn`；整月照片壓縮檔 `fillZipMonths`、`makeZip`（瀏覽器裡打包不壓縮的 zip，檔名 UTF-8） |
 | 選單、區塊順序、外觀 | `CATS`、`SEC_META`（區塊名稱）、`SEC_IC`（設定裡區塊順序的圖示）、`renderNav`、`applyLayout`、`setView` |
 | 換頁與捲動位置 | `setView` 換頁時依前後順序設 `data-dir`（f／b），新頁從右或左滑進來；把舊頁的捲動位置存進 `scrollPos`，`restoreScroll` 切回來時捲回去；`openFor("calendar:日期")` 會捲到那天的日記並閃一下（`#calDetail.flash`，通知連結用）；網站裡的「看這一天」都用 `openDay` 浮出卡片，不跳頁 |
-| 開場與打開網站 | `index.html` 開頭的小程式：開場動畫（`#splash`＋`boot-in`）一天只播一次（`love-base-splash` 記日期，設定選「每次打開」就每次播）；開場和卡片進場動畫先暫停，等畫面真的出現（兩次 requestAnimationFrame 後加 `sp-go`）才開始播，`app.js` 從 `sp-go` 起算 1.35 秒收掉，慢的手機才不會在畫面出來前就播掉；網址有 `#區塊` 時加 `no-anchor`（CSS 把 scroll-margin 拉很大），擋住瀏覽器打開時自己跳到那個區塊，`load` 後或 `openFor` 要捲到中間區塊時拿掉 |
+| 開場與打開網站 | `index.html` 開頭的小程式：開場動畫（`#splash`＋`boot-in`）一天只播一次（`love-base-splash` 記日期，設定選「每次打開」就每次播）；開場流程（從畫面出現起算）：0～0.7 秒卡片彈出、兩顆愛心一筆畫出；0.6 秒起兩顆愛心往中間靠、碰在一起跳一下；0.25～1.1 秒「在一起第 N 天」的數字從 1 跳到 N 再彈一下；1.3 秒卡片縮小飛到首頁的 `#anniv .num`（還沒畫出來就飛到首頁卡片上方，`--fx/--fy`），背景淡掉，1.85 秒收掉。特別的日子（index.html 第二段小程式判斷，生日讀 `love-base-bdays`，由 `renderBdays` 存）：生日 `sp-cake` 換成蛋糕、週年／整百天／紀念日／滿月 `sp-fw` 放煙火，下面那排字換成今天的事。開場和卡片進場動畫先暫停，等畫面真的出現（兩次 requestAnimationFrame 後加 `sp-go`）才開始播，`app.js` 從 `sp-go` 起算 1.35 秒收掉，慢的手機才不會在畫面出來前就播掉；網址有 `#區塊` 時加 `no-anchor`（CSS 把 scroll-margin 拉很大），擋住瀏覽器打開時自己跳到那個區塊，`load` 後或 `openFor` 要捲到中間區塊時拿掉 |
 | 對方新東西提醒 | 今天頁 `#newNudge`（`renderNewNudge`）：對方今天的日記（`NEW_SEEN_KEY`）或照片（`PH_SEEN_KEY`）我還沒看過就提醒；進日記頁（`setView`）或停在日記頁時對方寫新的（`renderDiaryToday`）算看過 |
 | 照片原圖 | 網站上存壓小的版本（`pics`，最長邊 1280）；設定「照片原圖」後（`x~orig~cfg` 存 Apps Script 網址），`savePhoto` 會 `origEnqueue` 把原圖放進 IndexedDB（`love-base-orig`），`origFlush` 在背景 POST 到 Apps Script（`GAS_BACKUP_CODE` 的 `doPost`，用暗號 SHA-256 驗證）存進雲端硬碟「戀愛基地原圖」，成功後照片紀錄加 `orig`（檔案 id）；下載／長按／打包用 `origFetch` 拿原圖，失敗就用壓小的版本；Apps Script 沒填暗號時，第一次 ping 會記住暗號的 SHA-256（Script Properties `ROOM_HASH`），之後只認它 |
 | 寫完日記的回饋 | 送出時記下 `justIn`，新卡片畫出來時（`diaryCard`／`renderDiaryToday`）加 `.just-in` 彈一下、`popFloat` 飄出線條愛心，只播一次；提示訊息看對方今天寫了沒 |
@@ -191,6 +191,7 @@
 - 稱號：`TITLES` 每項 `[XP, 名稱, 圖示名, 顏色]`，`titleBadge()` 畫彩色方塊；解鎖的每個圖示有自己的小動畫（`.ti-圖示名`）再加一道光掃過，沒解鎖的是同色淡底、只把字變淡。
 - 一直重複的動畫（`infinite`）只能動 `transform`、`opacity`、`filter`：這三種交給 GPU，閒置時畫面不用重畫；直接動 `stroke`、`color`、`background` 會讓整頁每秒重畫上百次、很耗電（v238 冰塊和葉子頭像的變色就是這樣改成 `filter` 的）。
 - 兩個人的身分圖示 `avatar()`：寒冰是冰藍色冰塊（浮起、反光動畫），夏夏是綠色葉子（夏夏喜歡流動感：搖擺、顏色流動）。反光和顏色流動用 `filter`（`brightness`、`hue-rotate`）做，不要改回直接動線條顏色。
+- App 圖示是使用者選的 B 款：粉紅漸層底＋兩顆白色線條愛心（`tools/make-icons.mjs` 的 `app()`）。manifest 的 `background_color`／`theme_color` 是淺粉 `#fff5f8`，Android 從桌面打開時才不會先閃一下黑畫面。
 - App 圖示、通知圖示、狀態列小圖示都是圖片，用 `node tools/make-icons.mjs`（要 playwright）重新產生。Android 開 App 時的開屏是系統用 manifest 圖示加背景色畫的。
 
 ### 字型

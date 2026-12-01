@@ -20,11 +20,18 @@ const N = {
 };
 const svgOf = (paths, stroke, w = 1.9) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-// App 圖示：深色背景＋粉紅、冰藍兩顆線條愛心重疊（跟原本的兩顆愛心構圖一樣）
-const app = (size, safe) => `<div style="width:${size}px;height:${size}px;position:relative;overflow:hidden;
-  background:radial-gradient(circle at 52% 48%,#6b2a4a 0%,#3a1630 38%,#160a18 72%,#0d0811 100%)">
-  <div style="position:absolute;left:${safe ? 22 : 14}%;top:${safe ? 24 : 18}%;width:${safe ? 46 : 56}%;filter:drop-shadow(0 0 ${size / 40}px rgba(255,92,147,.75))">${svgOf(HEART, "#ff6b9e", 1.5)}</div>
-  <div style="position:absolute;left:${safe ? 44 : 44}%;top:${safe ? 42 : 40}%;width:${safe ? 34 : 42}%;filter:drop-shadow(0 0 ${size / 40}px rgba(127,211,255,.8))">${svgOf(HEART, "#8fdcff", 1.6)}</div></div>`;
+// App 圖示（使用者選的 B 款）：粉紅漸層底＋兩顆白色線條愛心重疊，右上角兩顆小亮點
+// safe=true 是 Android 的 maskable 版：系統會裁成圓形或圓角，內容縮到中間 80% 以內
+const app = (size, safe) => {
+  const k = safe ? 0.78 : 1,
+    at = (v) => 50 + (v - 50) * k;
+  return `<div style="width:${size}px;height:${size}px;position:relative;overflow:hidden;
+  background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.28),transparent 46%),linear-gradient(145deg,#ff8db4 0%,#f4609a 48%,#e83f7a 100%)">
+  <div style="position:absolute;left:${at(13)}%;top:${at(18)}%;width:${58 * k}%;filter:drop-shadow(0 ${size / 60}px ${size / 40}px rgba(160,20,70,.28))">${svgOf(HEART, "#fff", 2.1)}</div>
+  <div style="position:absolute;left:${at(43)}%;top:${at(40)}%;width:${41 * k}%;filter:drop-shadow(0 ${size / 60}px ${size / 40}px rgba(160,20,70,.28))">${svgOf(HEART, "#fff", 2.35)}</div>
+  <div style="position:absolute;left:${at(79)}%;top:${at(17)}%;width:${size * 0.04 * k}px;height:${size * 0.04 * k}px;border-radius:50%;background:#fff;opacity:.85"></div>
+  <div style="position:absolute;left:${at(85.5)}%;top:${at(27)}%;width:${size * 0.02 * k}px;height:${size * 0.02 * k}px;border-radius:50%;background:#fff;opacity:.65"></div></div>`;
+};
 const tile = (c, paths) => `<div style="width:192px;height:192px;border-radius:44px;background:${c};display:grid;place-items:center">
   <div style="width:118px;height:118px">${svgOf(paths, "#fff", 1.8)}</div></div>`;
 const b = await chromium.launch();
