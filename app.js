@@ -7016,8 +7016,10 @@ function renderMonth() {
   $("mBest").innerHTML =
     (best
       ? `<p>${ico("star")}最幸福的一天：${esc(shortDate(best.date))}（${esc(best.happy)}/10）${esc(bookSay(best))}</p>`
-      : "") + funny.map((e) => `<p>${ico("smile")}${esc(e.by || "")} ${esc(e.date)}：${esc(e.funny)}</p>`).join("") ||
-    '<p class="sub">這個月還沒有日記。</p>';
+      : "") +
+      funny
+        .map((e) => `<p>${ico("smile")}${esc(e.by || "")} ${esc(shortDate(e.date))}：${esc(e.funny)}</p>`)
+        .join("") || '<p class="sub">這個月還沒有日記。</p>';
 }
 $("mPick").onchange = renderMonth;
 window.addEventListener(
@@ -12527,7 +12529,8 @@ function safeRun(fn) {
 }
 // 打開網站閒下來時，先在背景一頁一頁把各分頁畫好（每次手機有空才畫一頁，不搶時間），第一次切過去就不會頓一下
 const prerender = new Set();
-const PRE_VIEWS = ["quests", "wishes", "draw", "memories", "ladder", "photos", "calendar", "book"];
+// 回憶書不先畫：它打開時才去抓那個月的資料（renderBook 沒打開就不畫），先畫會被記成「畫過了」而變空白
+const PRE_VIEWS = ["quests", "wishes", "draw", "memories", "ladder", "photos", "calendar"];
 function prerenderIdle() {
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 400));
   let i = 0;

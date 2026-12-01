@@ -1767,3 +1767,7 @@ body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--
 .wd-bar b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--pink),var(--gold))}
 /* 月度回顧 9 格（多了「想你」）：排成 3×3，不要最後一排只剩一格 */
 .stats:has(> :nth-child(9):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* 換裝間季節限定 4 格：一排 4 格，不要第 4 格自己掉到下一排 */
+.wd-sh+.wd-items{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wd-sh+.wd-items .wd-it span{font-size:11px}
