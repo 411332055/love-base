@@ -1075,3 +1075,64 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
    輸入暗號時跳出鍵盤：暗號畫面縮到鍵盤上面、可以捲，「進入基地」按鈕找得到 */
 :root.kb-up .gate{padding-bottom:calc(16px + var(--kb,0px));overflow-y:auto;place-items:end center}
 .gate .sub{text-wrap:balance;word-break:keep-all}
+/* ===== 慶祝畫面（解鎖新稱號、生日、週年、紀念日）：中間一張卡片彈出來＋彩帶落下 ===== */
+.party{position:fixed;inset:0;z-index:52;display:grid;place-items:center;padding:24px;background:rgba(10,5,10,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .25s ease;overflow:hidden}
+.party.show{opacity:1}
+.party-card{position:relative;z-index:1;width:min(340px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:30px 22px 20px;border-radius:28px;background:var(--glass-bg);border:.5px solid var(--line);box-shadow:var(--card-shadow),0 30px 70px -20px rgba(235,69,126,.45);transform:translate3d(0,24px,0) scale(.86);transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.party.show .party-card{transform:none}
+.party-card h2{font-size:22px;line-height:1.3;margin:6px 0 0;text-wrap:balance;word-break:keep-all}
+.party-card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.55;text-wrap:balance;word-break:keep-all}
+.party-card .btn{align-self:stretch;justify-content:center;margin-top:8px;padding:12px 20px;font-size:15px}
+.party-card .btn.ghost{margin-top:0}
+.party-ic{width:84px;height:84px;border-radius:26px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#ff6b9e,var(--pink));box-shadow:0 12px 30px -8px color-mix(in srgb,var(--pink) 70%,transparent);animation:partyPop .9s cubic-bezier(.34,1.56,.64,1) .15s both,partyBob 2.4s ease-in-out 1.1s infinite}
+.party.tone-gold .party-ic{background:linear-gradient(145deg,#ffc94d,#ff9f0a);box-shadow:0 12px 30px -8px rgba(255,159,10,.6)}
+.party.tone-ice .party-ic{background:linear-gradient(145deg,#7fd3ff,#0a84ff);box-shadow:0 12px 30px -8px rgba(10,132,255,.55)}
+.party-ic svg.ic{width:46px;height:46px;stroke-width:1.8;color:#fff}
+/* 稱號圖示本來是小方塊，在慶祝畫面放大 */
+.party-ic .ti{transform:scale(2.1)}
+@keyframes partyPop{0%{transform:scale(.2) rotate(-25deg);opacity:0}60%{transform:scale(1.15) rotate(6deg);opacity:1}100%{transform:none}}
+@keyframes partyBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-3deg)}}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-16px;opacity:0;will-change:transform,opacity;animation:confFall var(--d) cubic-bezier(.25,.6,.45,1) var(--dl) forwards}
+@keyframes confFall{0%{opacity:1;transform:translate3d(0,0,0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),105vh,0) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.party-ic{animation:none}.party-card{transition:none}}
+/* 特別的日子：首頁卡片外框帶粉紅光暈，「在一起第 N 天」的數字一閃一閃（用 filter，閒置也不用一直重畫） */
+.hud.party-day{box-shadow:var(--card-shadow),0 0 0 1.5px color-mix(in srgb,var(--pink) 45%,transparent),0 10px 34px -6px color-mix(in srgb,var(--pink) 45%,transparent)}
+.hud.party-day .anniv .num{animation:dayGlow 2.4s ease-in-out infinite}
+@keyframes dayGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,105,160,0))}50%{filter:drop-shadow(0 0 9px rgba(255,105,160,.85))}}
+/* 照片牆上面：篩選（全部／我的／對方的／有一句話）＋輪播按鈕 */
+.ph-tools{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.ph-tools .filter{flex:1;min-width:0}
+.ph-tools .filter button{padding-inline:6px;white-space:nowrap}
+.ph-play{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--pink)}
+.ph-play svg.ic{width:18px;height:18px;margin:0 0 0 2px}
+/* 今天的心情下面一排快速選：一行左右滑，不佔高度 */
+.mood-chips{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 2px;padding:2px 1px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mood-chips::-webkit-scrollbar{display:none}
+.mood-chips .chip{flex:none;padding:6px 12px;font-size:13px}
+/* ===== 照片輪播：全螢幕、照片淡入淡出加慢慢放大，下面是日期和那句話 ===== */
+.show-wrap{position:fixed;inset:0;z-index:42;background:#0b070a;color:#fff;overflow:hidden;touch-action:none;animation:lbBg .3s ease-out}
+.show-stage{position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+/* 模糊的背景鋪滿整個畫面，照片本身放在上下兩條字中間，不會被說明蓋到 */
+.show-stage img.blur{position:fixed}
+.show-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(1.02);transition:opacity 1.1s ease;will-change:transform,opacity}
+.show-stage img.on{opacity:1;animation:kenBurns var(--dur,4.6s) linear forwards}
+.show-stage img.blur{object-fit:cover;filter:blur(36px) brightness(.45) saturate(1.3);transform:scale(1.25)!important;animation:none!important}
+@keyframes kenBurns{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.1) translate3d(var(--kx,0),var(--ky,0),0)}}
+.show-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 0;z-index:2}
+.show-count{font-size:13px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums}
+.show-btn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.show-btn svg.ic{width:20px;height:20px}
+.show-cap{position:absolute;left:0;right:0;bottom:0;z-index:2;min-height:calc(118px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;justify-content:center;padding:12px 22px calc(14px + env(safe-area-inset-bottom,0px));text-align:center;text-wrap:balance;word-break:keep-all}
+.show-cap b{display:block;font-size:13px;font-weight:700;opacity:.8;margin-bottom:4px}
+.show-cap span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;font-weight:700;line-height:1.5;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.show-cap.fade{animation:capIn .9s ease both}
+@keyframes capIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+.show-bar{position:absolute;left:14px;right:14px;top:calc(4px + env(safe-area-inset-top,0px));height:3px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden;z-index:3}
+.show-bar i{display:block;height:100%;width:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+.show-bar i.run{animation:showBar var(--dur,4.6s) linear forwards}
+.show-wrap.paused .show-bar i,.show-wrap.paused .show-stage img.on{animation-play-state:paused}
+@keyframes showBar{to{transform:scaleX(1)}}
+.show-paused{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:2;animation:capIn .2s ease}
+.show-paused svg.ic{width:30px;height:30px;margin-left:4px}
+@media (prefers-reduced-motion:reduce){.show-stage img.on{animation:none}}

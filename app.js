@@ -84,6 +84,10 @@ const ICONS = {
   down: '<path d="M12 5l0 14"/><path d="M18 13l-6 6"/><path d="M6 13l6 6"/>',
   up: '<path d="M12 5l0 14"/><path d="M18 11l-6 -6"/><path d="M6 11l6 -6"/>',
   chevD: '<path d="M6 9l6 6l6 -6"/>',
+  cake: '<path d="M3 20h18v-8a3 3 0 0 0 -3 -3h-12a3 3 0 0 0 -3 3v8z"/><path d="M3 14.803c.312 .135 .654 .204 1 .197a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1c.35 .007 .692 -.062 1 -.197"/><path d="M12 4l1.465 1.638a2 2 0 1 1 -3.015 .099l1.55 -1.737z"/>',
+  play: '<path d="M7 4v16l13 -8z"/>',
+  pause:
+    '<path d="M6 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/><path d="M14 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/>',
   mail: '<path d="M10 19h-5a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4"/><path d="M3 7l9 6l9 -6"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296z"/>',
   chevU: '<path d="M6 15l6 -6l6 6"/>',
   download: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/>',
@@ -402,6 +406,77 @@ function iosHaptic() {
   } catch (e) {}
 }
 let lastHaptic = 0;
+// ===== 慶祝畫面（解鎖新稱號、生日、週年、紀念日）=====
+// 全螢幕撒彩帶＋中間一張卡片彈出來；同時有好幾個就排隊一個一個播；開了「減少動態效果」就不撒彩帶
+// opt：{ icon: 圖示 HTML, title, sub, btn: 主按鈕字, act: 按主按鈕要做的事, tone: "pink"|"gold"|"ice" }
+const partyQ = [];
+let partyOn = false;
+function celebrate(opt) {
+  partyQ.push(opt);
+  if (!partyOn) nextParty();
+}
+function confettiBurst(box, n = 46) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cols = ["var(--pink)", "var(--gold)", "var(--ice)", "var(--leaf)", "#ff9fc4", "#ffd36e"];
+  let h = "";
+  for (let i = 0; i < n; i++) {
+    const x = (Math.random() * 100).toFixed(1),
+      dx = ((Math.random() - 0.5) * 40).toFixed(1),
+      r = Math.round(Math.random() * 720 - 360),
+      d = (1.6 + Math.random() * 1.4).toFixed(2),
+      dl = (Math.random() * 0.5).toFixed(2),
+      w = 6 + Math.round(Math.random() * 6),
+      round = Math.random() < 0.35;
+    h += `<i style="left:${x}%;--dx:${dx}vw;--r:${r}deg;--d:${d}s;--dl:${dl}s;width:${w}px;height:${round ? w : Math.round(w * 0.45)}px;background:${cols[i % cols.length]};border-radius:${round ? "50%" : "2px"}"></i>`;
+  }
+  const c = document.createElement("div");
+  c.className = "confetti";
+  c.innerHTML = h; // esc-ok: 只有數字和固定的顏色
+  box.append(c);
+  setTimeout(() => c.remove(), 3600);
+}
+function nextParty() {
+  // 開場動畫還在播、或網站在背景：等一下再出來
+  if (document.documentElement.classList.contains("boot-in") || document.hidden) {
+    partyOn = true;
+    setTimeout(nextParty, 400);
+    return;
+  }
+  const opt = partyQ.shift();
+  if (!opt) {
+    partyOn = false;
+    return;
+  }
+  partyOn = true;
+  const box = document.createElement("div");
+  box.className = "party" + (opt.tone ? " tone-" + opt.tone : "");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", opt.title);
+  box.innerHTML =
+    `<div class="party-card"><div class="party-ic"${opt.color ? ` style="background:${opt.color}"` : ""}>${opt.icon}</div><h2>${esc(opt.title)}</h2>` +
+    (opt.sub ? `<p>${esc(opt.sub)}</p>` : "") +
+    `<button class="btn" type="button" data-party-go>${esc(opt.btn || "好耶")}</button>` +
+    (opt.act ? `<button class="btn ghost" type="button" data-party-x>之後再說</button>` : "") +
+    `</div>`;
+  document.body.append(box);
+  haptic(40);
+  requestAnimationFrame(() => box.classList.add("show"));
+  confettiBurst(box);
+  const t2 = setTimeout(() => confettiBurst(box, 30), 900);
+  const close = (go) => {
+    clearTimeout(t2);
+    box.classList.remove("show");
+    setTimeout(() => {
+      box.remove();
+      if (go && opt.act) opt.act();
+      setTimeout(nextParty, 250);
+    }, 260);
+  };
+  box.querySelector("[data-party-go]").onclick = () => close(true);
+  const x = box.querySelector("[data-party-x]");
+  if (x) x.onclick = () => close(false);
+  box.addEventListener("click", (e) => e.target === box && close(false));
+}
 function haptic(ms = 22) {
   if (!hapticOn) return;
   const now = Date.now();
@@ -901,6 +976,69 @@ function renderHUD() {
     .map((t) => rung(t))
     .join("");
   $("ladderN").textContent = `${TITLES.length - 1} 個`;
+  checkTitleUp(cur, next);
+}
+// 週年回顧：先打開回憶書的年度總結（之後換成一頁一頁滑的回顧）
+function openRecap() {
+  openFor("book");
+  history.pushState(null, "", "#book");
+  setTimeout(() => {
+    const y = document.querySelector('#bookMode [data-m="year"]');
+    if (y && y.getAttribute("aria-pressed") !== "true") y.click();
+  }, 120);
+}
+// 特別的日子（週年、生日、紀念日、滿月、七夕，跟月曆標的一樣）：打開網站時慶祝一次（每台手機一天一次），首頁卡片那天會發光
+const PARTY_DAY_KEY = "love-base-party-day";
+function maybeDayParty() {
+  if (!dataReady) return;
+  const tk = key(today()),
+    sp = specialOf(tk);
+  $("top").classList.toggle("party-day", !!sp);
+  if (!sp || lsGet(PARTY_DAY_KEY) === tk) return;
+  lsSet(PARTY_DAY_KEY, tk);
+  const me = myName(),
+    n = Math.round((fromKey(tk) - LOVE_START) / 864e5) + 1,
+    t = sp.text;
+  if (/週年/.test(t)) {
+    const y = parseInt(t, 10);
+    celebrate({
+      icon: ico("confetti"),
+      title: `在一起 ${y} 週年！`,
+      sub: `一起走過 ${n - 1} 天，謝謝你一直都在`,
+      btn: "看這一年的回顧",
+      act: () => openRecap(y),
+    });
+  } else if (/生日/.test(t)) {
+    const mine = t.includes(me),
+      other = NAMES.filter((x) => x !== me && t.includes(x)).join("、");
+    celebrate({
+      icon: ico("cake"),
+      tone: "gold",
+      title: mine ? `生日快樂，${me}！` : `今天是${other}的生日！`,
+      sub: mine ? (other ? `也祝${other}生日快樂！` : "今天是屬於你的日子") : `記得跟${other}說生日快樂`,
+    });
+  } else if (/七夕/.test(t)) celebrate({ icon: ico("sparkles"), title: "七夕情人節快樂", sub: "今天要記得說我愛你" });
+  else celebrate({ icon: ico("heart"), title: `${t}！`, sub: "謝謝你們每一天都在" });
+}
+// 升到新稱號就慶祝一次（每台手機各自記住看過的最高稱號；第一次打開只記下來、不慶祝；XP 變少再升回來也不重播）
+const TITLE_SEEN_KEY = "love-base-title-seen";
+function checkTitleUp(cur, next) {
+  if (!dataReady) return;
+  const i = cur ? TITLES.indexOf(cur) : -1,
+    seen = lsGet(TITLE_SEEN_KEY);
+  if (seen === "" || i <= +seen) {
+    if (seen === "") lsSet(TITLE_SEEN_KEY, String(i));
+    return;
+  }
+  lsSet(TITLE_SEEN_KEY, String(i));
+  celebrate({
+    icon: ico(cur[2]),
+    color: cur[3],
+    tone: "gold",
+    title: `解鎖新稱號「${cur[1]}」`,
+    sub: next ? `累積到 ${cur[0]} XP 了！下一個是「${next[1]}」` : `累積到 ${cur[0]} XP，已經是最高的稱號了！`,
+    btn: "好耶",
+  });
 }
 
 // 星期日的「寫這週回顧」（在月曆頁的每週回顧裡）
@@ -1273,8 +1411,24 @@ function renderTodayPhotos() {
     };
   });
 }
-let wallHtml = "";
+let wallHtml = "",
+  phFilter = "all";
 const wallDayHtml = new Map(); // 照片牆每一天那組目前畫的 HTML，用來判斷哪一天要重畫
+$("phFilter").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-pf]");
+  if (!b || b.dataset.pf === phFilter) return;
+  phFilter = b.dataset.pf;
+  $("phFilter")
+    .querySelectorAll("[data-pf]")
+    .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  haptic(12);
+  renderWall();
+  // 篩選後照片太少、底部就在眼前：接著載入更早的照片
+  requestAnimationFrame(() => {
+    const m = $("wallMore");
+    if (!m.hidden && m.offsetParent && m.getBoundingClientRect().top < innerHeight + 800) loadMorePhotos();
+  });
+});
 function renderWall() {
   const w = $("wall");
   if (!db) {
@@ -1292,8 +1446,19 @@ function renderWall() {
     $("wallMore").hidden = true;
     return;
   }
+  // 照片牆篩選：全部／我的／對方的／有寫一句話的
+  const me = myName(),
+    shown = photos.filter((p) =>
+      phFilter === "me" ? p.by === me : phFilter === "them" ? p.by && p.by !== me : phFilter === "cap" ? !!p.cap : true,
+    );
+  if (!shown.length) {
+    w.innerHTML = `<div class="empty">${phFilter === "cap" ? "還沒有寫了一句話的照片。" : phFilter === "me" ? "你還沒傳過照片。" : "對方還沒傳過照片。"}</div>`;
+    wallHtml = "";
+    $("wallMore").hidden = photoRawCount < photoLimit;
+    return;
+  }
   const byDay = new Map();
-  photos.forEach((p) => {
+  shown.forEach((p) => {
     if (!byDay.has(p.date)) byDay.set(p.date, []);
     byDay.get(p.date).push(p);
   });
@@ -2263,6 +2428,170 @@ function closePhoto() {
   lbBaseCount = "";
   $("lbImg").removeAttribute("src");
 }
+// ===== 照片輪播 =====
+// 照片牆按 ▷：照現在的篩選，從最舊播到最新（像在看我們的故事）；每張 4.6 秒，照片淡入淡出加慢慢放大
+// 點畫面暫停／繼續，左右滑換張，✕ 或返回鍵結束；會先載好下一張的大圖
+const SHOW_MS = 4600;
+let show = null;
+function startShow(list) {
+  if (!list.length) {
+    toast("還沒有照片可以播");
+    return;
+  }
+  show = { list, i: 0, t: 0, paused: false };
+  const w = $("slideshow");
+  w.hidden = false;
+  w.classList.remove("paused");
+  $("showPaused").hidden = true;
+  $("showStage").innerHTML = "";
+  document.documentElement.classList.add("lb-lock");
+  history.pushState({ show: 1 }, "", location.hash);
+  w.style.setProperty("--dur", SHOW_MS + "ms");
+  showGo(0);
+}
+function stopShow() {
+  if (!show) return;
+  clearTimeout(show.t);
+  show = null;
+  $("slideshow").hidden = true;
+  $("showStage").innerHTML = "";
+  document.documentElement.classList.remove("lb-lock");
+}
+function stopShowByUser() {
+  if (history.state && history.state.show) history.back();
+  else stopShow();
+}
+async function showGo(i) {
+  if (!show) return;
+  const s = show;
+  s.i = (i + s.list.length) % s.list.length;
+  clearTimeout(s.t);
+  const p = s.list[s.i],
+    my = s.i;
+  // 先放縮圖（馬上有東西），大圖到了再換上去
+  const stage = $("showStage"),
+    bg = document.createElement("img"),
+    im = document.createElement("img");
+  bg.className = "blur";
+  bg.alt = "";
+  bg.src = picCache.get(p.id) || p.th;
+  im.alt = p.cap || `${p.by} 的照片`;
+  im.src = picCache.get(p.id) || p.th;
+  const dir = s.i % 4;
+  im.style.setProperty("--kx", ["-2%", "2%", "1.5%", "-1.5%"][dir]);
+  im.style.setProperty("--ky", ["-1.5%", "1%", "-1%", "1.5%"][dir]);
+  stage.append(bg, im);
+  requestAnimationFrame(() => {
+    bg.classList.add("on");
+    im.classList.add("on");
+  });
+  // 舊的那兩張淡出後拿掉
+  [...stage.children].slice(0, -2).forEach((x) => {
+    x.classList.remove("on");
+    x.style.opacity = "0";
+    setTimeout(() => x.remove(), 1200);
+  });
+  fetchPicImg(p.id)
+    .then((img) => {
+      if (img && show === s && s.i === my) {
+        im.src = img;
+        bg.src = img;
+      }
+    })
+    .catch(() => {});
+  const nx = s.list[(s.i + 1) % s.list.length];
+  if (nx) fetchPicImg(nx.id).catch(() => {});
+  $("showCount").textContent = `${s.i + 1} / ${s.list.length}`;
+  const cap = $("showCap");
+  cap.innerHTML = `<b>${esc(mdw(p.date))} · ${esc(p.by || "")}</b>${p.cap ? `<span>${esc(p.cap)}</span>` : ""}`;
+  cap.classList.remove("fade");
+  void cap.offsetWidth;
+  cap.classList.add("fade");
+  const bar = $("showBar");
+  bar.classList.remove("run");
+  void bar.offsetWidth;
+  bar.classList.add("run");
+  if (!s.paused) s.t = setTimeout(() => showGo(s.i + 1), SHOW_MS);
+}
+function showToggle() {
+  if (!show) return;
+  show.paused = !show.paused;
+  $("slideshow").classList.toggle("paused", show.paused);
+  $("showPaused").hidden = !show.paused;
+  haptic(12);
+  clearTimeout(show.t);
+  if (!show.paused) showGo(show.i + 1);
+}
+$("phPlay").onclick = () => {
+  const me = myName(),
+    list = photos
+      .filter((p) =>
+        phFilter === "me"
+          ? p.by === me
+          : phFilter === "them"
+            ? p.by && p.by !== me
+            : phFilter === "cap"
+              ? !!p.cap
+              : true,
+      )
+      .slice()
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.at).localeCompare(String(b.at)));
+  startShow(list);
+};
+$("showClose").onclick = (e) => {
+  e.stopPropagation();
+  stopShowByUser();
+};
+(() => {
+  const w = $("slideshow");
+  let x0 = null,
+    y0 = 0;
+  w.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.target.closest(".show-btn")) return;
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
+    },
+    { passive: true },
+  );
+  w.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0],
+      dx = t.clientX - x0,
+      dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      e.preventDefault();
+      haptic(10);
+      showGo(show.i + (dx < 0 ? 1 : -1));
+    } else if (dy > 90 && dy > Math.abs(dx)) {
+      e.preventDefault();
+      stopShowByUser();
+    } else if (Math.hypot(dx, dy) < 10) {
+      e.preventDefault();
+      showToggle();
+    }
+  });
+  // 電腦：點畫面暫停、方向鍵換張、Esc 結束
+  w.addEventListener("click", (e) => {
+    if (e.target.closest(".show-btn")) return;
+    showToggle();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!show) return;
+    if (e.key === "Escape") stopShowByUser();
+    else if (e.key === "ArrowRight") showGo(show.i + 1);
+    else if (e.key === "ArrowLeft") showGo(show.i - 1);
+    else if (e.key === " ") {
+      e.preventDefault();
+      showToggle();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (show && document.hidden && !show.paused) showToggle();
+  });
+})();
 // 使用者自己關大圖時，順便退掉打開時加的那一筆返回紀錄（Android 返回手勢會先關大圖）
 function closePhotoByUser() {
   if (history.state && history.state.lb) history.back();
@@ -2521,6 +2850,33 @@ async function delEntry(id) {
 
 let happy = 0,
   editId = null;
+// 今天的心情：下面一排可以直接點的心情，點了填進去（點兩個會用「、」接起來，再點一次拿掉），之後還能自己補字
+const MOODS = ["開心", "超幸福", "想你", "累累的", "平靜", "興奮", "有點煩", "難過"];
+$("moodChips").innerHTML = MOODS.map(
+  (m) => `<button type="button" class="chip" data-mood="${m}" aria-pressed="false">${m}</button>`,
+).join(""); // esc-ok: 固定的字
+const moodParts = () =>
+  $("dMood")
+    .value.split(/[、,，\s]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+function syncMoodChips() {
+  const on = new Set(moodParts());
+  $("moodChips")
+    .querySelectorAll("[data-mood]")
+    .forEach((b) => b.setAttribute("aria-pressed", String(on.has(b.dataset.mood))));
+}
+$("moodChips").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-mood]");
+  if (!b) return;
+  const m = b.dataset.mood,
+    parts = moodParts(),
+    next = parts.includes(m) ? parts.filter((x) => x !== m) : parts.concat(m);
+  $("dMood").value = next.join("、").slice(0, 60);
+  $("dMood").dispatchEvent(new Event("input", { bubbles: true })); // 讓草稿照常存
+  haptic(10);
+});
+$("dMood").addEventListener("input", syncMoodChips);
 const FIELDS = { dMood: "mood", dFood: "food", dFunny: "funny", dSay: "say", dS1: "s1", dS2: "s2" };
 function clearPromptHint() {
   if (!$("dPromptHint")) return;
@@ -2533,6 +2889,7 @@ function syncDiaryMore() {
 }
 function resetDiaryFields() {
   for (const el of Object.keys(FIELDS)) $(el).value = "";
+  syncMoodChips();
   $("dFunny").closest("label").hidden = true;
   $("dS1").closest(".summary").hidden = true;
   $("dDate").value = key(today());
@@ -2550,6 +2907,7 @@ function startEdit(id) {
   renderDiaryToday();
   $("dDate").value = e.date || key(today());
   for (const [el, f] of Object.entries(FIELDS)) $(el).value = e[f] || "";
+  syncMoodChips();
   $("dFunny").closest("label").hidden = !e.funny;
   $("dS1").closest(".summary").hidden = !(e.s1 || e.s2);
   happy = Number(e.happy) || 0;
@@ -5681,6 +6039,7 @@ function restoreDraft() {
   if (!d) return;
   $("dDate").value = d.date || key(today());
   for (const [el, f] of Object.entries(FIELDS)) $(el).value = d[f] || "";
+  syncMoodChips();
   $("dFunny").closest("label").hidden = !d.funny;
   $("dS1").closest(".summary").hidden = !(d.s1 || d.s2);
   happy = Number(d.happy) || 0;
@@ -6364,6 +6723,10 @@ document.addEventListener("click", (ev) => {
   history.pushState(null, "", "#" + id);
 });
 window.addEventListener("popstate", () => {
+  if (!$("slideshow").hidden) {
+    stopShow();
+    return;
+  }
   if (!$("lightbox").hidden) {
     closePhoto();
     return;
@@ -7435,16 +7798,34 @@ function renderPlanNudge() {
       .sort((a, b) => b.date.localeCompare(a.date)),
     nm = (d) => (d.title ? `「${String(d.title).slice(0, 16)}」` : ""),
     n = (d) => ((d.stops || []).length ? `，${d.stops.length} 站` : "，行程還沒排"),
+    // 今天有約會、已經傍晚 6 點後：提醒把今天的照片傳上去、變成回憶
+    tonight = new Date().getHours() >= 18 ? datesOn(tk).filter((d) => !d.done) : [],
     text = tm.length
       ? `🗓️ 明天 ${mdw(tmr)} 要約會${tm.map((d) => nm(d) + n(d)).join("、")}`
-      : late.length
-        ? `💞 ${mdw(late[0].date)} 的約會${nm(late[0])}結束了嗎？去按「變成回憶」，排進去的願望會一起完成`
-        : "",
-    tag = (tm.length ? tmr : "late") + ":" + [...tm, ...late].map((d) => d.id).join(",");
-  setNudge("planNudge", !!(text && dataReady && lsGet(PLAN_SEEN) !== tag), text, "wishes", "看約會", "知道了", () => {
-    lsSet(PLAN_SEEN, tag);
-    renderPlanNudge();
-  });
+      : tonight.length
+        ? `💞 今天的約會${nm(tonight[0])}開心嗎？傳幾張照片，再按「變成回憶」收進月曆`
+        : late.length
+          ? `💞 ${mdw(late[0].date)} 的約會${nm(late[0])}結束了嗎？去按「變成回憶」，排進去的願望會一起完成`
+          : "",
+    tag =
+      (tm.length ? tmr : tonight.length ? "tonight" : "late") +
+      ":" +
+      [...tm, ...(tm.length ? [] : tonight), ...late].map((d) => d.id).join(","),
+    goDate = !tm.length && (tonight[0] || late[0]);
+  setNudge(
+    "planNudge",
+    !!(text && dataReady && lsGet(PLAN_SEEN) !== tag),
+    text,
+    "wishes",
+    tonight.length && !tm.length ? "去看看" : "看約會",
+    "知道了",
+    () => {
+      lsSet(PLAN_SEEN, tag);
+      renderPlanNudge();
+    },
+    // 點了直接捲到那張約會卡（會閃一下）
+    goDate ? () => setTimeout(() => scrollToDate(goDate.id), 450) : undefined,
+  );
   const rid = "plan-" + tmr;
   if (!tm.length || !db || !dataReady || renderPlanNudge.sent === rid || store.remind.some((r) => r.id === rid)) return;
   renderPlanNudge.sent = rid;
@@ -8740,6 +9121,7 @@ function checkRollover() {
     calMonth = nk.slice(0, 7);
   }
   renderAll();
+  maybeDayParty(); // 開著網站跨過午夜：新的一天是特別的日子也會慶祝
 }
 let swReg = null;
 document.addEventListener("visibilitychange", () => {
@@ -8762,7 +9144,15 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 window.addEventListener("focus", checkRollover);
-setInterval(checkRollover, 30000);
+setInterval(() => {
+  checkRollover();
+  // 跨過傍晚 6 點：今天有約會的話，今天頁的「補回憶」提醒要跳出來
+  const h = new Date().getHours();
+  if (h !== checkRollover.lastH) {
+    checkRollover.lastH = h;
+    if (h === 18 && dataReady) renderPlanNudge();
+  }
+}, 30000);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker
@@ -9787,6 +10177,7 @@ $("logout").onclick = () => {
       R.classList.add("ready");
       prerenderIdle();
       setTimeout(origWarm, 3000); // 先叫醒 Google 的程式，之後下載原圖不用等它睡醒
+      setTimeout(maybeDayParty, 600);
       setTimeout(prefetchPartnerOrigs, 8000);
       updateSyncStatus();
       renderToday();
