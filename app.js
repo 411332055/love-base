@@ -7605,11 +7605,8 @@ function renderCalendar() {
       `${k > tk && !datesOn(k).length ? ' data-later=""' : ""}` +
       `${avg ? ` style="--hp:${((avg - 1) / 9).toFixed(2)}" data-hp="${avg.toFixed(1)}"` : ""}>` +
       `${sp ? `<span class="cal-sp" aria-hidden="true">${emoIco(sp.emo)}</span>` : ""}${d}` +
-      // 兩個人都完成的日子整格填滿粉紅＋小愛心，就不再多畫「一起完成」那顆點
-      `<span class="dots">${marks
-        .filter((x) => !(x[1] === "task" && together.has(k)))
-        .map((x) => `<i class="d-${x[1]}"></i>`)
-        .join("")}</span>` +
+      // 兩個人都完成的日子整格填滿粉紅（不畫愛心），點點照常畫，跟下面的圖例對得上
+      `<span class="dots">${marks.map((x) => `<i class="d-${x[1]}"></i>`).join("")}</span>` +
       `</button>`;
   }
   $("calGrid").innerHTML = h;
