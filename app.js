@@ -1050,11 +1050,9 @@ async function saveBday(n) {
 }
 function renderAnniv() {
   const t = today(),
-    left = Math.round((nextAnniv() - t) / 864e5),
     n = Math.round((t - LOVE_START) / 864e5) + 1;
   const isDay = t > LOVE_START && t.getMonth() === LOVE_START.getMonth() && t.getDate() === LOVE_START.getDate();
-  const special = [30, 50, 100, 200, 300, 500, 520, 600, 700, 800, 900, 1000, 1314];
-  const isMile = special.includes(n) || (n >= 100 && n % 100 === 0);
+  const isMile = MILE_DAYS.includes(n) || (n >= 100 && n % 100 === 0);
   $("anniv").innerHTML =
     (isDay
       ? `${ico("sparkles")}今天是我們的 ${t.getFullYear() - LOVE_START.getFullYear()} 週年！`
@@ -8560,7 +8558,7 @@ function renderHug() {
     other = NAMES.find((x) => x !== me);
   $("hugN").textContent =
     mc[me] || mc[other]
-      ? `這個月：你想了 ${mc[me] || 0} 次、${nameOf(other)}想了 ${mc[other] || 0} 次${n ? ` · 一共抱了 ${n} 次` : ""}`
+      ? `這個月：你想了 ${mc[me] || 0} 次・${nameOf(other)}想了 ${mc[other] || 0} 次${n ? `・抱了 ${n} 次` : ""}`
       : n
         ? `已經抱了 ${n} 次`
         : "";
@@ -10009,7 +10007,6 @@ function entryExtras(e, where) {
     ? `<button type="button" class="btn ghost" data-addph="${esc(e.id)}" ${diaryUp === e.id ? "disabled" : ""}` +
       `>${diaryUp === e.id ? upLabel : ico("camera") + "加照片"}</button>`
     : "";
-  const acts = "";
   const reactBtns = [...new Set([...REACTS, ...emos.map((r) => reN(r.text)).filter((t) => MORE_REACTS.includes(t))])]
     .map((em) => {
       const who = [

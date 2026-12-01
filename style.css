@@ -247,8 +247,6 @@ textarea{resize:none;min-height:44px;overflow:hidden;line-height:1.55}
 .entry dd{margin:0;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .entry blockquote{position:relative;white-space:pre-wrap;margin:6px 0 2px;padding:11px 14px 11px 32px;background:linear-gradient(135deg,var(--pink-soft),color-mix(in srgb,var(--gold-soft) 42%,var(--surface)));border:1px solid color-mix(in srgb,var(--pink) 28%,var(--line));box-shadow:var(--glass-rim);border-radius:15px;font-weight:500}
 .entry blockquote::before{content:"❝";position:absolute;left:10px;top:6px;font-size:20px;line-height:1;color:var(--pink);opacity:.5;pointer-events:none}
-.entry .acts{display:flex;gap:8px;justify-content:flex-end}
-.entry .acts .btn{font-size:12px}
 .edited{font-size:12px;color:var(--muted)}
 form.diary.editing{border:1.5px solid var(--pink)}
 .editbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--pink-soft);color:var(--pink);font-weight:700;border-radius:12px;padding:8px 12px;font-size:14px}
@@ -434,7 +432,7 @@ mark.hl{background:color-mix(in srgb,var(--gold) 42%,transparent);color:inherit;
 .hug-msg p{margin:0;font-size:14px;font-weight:500}
 .hug-msg small{display:block;font-size:12px;color:var(--muted)}
 .hug-msg .btn{padding:6px 14px;font-size:13px}
-.hug-foot{font-size:12px;color:var(--muted);text-align:right}
+.hug-foot{font-size:12px;color:var(--muted);text-align:right;min-width:0;text-wrap:balance}
 .todo{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--card-shadow)}
 .todo h3{font-size:15px;font-weight:800}
 .todo .row.between{margin-bottom:4px}
@@ -566,7 +564,6 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .reply-bar>.btn{flex:none}
 .entry-acts{display:flex;gap:6px;align-items:center;margin-top:10px;padding-top:9px;border-top:.5px solid var(--line)}
 .entry-acts:empty{display:none}
-.entry-acts .acts{margin-left:auto;gap:6px}
 .entry-acts .btn{font-size:12px;padding:3px 11px;min-height:28px;color:var(--muted);font-weight:600}
 .entry-acts .btn.del{color:color-mix(in srgb,var(--pink) 70%,var(--muted))}
 .reply-bar .btn{font-size:13px;padding:4px 12px}
@@ -639,7 +636,7 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .done-line{color:var(--ok);font-weight:700}
 
 .hug.mini{background:none;border:0;box-shadow:none;padding:0;flex-direction:row;align-items:center;justify-content:space-between}
-#menuBtn{align-self:flex-start;font-size:13px;padding:7px 14px}
+#menuBtn{align-self:flex-start;font-size:13px;padding:7px 14px;white-space:nowrap;flex:none}
 #hugClose{padding:0 14px}
 .btn.ghost.small{font-size:12px;padding:5px 11px}
 
@@ -765,8 +762,8 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 @media (max-width:370px){.stats{gap:6px}.stat{padding:9px 4px 8px}.stat span{font-size:12px}}
 @media (max-width:330px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 手指好按：小按鈕看起來一樣大，但能點到的範圍上下各多 8px（至少約 44px 高） */
-.react-btn,.reply-bar .btn,.acts .btn,.entry-acts .btn,.wish .del,.layout-acts .btn,.btn.small,.row .btn,.hug-msg .btn,#streak .btn,.dc-more,.gift-chk{position:relative}
-.react-btn::before,.reply-bar .btn::before,.acts .btn::before,.entry-acts .btn::before,.wish .del::before,.layout-acts .btn::before,.btn.small::before,.row .btn::before,.hug-msg .btn::before,#streak .btn::before,.chart .tip::before{content:"";position:absolute;inset:-10px -2px}
+.react-btn,.reply-bar .btn,.entry-acts .btn,.wish .del,.layout-acts .btn,.btn.small,.row .btn,.hug-msg .btn,#streak .btn,.dc-more,.gift-chk{position:relative}
+.react-btn::before,.reply-bar .btn::before,.entry-acts .btn::before,.wish .del::before,.layout-acts .btn::before,.btn.small::before,.row .btn::before,.hug-msg .btn::before,#streak .btn::before,.chart .tip::before{content:"";position:absolute;inset:-10px -2px}
 .dc-more::before,.gift-chk::before,.ph-edit::before,.stop-map::before{content:"";position:absolute;inset:-8px}
 .filter button{position:relative;z-index:1;flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--fg);border-radius:99px;padding:7px 4px;line-height:1.25;font-size:13.5px;font-weight:600;box-shadow:none;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none;-webkit-user-select:none;transition:color .16s ease,transform .22s cubic-bezier(.34,1.56,.64,1);padding-top:10px;padding-bottom:10px}
 details.rules>summary,details#prefs>summary{padding:10px 0;margin:-10px 0}
