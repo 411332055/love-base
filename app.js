@@ -1630,6 +1630,103 @@ function myPhotos(d) {
 function myPhoto(d) {
   return myPhotos(d)[0];
 }
+// ===== 縮圖把重點放中間 =====
+// 照片裁成方形或橫的時，預設切正中間，重點（一碗麵、人）常常被切掉。
+// 找重點：縮到 48 像素，每一點算「顏色鮮豔度＋邊緣多寡」（食物、人、花通常比桌面、牆、天空鮮豔、細節多），
+// 取分數前 30% 的點的重心，再往正中間拉一點點，得到 0～1 的位置（fx, fy）。
+// 新照片上傳時算好存在照片資料（兩個人看到一樣）；以前的照片第一次顯示時算，存在這台手機（love-base-focus）。
+function focusOf(img) {
+  try {
+    const W = 48,
+      k = W / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height),
+      w = Math.max(4, Math.round((img.naturalWidth || img.width) * k)),
+      h = Math.max(4, Math.round((img.naturalHeight || img.height) * k)),
+      cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data,
+      lum = new Float32Array(w * h),
+      e = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      const r = d[i * 4],
+        g = d[i * 4 + 1],
+        b = d[i * 4 + 2],
+        mx = Math.max(r, g, b),
+        mn = Math.min(r, g, b);
+      lum[i] = 0.3 * r + 0.59 * g + 0.11 * b;
+      e[i] = mx ? ((mx - mn) / mx) * (mx / 255) : 0; // 鮮豔度（暗的不算）
+    }
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x,
+          gx = lum[i + 1] - lum[i - 1],
+          gy = lum[i + w] - lum[i - w];
+        e[i] = e[i] * 0.6 + Math.min(1, Math.hypot(gx, gy) / 90) * 0.4;
+      }
+    const cut = [...e].sort((a, b) => a - b)[Math.floor(e.length * 0.7)];
+    let sx = 0,
+      sy = 0,
+      sw = 0;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const v = e[y * w + x] - cut;
+        if (v <= 0) continue;
+        sx += v * (x + 0.5);
+        sy += v * (y + 0.5);
+        sw += v;
+      }
+    if (!sw) return null;
+    const pull = (v) => Math.round((0.5 + (v - 0.5) * 0.85) * 100) / 100;
+    return [pull(sx / sw / w), pull(sy / sw / h)];
+  } catch (e) {
+    return null;
+  }
+}
+const FOCUS_KEY = "love-base-focus";
+let focusMap = null;
+function focusFor(id) {
+  const p = calAllPhotos().find((x) => x.id === id);
+  if (p && Number.isFinite(p.fx) && Number.isFinite(p.fy)) return [p.fx, p.fy];
+  focusMap ||= lsJson(FOCUS_KEY, {}) || {};
+  return focusMap[id] || null;
+}
+// 依照片和框的長寬比，換算 object-position，讓重點盡量在框的正中間
+function placeFocus(img, f) {
+  const nw = img.naturalWidth,
+    nh = img.naturalHeight,
+    bw = img.clientWidth,
+    bh = img.clientHeight;
+  if (!nw || !nh || !bw || !bh) return;
+  const ia = nw / nh,
+    ba = bw / bh,
+    pos = (c, r) => (r >= 0.999 ? 50 : Math.round(Math.max(0, Math.min(1, (c - r / 2) / (1 - r))) * 100));
+  img.style.objectPosition = ia > ba ? `${pos(f[0], ba / ia)}% 50%` : `50% ${pos(f[1], ia / ba)}%`;
+}
+document.addEventListener(
+  "load",
+  (ev) => {
+    const img = ev.target;
+    if (img.tagName !== "IMG") return;
+    const btn = img.closest("[data-open]");
+    if (!btn) return;
+    const id = btn.dataset.open;
+    let f = focusFor(id);
+    if (!f) {
+      f = focusOf(img);
+      if (!f) return;
+      focusMap ||= {};
+      focusMap[id] = f;
+      const ks = Object.keys(focusMap);
+      if (ks.length > 600) ks.slice(0, ks.length - 600).forEach((k) => delete focusMap[k]);
+      clearTimeout(focusFor.t);
+      focusFor.t = setTimeout(() => lsSet(FOCUS_KEY, JSON.stringify(focusMap)), 800);
+    }
+    placeFocus(img, f);
+  },
+  true,
+);
 function photoBtn(p, cls, editable = false, eager = false) {
   const editBadge = editable
     ? `<span class="ph-edit" role="button" tabindex="0" data-capedit="${esc(p.id)}" aria-label="${p.cap ? "修改這張照片的一句話" : "幫這張照片寫一句話"}" title="${p.cap ? "改這句話" : "寫一句話"}">${p.cap ? "💬" : "✏️"}</span>`
@@ -2219,17 +2316,19 @@ document.addEventListener("click", (ev) => {
 const newPhotoId = (date) => `${date}_${myName()}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 async function savePhoto(file, date, opt = {}) {
   const { im, url, close } = await loadImg(file);
-  let img, th;
+  let img, th, fc;
   try {
     img = await shrinkFull(im);
     await yieldFrame();
     th = await shrinkThumb(im);
+    fc = focusOf(im); // 縮圖的重點位置（兩個人看到的裁切一樣）
   } finally {
     if (close) close();
     else if (url) URL.revokeObjectURL(url);
   }
   const id = opt.id || newPhotoId(date);
   const meta = { date, by: myName(), th, cap: "", at: nowIso() };
+  if (fc) [meta.fx, meta.fy] = fc;
   if (opt.entry) meta.entry = opt.entry;
   // 同時寫入原圖、縮圖與每日打卡紀錄，確保弱網下 0.2 秒內全部鎖進本機離線佇列
   const pPic = db.collection("pics").doc(id).set({ img, date, by: myName() });
@@ -9571,9 +9670,16 @@ function renderOrigState() {
   if (!el) return;
   const url = origUrl();
   el.textContent = !url
-    ? "還沒設定：照片只有網站上壓小的版本（原圖在上傳的人自己的手機相簿裡）。"
-    : "已設定：新傳的照片原圖會存到 Google 雲端「戀愛基地原圖」資料夾。" +
-      (origPending ? `還有 ${origPending} 張原圖等著上傳（App 開著、有網路就會自動傳）。` : "");
+    ? "還沒設定，原圖只在上傳的人手機裡。"
+    : origPending
+      ? `還有 ${origPending} 張原圖等著上傳（有網路就會自動傳）。`
+      : "";
+  // 設定步驟收在「設定原圖小幫手」裡：還沒設定時自動打開
+  if ($("origSetupSt")) $("origSetupSt").innerHTML = url ? ico("check") + "已設定" : "尚未設定";
+  if ($("origSetup") && renderOrigState.had !== !!url) {
+    renderOrigState.had = !!url;
+    $("origSetup").open = !url;
+  }
   if ($("origN")) $("origN").textContent = url ? (origPending ? `上傳中 ${origPending}` : "已設定") : "";
   if ($("origUrlIn") && url && !$("origUrlIn").value) $("origUrlIn").value = url;
 }
