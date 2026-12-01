@@ -64,7 +64,7 @@ else ok(`版本號一致（v${sw}）`);
 // 4. 改了網站檔案卻沒有加版本號（跟上一筆提交比）
 try {
   const changed = execSync("git diff --name-only HEAD~1 HEAD", { stdio: "pipe" }).toString().split("\n");
-  const site = ["index.html", "style.css", "app.js", "app.min.js", "style.min.css", "manifest.webmanifest"].filter((f) => changed.includes(f));
+  const site = ["index.html", "style.css", "app.js", "book.js", "app.min.js", "style.min.css", "manifest.webmanifest"].filter((f) => changed.includes(f));
   if (site.length) {
     const prev = (execSync("git show HEAD~1:sw.js", { stdio: "pipe" })
       .toString()
@@ -79,12 +79,13 @@ try {
 // 4b. 壓縮版有沒有跟著原始檔重新產生（app.min.js、style.min.css 開頭記著原始檔的指紋）
 {
   const sha = (t) => require("crypto").createHash("sha1").update(t).digest("hex").slice(0, 12);
+  const rd = (f) => fs.readFileSync(f, "utf8");
   const stale = [
-    ["app.js", "app.min.js"],
-    ["style.css", "style.min.css"],
+    [rd("book.js") + "\n" + rd("app.js"), "app.min.js"],
+    [rd("style.css"), "style.min.css"],
   ].filter(([src, out]) => {
     const m = fs.existsSync(out) && fs.readFileSync(out, "utf8").slice(0, 200).match(/src:([0-9a-f]{12})/);
-    return !m || m[1] !== sha(fs.readFileSync(src, "utf8"));
+    return !m || m[1] !== sha(src);
   });
   if (stale.length) fail(`${stale.map((x) => x[1]).join("、")} 沒有跟著更新，請執行 node tools/build.mjs`);
   else ok("壓縮版（app.min.js、style.min.css）跟原始檔一致");

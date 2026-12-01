@@ -702,18 +702,6 @@ function unpackArch(v) {
     if (at < 0) arr.push({ id, ...item });
   });
 }
-// 備份檔用：把 done 裡的每月封存攤回一筆一筆（x~種類~id），原本就有的那筆優先
-function expandArchDone(done) {
-  const out = {};
-  Object.entries(done || {}).forEach(([k, v]) => {
-    if (!k.startsWith(ARCH_PREFIX)) return;
-    Object.entries(v?.items || {}).forEach(([ik, item]) => (out["x~" + ik] = item));
-  });
-  Object.entries(done || {}).forEach(([k, v]) => {
-    if (!k.startsWith(ARCH_PREFIX)) out[k] = v;
-  });
-  return out;
-}
 
 // 先放進畫面再存：按下去馬上看到結果，存檔在背景進行；存失敗就從畫面拿掉並丟出錯誤
 async function addDoc(c, data) {
@@ -6581,159 +6569,30 @@ function backupPayload(t) {
   return t.slice(a, t.indexOf("<" + "/script>", a));
 }
 function backupHtml(b) {
-  const live = (o) =>
-    Object.entries(o || {})
-      .map(([id, v]) => ({ id, ...v }))
-      .filter((x) => !x.trashed);
-  const done = expandArchDone(b.data.done);
-  const xs = (c) =>
-    Object.entries(done)
-      .filter(([k]) => k.startsWith(`x~${c}~`))
-      .map(([k, v]) => ({ id: k.split("~")[2], ...v }))
-      .filter((x) => !x.trashed)
-      .sort(byAt);
-  const diary = live(b.data.diary).sort((x, y) => (String(x.date) + x.at).localeCompare(String(y.date) + y.at)),
-    photos = live(b.data.photos).sort(byAt),
-    pics = b.data.pics || {},
-    imgSrc = (p) => pics[p.id]?.img || p.th,
-    replies = xs("replies"),
-    repliesByEntry = new Map(),
-    photosByEntry = new Map(),
-    dailyPhotosByKey = new Map(),
-    firstIds = new Set(),
-    seenFirst = new Set();
-  replies.forEach((r) => {
-    if (!repliesByEntry.has(r.entry)) repliesByEntry.set(r.entry, []);
-    repliesByEntry.get(r.entry).push(r);
-  });
-  photos.forEach((p) => {
-    if (p.entry) {
-      if (!photosByEntry.has(p.entry)) photosByEntry.set(p.entry, []);
-      photosByEntry.get(p.entry).push(p);
-    } else if (p.date && p.by) {
-      const k = p.date + "_" + p.by;
-      if (!dailyPhotosByKey.has(k)) dailyPhotosByKey.set(k, []);
-      dailyPhotosByKey.get(k).push(p);
-    }
-  });
-  for (const [k, list] of dailyPhotosByKey) list.sort((x, y) => (y.id === k) - (x.id === k) || byAt(x, y));
-  diary.forEach((e) => {
-    const k = e.date + "_" + e.by;
-    if (!seenFirst.has(k)) {
-      seenFirst.add(k);
-      firstIds.add(e.id);
-    }
-  });
-  const wk = "日一二三四五六",
-    tk = key(today());
-  const months = [...new Set(diary.map((e) => String(e.date).slice(0, 7)))];
-  const mName = (m) => {
-    const [y, mo] = m.split("-").map(Number);
-    return `${y} 年 ${mo} 月`;
-  };
-  const article = (e) => {
-    const dt = fromKey(e.date),
-      rs = repliesByEntry.get(e.id) || [],
-      texts = rs.filter((r) => r.kind === "text"),
-      first = firstIds.has(e.id);
-    const phs = [...(first ? dailyPhotosByKey.get(e.date + "_" + e.by) || [] : []), ...(photosByEntry.get(e.id) || [])];
-    return (
-      `<article><h3>${esc(e.date)}（${wk[dt.getDay()]}）<span>${esc(e.by || "未署名")}` +
-      `${e.happy ? ` · ${ico("star")}${esc(e.happy)}/10` : ""}</span></h3>` +
-      `<dl>${[
-        ["心情", e.mood],
-        ["吃了", e.food],
-        ["最好笑", e.funny],
-        ["想對你說", e.say],
-      ]
-        .filter((r) => r[1])
-        .map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`)
-        .join("")}` +
-      `</dl>${diaryQuote(e)}` +
-      `${phs.map((p) => `<img src="${esc(imgSrc(p))}" alt="當天的照片" loading="lazy" decoding="async">`).join("")}` +
-      `${texts.map((r) => `<p class="re"><b>${esc(r.by)}</b> ${esc(r.text)}</p>`).join("")}</article>`
-    );
-  };
-  const wishes = xs("wishes"),
-    caps = xs("capsules"),
-    rounds = xs("rounds"),
-    answers = xs("answers"),
-    ansByRound = new Map(),
-    wall = photos.filter((p) => !p.entry),
-    reviews = xs("reviews");
-  answers.forEach((a) => {
-    if (!ansByRound.has(a.round)) ansByRound.set(a.round, []);
-    ansByRound.get(a.round).push(a);
-  });
-  const passed = rounds.filter((r) => new Set((ansByRound.get(r.id) || []).map((a) => a.by)).size >= 2);
-  const part = (id, title, body) => (body ? `<section id="${id}"><h2>${title}</h2>${body}</section>` : "");
+  // 版面是 book.js 的 memoryBook（跟 Google 雲端每月自動備份同一套）；最後藏著還原用的完整資料
   const json = JSON.stringify(b).replace(/</g, "\\u003c");
-  return (
-    `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">` +
-    `<meta name="viewport" content="width=device-width,initial-scale=1"><title>戀愛基地備份 ${esc(dayOf(b.exportedAt))}` +
-    `</title><style>
-:root{color-scheme:light}body{margin:0;background:#fbf6f8;color:#2a1b25;font:16px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
-main{max-width:680px;margin:0 auto;padding:32px 16px 64px}h1{font-size:28px;margin:0}header p{margin:4px 0;color:#7c6672}
-nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0}nav a{background:#fff;border:1px solid #ead9e1;border-radius:99px;padding:2px 12px;color:#2a1b25;text-decoration:none;font-size:14px}
-h2{font-size:20px;margin:36px 0 12px;padding-bottom:6px;border-bottom:2px solid #e2457a}h3{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}h3 span{font-weight:400;font-size:14px;color:#7c6672}
-article{background:#fff;border:1px solid #ead9e1;border-radius:12px;padding:14px 16px;margin:0 0 12px;break-inside:avoid;overflow-wrap:anywhere}dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}dt{color:#7c6672}dd{margin:0;white-space:pre-wrap}
-blockquote{margin:8px 0 0;padding:8px 12px;background:#fde3ec;border-radius:8px}article img{display:inline-block;margin-right:8px;width:140px;height:140px;object-fit:cover;border-radius:8px;margin-top:8px}.re{margin:6px 0 0;padding:4px 10px;background:#f4ebef;border-radius:8px;font-size:14px}
-ul{margin:0;padding-left:1.3em}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}figure{margin:0;font-size:13px;color:#7c6672}figure img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
-</style>` +
-    `</head><body><main><header><h1>我們的戀愛遊戲基地</h1><p>備份於 ${esc(dayOf(b.exportedAt))} · ${diary.length}` +
-    ` 篇日記 · ${photos.length} 張照片${b.full ? " · 含原圖" : ""}</p><p>要救回資料時，到網站的「資料備份」選「從備份檔補回資料」，選這個檔案就可以。</p>` +
-    `<nav>${months.map((m) => `<a href="#m${m}">${mName(m)}</a>`).join("")}` +
-    `${reviews.length ? '<a href="#reviews">回顧</a>' : ""}${wishes.length ? '<a href="#wishes">願望</a>' : ""}` +
-    `${passed.length ? '<a href="#draw">抽題</a>' : ""}${caps.length ? '<a href="#caps">膠囊</a>' : ""}` +
-    `${wall.length ? '<a href="#wall">照片</a>' : ""}</nav>` +
-    `</header>
-${months
-  .map((m) => {
-    const list = diary.filter((e) => String(e.date).startsWith(m));
-    return part("m" + m, `${mName(m)}（${list.length} 篇）`, list.map(article).join(""));
-  })
-  .join("")}` +
-    `
-${part(
-  "reviews",
-  "每週回顧",
-  [...new Set(reviews.map((r) => r.date))]
-    .sort()
-    .map(
-      (d) =>
-        `<article><h3>${esc(d)}</h3>` +
-        `<dl>${reviews
-          .filter((r) => r.date === d)
-          .map((r) => `<dt>${esc(r.by)}</dt><dd>${esc(r.text)}</dd>`)
-          .join("")}</dl>` +
-        `</article>`,
-    )
-    .join(""),
-)}` +
-    `
-${part("wishes", "願望清單", wishes.length ? `<ul>${wishes.map((w) => `<li>${w.done ? "✅" : "⬜"} ${esc(w.text)}${w.done ? `（${esc(w.doneDate)} 完成）` : ""}</li>`).join("")}</ul>` : "")}` +
-    `
-${part(
-  "draw",
-  "抽題紀錄",
-  passed
-    .map(
-      (r) =>
-        `<article><h3>${esc(r.q)}<span>${esc(roundDay(r))}</span></h3>` +
-        `<dl>${[...new Map((ansByRound.get(r.id) || []).sort(byAt).map((a) => [a.by, a])).values()]
-          .map((a) => `<dt>${esc(a.by)}</dt><dd>${esc(a.text)}</dd>`)
-          .join("")}` +
-        `</dl></article>`,
-    )
-    .join(""),
-)}` +
-    `
-${part("caps", "時光膠囊", caps.map((c) => `<article><h3>${c.openDate > tk ? "🔒 封存中" : "💌 已打開"}<span>${esc(c.by)} · ${esc(c.openDate)} 打開</span>` + `</h3>${c.openDate > tk ? "" : `<p style="margin:0;white-space:pre-wrap">${esc(c.text)}</p>`}</article>`).join(""))}` +
-    `
-${part("wall", "照片", wall.length ? `<div class="grid">${wall.map((p) => `<figure><img src="${esc(imgSrc(p))}" alt="${esc(p.by)} 的照片" loading="lazy" decoding="async">${esc(p.date)} · ${esc(p.by)}` + `${p.cap ? `<br>${esc(p.cap)}` : ""}</figure>`).join("")}` + `</div>` : "")}` +
-    `
-</main>${BK_TAG}${json}<${"/"}script></body></html>`
+  return memoryBook(b.data, {
+    names: NAMES,
+    start: key(LOVE_START),
+    today: key(today()),
+    full: true,
+    tail: `${BK_TAG}${json}<${"/"}script>`,
+  });
+}
+// 下載某個月的回憶冊（只有那個月、照片用縮圖，手機的雲端硬碟也打得開）
+async function exportMonthBook(m) {
+  if (!db || !navigator.onLine) return toast("要連上網路才能做回憶冊");
+  const data = {};
+  for (const c of ["done", "diary", "photos"]) {
+    const s = await db.collection(c).get();
+    data[c] = {};
+    s.docs.forEach((d) => (data[c][d.id] = d.data()));
+  }
+  saveFile(
+    `戀愛基地回憶冊_${m}.html`,
+    memoryBook(data, { names: NAMES, start: key(LOVE_START), today: key(today()), month: m }),
   );
+  toast("回憶冊下載好了");
 }
 // 讓瀏覽器下載一個檔案（備份、照片、照片壓縮檔都用這個）
 function downloadBlob(name, blob) {
@@ -6940,6 +6799,7 @@ function dataUrlBytes(url) {
 $("bkBox").addEventListener("toggle", () => {
   if ($("bkBox").open) fillZipMonths();
 });
+$("bookGo").onclick = () => busyBtn($("bookGo"), () => exportMonthBook($("zipMonth").value));
 $("zipGo").onclick = async () => {
   const m = $("zipMonth").value;
   if (!m) return;
@@ -9507,14 +9367,23 @@ function renderPicNudge() {
 }
 
 // Google 雲端每月自動備份程式碼（貼到個人 Google Apps Script 使用）
+// 貼到 Apps Script 的完整程式：下面的程式＋回憶冊版面（book.js 的 memoryBook，跟網站下載的備份同一套）
+const gasCode = (code) =>
+  GAS_BACKUP_CODE.replace("__ROOM_CODE__", code || "把這裡換成你們的基地暗號") +
+  "\n// ===== 回憶冊版面（跟網站同一套，自動產生）=====\n" +
+  String(memoryBook) +
+  "\n";
 const GAS_BACKUP_CODE = `// 我們的戀愛遊戲基地 — Google 雲端小幫手（每月自動備份＋存照片原圖）
 // 1. 確認下方 ROOM_CODE 是你們的基地暗號（請勿分享此專案給別人）
-// 2. 每月自動備份：在上方函式選單選擇「setupMonthlyTrigger」並按「執行」授權
+// 2. 每月自動備份：在上方函式選單選擇「setupMonthlyTrigger」並按「執行」授權（每月 1 號：完整備份只留最新兩份，另外做上個月的回憶冊）
 // 3. 存照片原圖：右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」，
 //    執行身分選「我」、誰可以存取選「所有人」→ 部署，把網址貼回網站的「設定 → 照片原圖」
 const ROOM_CODE = "__ROOM_CODE__";
 const ORIG_FOLDER = "戀愛基地原圖";
 const FOLDER_NAME = "戀愛基地備份";
+const BOOK_FOLDER = "每月回憶冊";
+const NAMES = ["寒冰", "夏夏"];
+const LOVE_START = "2026-11-04";
 const WARN_MB = 700;
 const PROJECT_ID = "love-base-eec24";
 
@@ -9581,199 +9450,45 @@ function runMonthlyBackup() {
 
   const nowIso = new Date().toISOString();
   const todayStr = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd");
-  const diary = Object.entries(data.diary)
-    .map(([id, v]) => Object.assign({ id }, v))
-    .filter((x) => !x.trashed);
-  const photos = Object.entries(data.photos)
-    .map(([id, v]) => Object.assign({ id }, v))
-    .filter((x) => !x.trashed);
+  const live = (o) => Object.values(o || {}).filter((x) => x && !x.trashed);
+  const diaryN = live(data.diary).length;
+  const photoN = live(data.photos).length;
   const totalBytes = Object.values(data.pics).reduce((s, d) => s + String(d.img || "").length, 0);
   const mb = Number((totalBytes / 1048576).toFixed(1));
-
-  diary.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-  photos.sort((a, b) => String(a.at || a.date || "").localeCompare(String(b.at || b.date || "")));
-  // 每月封存（x~arch~YYYY-MM）攤回一筆一筆，原本就有的那筆優先
-  const doneAll = {};
-  Object.entries(data.done || {}).forEach(([k, v]) => {
-    if (k.indexOf("x~arch~") === 0) Object.entries((v && v.items) || {}).forEach(([ik, it]) => (doneAll["x~" + ik] = it));
-  });
-  Object.entries(data.done || {}).forEach(([k, v]) => {
-    if (k.indexOf("x~arch~") !== 0) doneAll[k] = v;
-  });
-  const xs = (c) =>
-    Object.entries(doneAll)
-      .filter(([k]) => k.indexOf("x~" + c + "~") === 0)
-      .map(([k, v]) => Object.assign({ id: k.split("~")[2] }, v))
-      .filter((x) => !x.trashed)
-      .sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
-  const replies = xs("replies");
-  const reviews = xs("reviews");
-  const wishes = xs("wishes");
-  const rounds = xs("rounds");
-  const answers = xs("answers");
-  const caps = xs("capsules");
-  const passed = rounds.filter(
-    (r) => new Set(answers.filter((a) => a.round === r.id).map((a) => a.by)).size >= 2,
-  );
   const payload = { app: "love-base", version: 2, exportedAt: nowIso, full: true, data };
-  const json = JSON.stringify(payload).replace(/</g, "\\\\u003c");
-  const pics = data.pics || {};
-  const imgSrc = (p) => (pics[p.id] && pics[p.id].img) || p.th;
-  const seenFirst = {};
-  const firstIds = {};
-  diary.forEach((e) => {
-    const k = e.date + "_" + e.by;
-    if (!seenFirst[k]) {
-      seenFirst[k] = true;
-      firstIds[e.id] = true;
-    }
-  });
-  const articles = diary
-    .map((e) => {
-      const daily = firstIds[e.id] ? photos.filter((p) => !p.entry && p.date === e.date && p.by === e.by) : [];
-      const phs = daily.concat(photos.filter((p) => p.entry === e.id));
-      const texts = replies.filter((r) => r.entry === e.id && r.kind === "text");
-      return (
-        "<article><h3>" +
-        escHtml(e.date) +
-        " · " +
-        escHtml(e.by) +
-        (e.happy ? " · ⭐ " + escHtml(e.happy) + "/10" : "") +
-        "</h3>" +
-        (e.mood ? "<p><b>心情：</b>" + escHtml(e.mood) + "</p>" : "") +
-        (e.food ? "<p><b>吃了：</b>" + escHtml(e.food) + "</p>" : "") +
-        (e.funny ? "<p><b>最好笑：</b>" + escHtml(e.funny) + "</p>" : "") +
-        (e.say ? "<p>" + escHtml(e.say) + "</p>" : "") +
-        (e.s1 || e.s2
-          ? "<blockquote>今天雖然" + escHtml(e.s1 || "＿＿") + "，但因為有你" + escHtml(e.s2 || "＿＿") + "。</blockquote>"
-          : "") +
-        (phs.length
-          ? '<div class="dph">' +
-            phs.map((p) => '<img src="' + escHtml(imgSrc(p)) + '" alt="日記照片" loading="lazy">').join("") +
-            "</div>"
-          : "") +
-        texts.map((r) => '<p class="re"><b>' + escHtml(r.by) + "</b> " + escHtml(r.text) + "</p>").join("") +
-        "</article>"
-      );
-    })
-    .join("");
-  const revDates = [...new Set(reviews.map((r) => r.date))].sort();
-  const revHtml = revDates.length
-    ? "<h2>每週回顧</h2>" +
-      revDates
-        .map(
-          (d) =>
-            "<article><h3>" +
-            escHtml(d) +
-            "</h3>" +
-            reviews
-              .filter((r) => r.date === d)
-              .map((r) => "<p><b>" + escHtml(r.by) + "：</b>" + escHtml(r.text) + "</p>")
-              .join("") +
-            "</article>",
-        )
-        .join("")
-    : "";
-  const wishHtml = wishes.length
-    ? "<h2>願望清單</h2><ul>" +
-      wishes
-        .map(
-          (w) =>
-            "<li>" +
-            (w.done ? "✅ " : "⬜ ") +
-            escHtml(w.text) +
-            (w.done && w.doneDate ? "（" + escHtml(w.doneDate) + " 完成）" : "") +
-            "</li>",
-        )
-        .join("") +
-      "</ul>"
-    : "";
-  const drawHtml = passed.length
-    ? "<h2>抽題紀錄</h2>" +
-      passed
-        .map((r) => {
-          const byMap = {};
-          answers
-            .filter((a) => a.round === r.id)
-            .forEach((a) => (byMap[a.by] = a.text));
-          return (
-            "<article><h3>" +
-            escHtml(r.q) +
-            "</h3>" +
-            Object.keys(byMap)
-              .map((who) => "<p><b>" + escHtml(who) + "：</b>" + escHtml(byMap[who]) + "</p>")
-              .join("") +
-            "</article>"
-          );
-        })
-        .join("")
-    : "";
-  const capHtml = caps.length
-    ? "<h2>時光膠囊</h2>" +
-      caps
-        .map(
-          (c) =>
-            "<article><h3>" +
-            (c.openDate > todayStr ? "🔒 封存中" : "💌 已打開") +
-            " · " +
-            escHtml(c.by) +
-            "（" +
-            escHtml(c.openDate) +
-            " 打開）</h3>" +
-            (c.openDate > todayStr ? "" : "<p>" + escHtml(c.text) + "</p>") +
-            "</article>",
-        )
-        .join("")
-    : "";
-  const wall = photos.filter((p) => !p.entry);
-  const wallHtml = wall.length
-    ? "<h2>照片牆（" +
-      wall.length +
-      ' 張）</h2><div class="grid">' +
-      wall
-        .map(
-          (p) =>
-            '<figure><img src="' +
-            escHtml(imgSrc(p)) +
-            '" alt="照片" loading="lazy">' +
-            escHtml(p.date) +
-            " · " +
-            escHtml(p.by) +
-            (p.cap ? "<br>" + escHtml(p.cap) : "") +
-            "</figure>",
-        )
-        .join("") +
-      "</div>"
-    : "";
-  const html =
-    '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    "<title>戀愛基地自動備份 " +
-    todayStr +
-    "</title><style>body{margin:0;background:#fbf6f8;color:#2a1b25;font:16px/1.7 system-ui,sans-serif}main{max-width:680px;margin:0 auto;padding:24px 16px}h2{font-size:20px;margin:32px 0 12px;padding-bottom:6px;border-bottom:2px solid #e2457a}article{background:#fff;border:1px solid #ead9e1;border-radius:12px;padding:12px 16px;margin:0 0 12px;white-space:pre-wrap}blockquote{margin:8px 0 0;padding:8px 12px;background:#fde3ec;border-radius:8px}.re{margin:6px 0 0;padding:4px 10px;background:#f4ebef;border-radius:8px;font-size:14px}.dph{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.dph img{width:130px;height:130px;object-fit:cover;border-radius:8px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}figure{margin:0;font-size:13px;color:#7c6672}figure img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px}</style></head><body><main>" +
-    "<h1>我們的戀愛遊戲基地（自動備份）</h1><p>備份日期：" +
-    todayStr +
-    " · " +
-    diary.length +
-    " 篇日記 · " +
-    photos.length +
-    " 張照片（含原圖，約 " +
-    mb +
-    " MB）</p><p>要還原時，到網站「更多 → 設定 → 資料備份 → 從備份檔補回資料」選這個檔案即可。</p>" +
-    articles +
-    revHtml +
-    wishHtml +
-    drawHtml +
-    capHtml +
-    wallHtml +
-    '</main><script type="application/json" id="love-base-backup">' +
-    json +
-    "</" +
-    "script></body></html>";
+  const json = JSON.stringify(payload).replace(/</g, "\\u003c");
+  // 版面是最下面的 memoryBook（跟網站下載的備份同一套）
+  const opt = { names: NAMES, start: LOVE_START, today: todayStr };
+  const html = memoryBook(
+    data,
+    Object.assign({ full: true, tail: '<script type="application/json" id="love-base-backup">' + json + "</" + "script>" }, opt),
+  );
 
   const folders = DriveApp.getFoldersByName(FOLDER_NAME);
   const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(FOLDER_NAME);
   const fileName = "戀愛基地備份_" + todayStr + "_完整.html";
   const file = folder.createFile(fileName, html, MimeType.HTML);
+  // 完整備份只留最新的兩份，更舊的丟到雲端硬碟的垃圾桶（30 天內救得回來）
+  const fulls = [];
+  const it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (/_完整\.html$/.test(f.getName())) fulls.push(f);
+  }
+  fulls
+    .sort((x, y) => y.getDateCreated().getTime() - x.getDateCreated().getTime())
+    .slice(2)
+    .forEach((f) => f.setTrashed(true));
+  // 上個月的回憶冊（只有那個月、照片用縮圖，手機的雲端硬碟就能打開；每個月都留著）
+  const lastDay = new Date();
+  lastDay.setDate(0);
+  const mk = Utilities.formatDate(lastDay, "Asia/Taipei", "yyyy-MM");
+  const sub = folder.getFoldersByName(BOOK_FOLDER);
+  const bookFolder = sub.hasNext() ? sub.next() : folder.createFolder(BOOK_FOLDER);
+  const bookName = "戀愛基地回憶冊_" + mk + ".html";
+  const oldBook = bookFolder.getFilesByName(bookName);
+  while (oldBook.hasNext()) oldBook.next().setTrashed(true);
+  bookFolder.createFile(bookName, memoryBook(data, Object.assign({ month: mk }, opt)), MimeType.HTML);
 
   try {
     UrlFetchApp.fetch(base + "/done/x~backups~auto_" + Date.now(), {
@@ -9797,7 +9512,7 @@ function runMonthlyBackup() {
       ? "⚠️ 戀愛基地照片空間已達 " + mb + " MB（已完成本月備份）"
       : "💾 戀愛基地每月自動備份完成（" + todayStr + "）";
     const body =
-      "本月完整備份（含原圖）已存進你的 Google 雲端硬碟「" +
+      "本月完整備份（含原圖）和上個月的回憶冊已存進你的 Google 雲端硬碟「" +
       FOLDER_NAME +
       "」資料夾！\\n\\n" +
       "• 檔案名稱：" +
@@ -9806,11 +9521,18 @@ function runMonthlyBackup() {
       "• 雲端連結：" +
       file.getUrl() +
       "\\n" +
+      "• 回憶冊：" +
+      FOLDER_NAME +
+      " / " +
+      BOOK_FOLDER +
+      " / 戀愛基地回憶冊_" +
+      mk +
+      ".html\\n" +
       "• 日記篇數：" +
-      diary.length +
+      diaryN +
       " 篇\\n" +
       "• 照片張數：" +
-      photos.length +
+      photoN +
       " 張\\n" +
       "• 照片空間：" +
       mb +
@@ -9902,7 +9624,7 @@ async function copyText(text) {
 if ($("bkAutoCopy")) {
   $("bkAutoCopy").onclick = async () => {
     let code = lsGet(ROOM_KEY);
-    const text = GAS_BACKUP_CODE.replace("__ROOM_CODE__", code || "把這裡換成你們的基地暗號");
+    const text = gasCode(code);
     await copyText(text);
     toast(code ? "已複製（已自動帶入暗號，請勿外傳）📋" : "已複製自動備份程式碼 📋");
   };
@@ -10237,7 +9959,7 @@ function renderOrigState() {
 if ($("origCopy"))
   $("origCopy").onclick = async () => {
     const code = lsGet(ROOM_KEY);
-    await copyText(GAS_BACKUP_CODE.replace("__ROOM_CODE__", code || "把這裡換成你們的基地暗號"));
+    await copyText(gasCode(code));
     toast(code ? "已複製（已自動帶入暗號，請勿外傳）📋" : "已複製程式碼 📋");
   };
 if ($("origSave"))
