@@ -400,11 +400,15 @@ else {
     const res = await fetch(`${BASE}/${encodeURIComponent(id)}?key=${API_KEY}`, { method: "DELETE" });
     if (res.ok) n++;
   }
-  const kinds = {};
+  const kinds = {},
+    odd = [];
   for (const id of all) {
-    const k = id.split("~")[1] || "?";
+    const k = (id.startsWith("x~") && id.split("~")[1]) || "?";
     kinds[k] = (kinds[k] || 0) + 1;
+    if (k === "?") odd.push(id.slice(0, 40));
   }
+  // 名稱不是 x~種類~id 的資料（網站不會讀到）：只印名稱，方便判斷是不是以前測試留下的
+  if (odd.length) console.log("格式不對的資料：" + odd.join("、"));
   console.log(
     `資料：done 共 ${all.length} 筆（${Object.entries(kinds)
       .sort((a, b) => b[1] - a[1])
