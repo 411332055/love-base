@@ -675,6 +675,9 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 .ph-slot.has::after,.wall-grid button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1.5px 1.5px rgba(255,255,255,.78),inset 0 0 0 1px rgba(255,255,255,.32);pointer-events:none}
 .ph-slot:disabled{opacity:.5;cursor:default}
 .ph-slot img,.wall-grid img{width:100%;height:100%;object-fit:cover;display:block}
+/* 今天的照片大卡片的高度是用長寬比算的，照片的 height:100% 對它沒效，直的照片會被撐長、只露出上面一段；
+   改成鋪滿整張卡片（absolute），才會切正中間 */
+.ph-big .ph-slot.has>img{position:absolute;inset:0}
 .ph-slot .nm,.wall-grid .nm{position:absolute;left:6px;bottom:6px;background:rgba(20,10,18,.68);border:.5px solid rgba(255,255,255,.3);color:#fff;font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;z-index:1;white-space:nowrap}
 .ph-edit{position:absolute;right:6px;bottom:6px;width:28px;height:28px;border-radius:50%;background:rgba(20,10,18,.68);border:.5px solid rgba(255,255,255,.35);color:#fff;font-size:13px;display:grid;place-items:center;z-index:2;cursor:pointer;transition:transform .18s ease,background-color .18s ease}
 .ph-edit:active{transform:scale(.9)}
