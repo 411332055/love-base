@@ -160,13 +160,13 @@
   - 今天輪到誰抽題（跟 `app.js` 的 `turnOf()` 一樣隔天輪）而且還沒抽（`x~rounds~` 裡沒有今天的）→ **只推給輪到的那個人**的裝置（看 `x~push~` 的 `by`），記錄 `x~remind~draw-日期`。
   - 到期的時光膠囊 → 兩個人，記錄 `x~remind~cap-膠囊id`。
 - **早上 09:00（`slot=morning`）**：跟網站「那年的今天」同規則（一年前以上的同一天、一個月前的同一天），有日記或照片就推給兩個人，標題「📷 一個月前的今天（11/1）」，點了開 `#otd`（`openFor("otd")` 打開那年的今天浮動卡片），記錄 `x~remind~otd-日期`。
-- **晚上 21:30（`slot=evening`）**：今天還沒寫日記、也沒傳照片的人，只推給他自己（對方已經寫了就說「換你囉」），記錄 `x~remind~eve-名字-日期`。
+- **晚上 21:00／22:00／23:00（`slot=eve21/eve22/eve23`）**：今天還沒寫日記、也沒傳照片，而且設定的時間是這個時段的人，只推給他自己（對方已經寫了就說「換你囉」），記錄 `x~remind~eve-名字-日期`。每個人在設定 →「手機推播通知」裡選「晚上提醒我寫日記」：不要／21:00／22:00／23:00，存在 `x~prefs~名字` 的 `eve`（沒設定＝21）。
 - 時段由 `workflow_dispatch` 的 `inputs.slot` 傳進來（環境變數 `SLOT`，預設 midnight）；`remind.mjs` 開頭不是 midnight 就只做那個時段然後結束。這兩個時段會另外讀 `diary`、`photos` 兩個集合（只拿 date/by/trashed 和幾個文字欄位）。
 - 每月 1 號同一支程式會讀完 `pics` 的原圖算空間（REST 加 `mask.fieldPaths=img`），超過 `WARN_MB`（從 `app.js` 的備份程式碼讀，現在是 700）就推播，並寫一筆 `x~remind~space-YYYY-MM`。讀原圖一次最多約 1 GB 流量，所以一個月只做一次；本機測試可設 `FORCE_SPACE=1`。
 - 暗號放在 GitHub 的 **Secret `ROOM_CODE`**（Settings → Secrets and variables → Actions），沒設定時會直接略過。不能寫進程式或印到紀錄。
 - 判斷規則要和 `app.js` 的 `specialOf()` 一致；`LOVE_START`、`MILE_DAYS`、`NAMES` 是直接從 `app.js` 讀的。改了 `specialOf()` 的規則，`remind.mjs` 也要一起改。
 - 要手動測試：GitHub 的 Actions 頁籤 →「每天 00:00 提醒」→ Run workflow（已經發過的不會重發）。
-- **唯一的觸發來源是 Google Apps Script**：GitHub 自己的排程常晚好幾個小時（2026-11-30 那次 06:56 才跑），所以「戀愛基地 通知」專案裡另外有 `midnight.gs`（程式碼備份在 `tools/gas/midnight.gs`）：每天台灣時間 00:00:20、09:00、21:30（`SLOTS`：`kickRemind`／`kickMorning`／`kickEvening`）各用一次性的時間觸發器呼叫 GitHub API 的 `workflow_dispatch` 跑 `remind.yml`（帶 `inputs.slot`），跑完再排下一天；另有每天中午的 `ensureNext` 檢查哪個時段沒排好就補排。**改了 `midnight.gs` 之後要把整份貼到 Apps Script、再執行一次 `setup`** 才會生效。GitHub 原本的 cron 已經拿掉（使用者覺得不靠譜），不要加回去。Apps Script 沒跑時當天就不會有 00:00 提醒，網站前一天自己推的「明天是…」不受影響。
+- **唯一的觸發來源是 Google Apps Script**：GitHub 自己的排程常晚好幾個小時（2026-11-30 那次 06:56 才跑），所以「戀愛基地 通知」專案裡另外有 `midnight.gs`（程式碼備份在 `tools/gas/midnight.gs`）：每天台灣時間 00:00:20、09:00、21:00、22:00、23:00（`SLOTS`：`kickRemind`／`kickMorning`／`kickEve21`／`kickEve22`／`kickEve23`）各用一次性的時間觸發器呼叫 GitHub API 的 `workflow_dispatch` 跑 `remind.yml`（帶 `inputs.slot`），跑完再排下一天；另有每天中午的 `ensureNext` 檢查哪個時段沒排好就補排。**改了 `midnight.gs` 之後要把整份貼到 Apps Script、再執行一次 `setup`** 才會生效。GitHub 原本的 cron 已經拿掉（使用者覺得不靠譜），不要加回去。Apps Script 沒跑時當天就不會有 00:00 提醒，網站前一天自己推的「明天是…」不受影響。
 - GitHub 金鑰（fine-grained token，只開 `love-base` 的 Actions 讀寫、不會過期）放在 Apps Script 的「專案設定 → 指令碼屬性」`GH_TOKEN`，不能寫進程式或 repo。金鑰失效時：GitHub 重新產生一把同樣權限的，貼回 `GH_TOKEN` 即可。要測試：Apps Script 選 `kickRemind` 按執行，記錄出現「GitHub 回應 204」就是成功。
 
 ## 八、怎麼測試
@@ -292,3 +292,12 @@
 
 ### v272（2026-12-01）
 - 開場動畫選「每次打開」時，從背景回到網站（回桌面再點開、切 App 回來）也重播：離開時先把開場畫面蓋上並暫停（`.sp-wait`），回來從頭播、數字重跳（`splashCount`）、飛到首頁（`splashFly`，跟第一次打開共用）。離開前 1.2 秒內有點網站裡的東西（選照片、分享、下載、開連結）就不播；大圖開著、還沒登入也不播。
+
+### v273（2026-12-01）
+- **網站用壓縮版**：`index.html`、`sw.js` 載入的是 `app.min.js`、`style.min.css`，由 `node tools/build.mjs`（esbuild）從 `app.js`、`style.css` 產生。**改完原始檔一定要執行 `node tools/build.mjs`**，`tools/check.js` 會比對壓縮版開頭的 `src:指紋`，忘了就不會過。不要直接改 .min 檔。
+- 想你（36）：討抱抱合併成首頁的「想你」按鈕：按一下就送出（`sendMiss`，1.5 秒內連按只飄愛心）；已經說過、對方還沒抱回來再按，就是同一筆 `hugs` 的 `n` +1（顯示 ×2、×3）；按住 0.5 秒打開原本的卡片（`#hugPop`，標題改成「想你」）多寫一句。對方打開網站時飄一陣小愛心（`missFloat`，LS `love-base-miss-seen`）。資料還是 `x~hugs~`，以前的紀錄、次數、「抱回去」都一樣。
+- 每月回顧（34）：`openRecap(year, month)`，month＝第幾個月（`loveMonthStart`、`monthsDone`）；每月紀念日的慶祝卡片可以直接播；回憶書的月份頁有「播放第 N 個月的回顧」。
+- 徽章（35）：`BADGES`（18 個里程碑），畫在「成就」頁 `#badgeGrid`，新拿到的跳慶祝卡片（LS `love-base-badges`，第一次只記下來）。測試程式預先把徽章都設成看過，免得慶祝卡片擋住按鈕。
+- 連續天數卡片內容沒變就不重畫（31），慶祝動畫不會被洗掉。
+- 大圖（32）：打開時左右兩張的原圖馬上在背景抓；滑過去時原圖一到就換上；`fetchPicImg` 先拿手機裡存的（`love-base-pics-1`），照片換過（`dropPicCache`）就標記 `picStale`、刪掉存的舊圖，下次一定從雲端拿。
+- 沒網路時寫的日記（38）：日記快照的 `hasPendingWrites` → `diaryPending`，自己的卡片標「還沒上傳」小雲朵，傳上去就消失。

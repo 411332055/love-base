@@ -256,6 +256,7 @@ const store = {
   push: [],
   remind: [],
   orig: [], // 照片原圖設定（cfg：Google Apps Script 網址）
+  prefs: [], // 每個人的設定（id＝名字）：eve 晚上提醒時間 off/21/22/23（tools/remind.mjs 會讀）
   dates: [], // 約會計畫：{date, title, stops:[{id, t, text, wish}], by, at, done}
 };
 // 刪除時在原本的資料上標記 trashed，30 天後才真的清掉
@@ -813,12 +814,17 @@ function renderStreak() {
       half = !full && k === tk && todayWho.size > 0;
     return `<i class="stk-d${full ? " on" : half ? " half" : ""}${k === tk ? " now" : ""}${k > tk ? " later" : ""}" title="${md(day)}"><b></b><small>${"日一二三四五六"[day.getDay()]}</small></i>`;
   });
-  $("streak").innerHTML =
+  // 31：內容沒變就不重畫（不然收到新資料時，正在播的慶祝動畫、彩帶會被洗掉）
+  const stkHtml =
     `<div class="stk-top"><div class="stk-n${n ? "" : " zero"}">${ico("flame")}<span>連續</span><b class="num">${n}</b><span>天</span></div>` +
     `<div class="stk-week" aria-label="這週的簽到">${week.join("")}</div></div>` +
     `<div class="stk-sub"><span>再 ${STREAK_STEP - (n % STREAK_STEP)} 天 +${STREAK_BONUS} XP</span><span>${ico("ticket")}補簽卡 ${Math.max(0, cards)} 張</span>` +
     `<span class="stk-who">今天：${NAMES.map((nm) => `${avatar(nm)}${nm}${todayWho.has(nm) ? ico("check") : "還沒"}`).join("　")}</span></div>` +
     `${repair ? `<button class="btn" type="button" id="fixBtn">補上 ${gap.length > 1 ? `${md(gap[gap.length - 1])}～${md(gap[0])}（用 ${gap.length} 張）` : md(c)}</button>` : ""}`;
+  if (renderStreak.html !== stkHtml) {
+    renderStreak.html = stkHtml;
+    $("streak").innerHTML = stkHtml;
+  }
   // 27：今天兩個人都完成了 → 一天一次：火焰跳一下、數字從昨天數到今天、撒一點彩帶
   if (dataReady && a.has(tk) && lsGet("love-base-stk-cheer") !== tk) {
     lsSet("love-base-stk-cheer", tk);
@@ -1053,15 +1059,29 @@ function renderHUD() {
     .join("");
   $("ladderN").textContent = `${TITLES.length - 1} 個`;
   checkTitleUp(cur, next);
+  renderBadges();
 }
 // ===== 週年回顧（像 IG 限時動態一頁一頁滑）=====
 // year：第幾年（1 開始），不給就用最近一年；點右邊下一頁、點左邊上一頁、按住暫停、往下滑或返回鍵結束
 const RECAP_MS = 6500;
 let recap = null;
-function recapData(year) {
+// month：第幾個月（1 開始，例如 11/4～12/3 是第 1 個月）；有給就做「這個月」的回顧
+function loveMonthStart(m) {
+  return new Date(LOVE_START.getFullYear(), LOVE_START.getMonth() + m - 1, LOVE_START.getDate());
+}
+// 到今天為止已經「滿」幾個月（12/4 起是 1）
+function monthsDone() {
+  const t = today();
+  let m = (t.getFullYear() - LOVE_START.getFullYear()) * 12 + t.getMonth() - LOVE_START.getMonth();
+  if (t.getDate() < LOVE_START.getDate()) m--;
+  return Math.max(0, m);
+}
+function recapData(year, month) {
   const y0 = LOVE_START.getFullYear() + year - 1,
-    from = new Date(y0, LOVE_START.getMonth(), LOVE_START.getDate()),
-    to = addDays(new Date(y0 + 1, LOVE_START.getMonth(), LOVE_START.getDate()), -1),
+    from = month ? loveMonthStart(month) : new Date(y0, LOVE_START.getMonth(), LOVE_START.getDate()),
+    to = month
+      ? addDays(loveMonthStart(month + 1), -1)
+      : addDays(new Date(y0 + 1, LOVE_START.getMonth(), LOVE_START.getDate()), -1),
     a = key(from),
     b = key(to),
     inR = (k) => String(k) >= a && String(k) <= b,
@@ -1097,6 +1117,10 @@ function recapData(year) {
     rounds = store.rounds.filter((r) => inR(roundDay(r)) && pairOf(r.id).length >= need());
   return {
     year,
+    month,
+    n: month || year,
+    span: month ? "個月" : "年",
+    word: month ? "這個月" : "這一年",
     a,
     b,
     days,
@@ -1124,12 +1148,12 @@ function recapPages(d) {
     num = (n, unit) => `<b class="rc-num num" data-to="${+n || 0}">0</b><small>${unit}</small>`;
   P.push({
     c: "c1",
-    h: `<div class="rc-ic">${ico("heart")}</div><p class="rc-k">我們的</p><h2 class="rc-big">第 ${d.year} 年</h2><p>${esc(fullDate(d.a))} ～ ${esc(fullDate(d.b))}</p><p class="rc-k">一起走過 <b class="num">${d.days}</b> 天</p>`,
+    h: `<div class="rc-ic">${ico("heart")}</div><p class="rc-k">我們的</p><h2 class="rc-big">第 ${d.n} ${d.span}</h2><p>${esc(fullDate(d.a))} ～ ${esc(fullDate(d.b))}</p><p class="rc-k">一起走過 <b class="num">${d.days}</b> 天</p>`,
   });
   P.push({
     c: "c2",
     h:
-      `<p class="rc-k">這一年，我們一起</p><div class="rc-grid">` +
+      `<p class="rc-k">${d.word}，我們一起</p><div class="rc-grid">` +
       `<div>${num(d.entries, "篇日記")}</div><div>${num(d.photos.length, "張照片")}</div>` +
       `<div>${num(d.together, "天都完成")}</div><div>${num(d.rounds, "題抽題過關")}</div>` +
       (d.hugs ? `<div>${num(d.hugs, "次抱抱")}</div>` : "") +
@@ -1145,7 +1169,7 @@ function recapPages(d) {
         (bookSay(d.best)
           ? `<blockquote>${esc(bookSay(d.best))}<small>— ${esc(d.best.by || "")}</small></blockquote>`
           : "") +
-        (d.avg ? `<p class="rc-k">這一年平均幸福指數 <b class="num">${d.avg}</b></p>` : ""),
+        (d.avg ? `<p class="rc-k">${d.word}平均幸福指數 <b class="num">${d.avg}</b></p>` : ""),
     });
   if (d.foods.length)
     P.push({
@@ -1204,16 +1228,16 @@ function recapPages(d) {
       (pics.length
         ? `<div class="rc-pics">${pics.map((p, i) => `<img style="--i:${i}" src="${esc(picCache.get(p.id) || p.th)}" alt="">`).join("")}</div>`
         : `<div class="rc-ic">${ico("heart")}</div>`) +
-      `<h2 class="rc-big">謝謝你，這一年</h2><p class="rc-k">第 ${d.year + 1} 年也一起吧</p>`,
+      `<h2 class="rc-big">謝謝你，${d.word}</h2><p class="rc-k">第 ${d.n + 1} ${d.span}也一起吧</p>`,
   });
   return P;
 }
-function openRecap(year) {
+function openRecap(year, month) {
   const yrs = bookCount();
   year = Math.max(1, Math.min(+year || yrs, yrs));
-  const d = recapData(year);
+  const d = recapData(year, month ? Math.max(1, +month) : 0);
   if (!d.entries && !d.photos.length) {
-    toast("這一年還沒有回憶可以回顧");
+    toast(`${d.word}還沒有回憶可以回顧`);
     return;
   }
   const pages = recapPages(d),
@@ -1375,7 +1399,103 @@ function maybeDayParty() {
       sub: mine ? (other ? `也祝${other}生日快樂！` : "今天是屬於你的日子") : `記得跟${other}說生日快樂`,
     });
   } else if (/七夕/.test(t)) celebrate({ icon: ico("sparkles"), title: "七夕情人節快樂", sub: "今天要記得說我愛你" });
+  else if (/個月/.test(t) && monthsDone() > 0)
+    // 34：每月紀念日（在一起滿 N 個月）→ 慶祝卡片可以直接看這個月的回顧
+    celebrate({
+      icon: ico("heart"),
+      title: `${t}！`,
+      sub: "這個月的回憶整理好了，一起看看吧",
+      btn: "看這個月的回顧",
+      act: () => openRecap(0, monthsDone()),
+    });
   else celebrate({ icon: ico("heart"), title: `${t}！`, sub: "謝謝你們每一天都在" });
+}
+// ===== 35：徽章（一起達成的里程碑）=====
+// [id, 圖示, 名稱, 說明, 顏色, 目標, 算目前數量的函式]
+const BADGES = [
+  ["diary-1", "notebook", "第一篇日記", "寫下第一篇日記", "#ff6b9a", 1, (x) => x.diary],
+  ["diary-50", "notebook", "日記本寫滿一半", "一起寫了 50 篇日記", "#ff6b9a", 50, (x) => x.diary],
+  ["diary-200", "book", "厚厚的日記本", "一起寫了 200 篇日記", "#e8467f", 200, (x) => x.diary],
+  ["photo-1", "camera", "第一張照片", "傳了第一張照片", "#30b0c7", 1, (x) => x.photos],
+  ["photo-100", "photo", "百張回憶", "一起傳了 100 張照片", "#0a84ff", 100, (x) => x.photos],
+  ["photo-500", "photo", "相簿塞滿了", "一起傳了 500 張照片", "#5e5ce6", 500, (x) => x.photos],
+  ["streak-7", "flame", "連續一週", "兩個人連續 7 天都完成", "#ff9f0a", 7, (x) => x.streak],
+  ["streak-30", "flame", "連續一個月", "兩個人連續 30 天都完成", "#ff6a00", 30, (x) => x.streak],
+  ["streak-100", "flame", "百日不斷", "兩個人連續 100 天都完成", "#ff3b30", 100, (x) => x.streak],
+  ["round-10", "dice", "默契入門", "抽題過關 10 題", "#8e7cf0", 10, (x) => x.rounds],
+  ["round-50", "dice", "默契滿分", "抽題過關 50 題", "#6d4fd6", 50, (x) => x.rounds],
+  ["wish-1", "check", "第一個心願", "一起完成第一件想做的事", "#34c759", 1, (x) => x.wishes],
+  ["wish-10", "trophy", "心願收集家", "一起完成 10 件想做的事", "#138a40", 10, (x) => x.wishes],
+  ["date-1", "calendar", "第一次約會", "排好的約會變成回憶", "#ee5d93", 1, (x) => x.dates],
+  ["cap-1", "hourglass", "寫給未來", "打開第一顆時光膠囊", "#bf5af2", 1, (x) => x.caps],
+  ["hug-10", "hug", "抱抱達人", "抱回去 10 次", "#ff375f", 10, (x) => x.hugs],
+  ["day-100", "heart", "一百天", "在一起 100 天", "#ff2d78", 100, (x) => x.days],
+  ["day-365", "crown", "一週年", "在一起 365 天", "#e8a800", 365, (x) => x.days],
+];
+function badgeStats() {
+  const tk = key(today()),
+    act = [...activeDays()].sort();
+  let best = 0,
+    run = 0,
+    prev = "";
+  for (const d of act) {
+    run = prev && key(addDays(fromKey(prev), 1)) === d ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  return {
+    diary: entries.length,
+    photos: calAllPhotos().filter((p) => !p.trashed).length,
+    streak: best,
+    rounds: store.rounds.filter((r) => pairOf(r.id).length >= need()).length,
+    wishes: store.wishes.filter((w) => w.done).length,
+    dates: store.dates.filter((d) => d.done).length,
+    caps: store.capsules.filter((c) => c.openDate <= tk).length,
+    hugs: store.hugs.filter((h) => h.backAt).length,
+    days: Math.round((today() - LOVE_START) / 864e5) + 1,
+  };
+}
+const BADGE_SEEN_KEY = "love-base-badges";
+function renderBadges() {
+  const box = $("badgeGrid");
+  if (!box) return;
+  const st = badgeStats(),
+    got = BADGES.filter((b) => b[6](st) >= b[5]);
+  $("badgeN").textContent = `${got.length} / ${BADGES.length}`;
+  // 拿到的在前面；還沒拿到的灰色，下面寫進度
+  const html = [...got, ...BADGES.filter((b) => !got.includes(b))]
+    .map((b) => {
+      const v = Math.min(b[6](st), b[5]),
+        on = got.includes(b);
+      return (
+        `<div class="badge${on ? " on" : ""}" style="--bc:${b[4]}" title="${esc(b[3])}"><i>${ico(b[1])}</i><b>${esc(b[2])}</b>` +
+        `<small>${on ? esc(b[3]) : `${v} / ${b[5]}`}</small></div>`
+      );
+    })
+    .join("");
+  if (box._html !== html) {
+    box._html = html;
+    box.innerHTML = html; // esc-ok: 名稱和說明都是程式裡固定的字
+  }
+  // 新拿到的徽章慶祝一次（第一次打開這個功能只記下來，不慶祝以前就有的）
+  if (!dataReady) return;
+  const seenRaw = lsGet(BADGE_SEEN_KEY),
+    ids = got.map((b) => b[0]);
+  if (seenRaw == null) return lsSet(BADGE_SEEN_KEY, JSON.stringify(ids));
+  const seen = new Set(lsJson(BADGE_SEEN_KEY, [])),
+    fresh = got.filter((b) => !seen.has(b[0]));
+  if (!fresh.length) return;
+  lsSet(BADGE_SEEN_KEY, JSON.stringify([...seen, ...ids.filter((i) => !seen.has(i))]));
+  fresh.slice(0, 3).forEach((b) =>
+    celebrate({
+      icon: ico(b[1]),
+      color: b[4],
+      title: `拿到徽章「${b[2]}」`,
+      sub: b[3],
+      btn: "去看徽章",
+      act: () => openFor("ladder"),
+    }),
+  );
 }
 // 升到新稱號就慶祝一次（每台手機各自記住看過的最高稱號；第一次打開只記下來、不慶祝；XP 變少再升回來也不重播）
 const TITLE_SEEN_KEY = "love-base-title-seen";
@@ -2221,10 +2341,17 @@ let lbId = null,
   lbSlowTimer = 0;
 const picCache = new Map();
 const picInFlight = new Map();
+// 照片換過（同一個 id 新的圖）：記憶體和手機裡存的舊圖都不能再用，下次一定從雲端拿新的
+const picStale = new Set();
 function dropPicCache(id) {
   picCache.delete(id);
   phSharp.delete(id);
   picInFlight.delete(id);
+  picStale.add(id);
+  caches
+    .open(PIC_KEEP)
+    .then((c) => c.delete(picKeepUrl(id)))
+    .catch(() => {});
 }
 // ===== 沒網路也能看最近的照片 =====
 // 最近 40 張照片的大圖另外存在手機的快取（love-base-pics-1，大約 10～15MB）：沒訊號時大圖、輪播照樣打得開
@@ -2294,8 +2421,9 @@ function fetchPicImg(id) {
     }
     return img;
   };
-  // 沒網路：先從手機裡存的拿
-  const p = (navigator.onLine ? Promise.resolve("") : picKept(id))
+  // 手機裡存過的（最近的照片）直接拿，比再從雲端抓快很多；沒存過才上網抓
+  const stale = picStale.has(id) && navigator.onLine;
+  const p = (stale ? Promise.resolve("") : picKept(id).catch(() => ""))
     .then(
       (kept) =>
         kept ||
@@ -2305,6 +2433,7 @@ function fetchPicImg(id) {
           .get()
           .then((s) => {
             const img = (s.exists && s.data()?.img) || "";
+            picStale.delete(id);
             // 最近的照片才存進手機（太舊的看一下就好，不佔空間）
             if (img && recentPhotoIds().includes(id)) picKeep(id, img);
             return img;
@@ -2392,8 +2521,9 @@ function openPhoto(id, list) {
   if ($("lightbox").hidden) history.pushState({ lb: 1 }, "", location.hash);
   $("lightbox").hidden = false;
   document.documentElement.classList.add("lb-lock");
-  if (cached) preloadAdjPics(id);
-  else loadLbFull(id);
+  if (!cached) loadLbFull(id);
+  // 32：左右兩張的原圖馬上在背景一起抓（不用等這張抓完），滑過去時就是清楚的
+  setTimeout(() => preloadAdjPics(id), cached ? 0 : 250);
 }
 $("lbRetry").onclick = () => {
   if (lbId && !lbFull) loadLbFull(lbId);
@@ -2456,6 +2586,13 @@ let lbResetZoom = () => {};
     }
     peek.src = picCache.get(nid) || p.th;
     peek.hidden = false;
+    // 原圖還沒到：先放縮圖，原圖一到就換上（手指還在拖也一樣）
+    if (!picCache.has(nid))
+      fetchPicImg(nid)
+        .then((img) => {
+          if (img && peekDir === dir && !peek.hidden) peek.src = img;
+        })
+        .catch(() => {});
   }
   function hidePeek() {
     peekDir = 0;
@@ -3006,7 +3143,7 @@ function showToggle() {
 }
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-recap]");
-  if (b) openRecap(+b.dataset.recap);
+  if (b) openRecap(+b.dataset.recap, +b.dataset.recapm || 0);
 });
 $("phPlay").onclick = () => {
   // 篩選用手指滑動切換時，畫面上的選項會先亮、真正切換晚一點才生效：照畫面上亮的那一個來播
@@ -3224,6 +3361,7 @@ function diaryQuote(e) {
 }
 /* ===== 日記卡片、列表與表單 ===== */
 let justIn = null; // 剛寫好的日記 { id, popped }：畫出來時彈一下
+let diaryPending = [];
 function diaryCard(e, where, n) {
   const me = myName(),
     cls =
@@ -3239,7 +3377,11 @@ function diaryCard(e, where, n) {
   const head = n
     ? `<header><b>我們的第 ${n} 篇日記</b><span class="eh-r">${esc(shortDate(e.date))}${star ? " · " + star : ""}${more}</span></header><div>${byChip(e.by)}</div>`
     : `<header><div>${byChip(e.by)}</div><span class="eh-r">${star}${more}</span></header>`;
-  return `<article class="entry ${cls}">${head}${menu}<dl>${diaryDl(e)}</dl>${diaryQuote(e)}${entryExtras(e, where)}</article>`;
+  const cloud =
+    e.by === me && diaryPending.includes(e.id)
+      ? `<div class="dc-pending">${ico("cloud")}還沒上傳，有網路就會自動傳上去（${esc(nameOf(NAMES.find((x) => x !== me) || "對方"))}還看不到）</div>`
+      : "";
+  return `<article class="entry ${cls}">${head}${cloud}${menu}<dl>${diaryDl(e)}</dl>${diaryQuote(e)}${entryExtras(e, where)}</article>`;
 }
 
 let monthOpen = {}; // 月份 -> 使用者手動開合的狀態
@@ -5449,7 +5591,7 @@ function closePop(id, fromHistory = false) {
     }
   }, 0);
 }
-// 今天頁的「功能表」：討抱抱、一週前的今天、抽一個回憶、時光膠囊集中在一張卡片裡，點一格就關掉功能表、打開那個功能
+// 今天頁的「功能表」：想你、一週前的今天、抽一個回憶、時光膠囊集中在一張卡片裡，點一格就關掉功能表、打開那個功能
 $("menuBtn").onclick = () => {
   renderTodayFlashback();
   openPop("menuPop");
@@ -6743,7 +6885,7 @@ function renderAway() {
     [store.capsules.filter(fresh), (n) => `⏳ 封存了 ${n} 顆膠囊`, "capsule"],
     [freshReplies, (n) => `💬 回應了你的日記（${n}）`, replyTarget, replyTarget === "calendar" ? replyDate : ""],
     [store.reviews.filter(fresh), () => "📝 寫了這週回顧", dow(today()) === 6 ? "todayBox" : "reviewBox"],
-    [store.hugs.filter(fresh), () => "🤗 來討抱抱", "hugCard"],
+    [store.hugs.filter(fresh), () => "💗 說想你", "hugCard"],
     [
       store.hugs.filter((h) => h.by === me && h.backBy && new Date(h.backAt).getTime() > seenMs),
       () => "💞 抱了你",
@@ -6793,7 +6935,7 @@ function renderAway() {
   };
 }
 
-// 討抱抱
+// 想你／抱抱（資料還是叫 hugs）
 function renderHug() {
   const me = myName(),
     t = (x) => {
@@ -6814,10 +6956,11 @@ function renderHug() {
       whenFree(() => heartRain());
     }
   }
+  missFloat(incoming);
   $("hugState").innerHTML = [
     ...incoming.map(
       (h) =>
-        `<div class="hug-msg"><div><b>${ico("heart")}${esc(h.by)} 想要抱抱</b>${h.text ? `<p>${esc(h.text)}</p>` : ""}<small>${t(h.at)}` +
+        `<div class="hug-msg"><div><b>${ico("heart")}${esc(h.by)} 在想你${(h.n || 1) > 1 ? ` ×${h.n}` : ""}</b>${h.text ? `<p>${esc(h.text)}</p>` : ""}<small>${t(h.at)}` +
         `</small></div><button class="btn" type="button" data-hugback="${esc(h.id)}">${ico("heart")}抱回去</button></div>`,
     ),
     ...back.map(
@@ -6827,7 +6970,7 @@ function renderHug() {
     ),
     ...(mine
       ? [
-          `<div class="hug-msg"><div><b>${ico("heart")}你討抱抱了，等對方回應…</b>${mine.text ? `<p>${esc(mine.text)}</p>` : ""}</div>` +
+          `<div class="hug-msg"><div><b>${ico("heart")}你說了想${esc(nameOf(NAMES.find((x) => x !== me) || "對方"))}${(mine.n || 1) > 1 ? ` ×${mine.n}` : ""}，等抱回來…</b>${mine.text ? `<p>${esc(mine.text)}</p>` : ""}</div>` +
             `<button class="btn ghost" type="button" data-hugcancel="${esc(mine.id)}">收回</button></div>`,
         ]
       : []),
@@ -6872,6 +7015,65 @@ function renderHug() {
         }),
     );
 }
+// 36：首頁「想你」按一下馬上送出（不用打字）；已經說過、對方還沒抱回來，再按就是「又想了一次」（×2、×3…）
+// 按住 0.5 秒＝打開卡片多寫一句
+let missAt = 0;
+async function sendMiss(btn) {
+  const me = myName(),
+    other = nameOf(NAMES.find((n) => n !== me) || "對方"),
+    mine = store.hugs.find((h) => h.by === me && !h.backAt);
+  if (Date.now() - missAt < 1500) return popFloat(btn, "💗");
+  missAt = Date.now();
+  popFloat(btn, "💗");
+  btn.classList.remove("beat");
+  void btn.offsetWidth;
+  btn.classList.add("beat");
+  try {
+    if (mine) {
+      const n = (mine.n || 1) + 1;
+      await updDoc("hugs", mine.id, { n, at: nowIso() });
+      toast(`又想了${other}一次 💗（${n} 次）`);
+      notifyPartner("💗 想你", `${me}又在想你了（${n} 次）`, "#hugCard", "hug-ask");
+    } else {
+      await addDoc("hugs", { text: "", by: me, at: nowIso() });
+      toast(`${other}收到你的想念了 💗`);
+      notifyPartner("💗 想你", `${me}在想你`, "#hugCard", "hug-ask");
+    }
+  } catch (e) {
+    toast(NOSAVE);
+  }
+}
+(() => {
+  const b = $("missBtn");
+  let t = 0,
+    long = false;
+  const clear = () => clearTimeout(t);
+  b.addEventListener("pointerdown", () => {
+    long = false;
+    clear();
+    t = setTimeout(() => {
+      long = true;
+      haptic(30);
+      renderHugPop();
+      openPop("hugPop");
+    }, 520);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((e) => b.addEventListener(e, clear));
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+  b.onclick = () => {
+    if (long) return;
+    sendMiss(b);
+  };
+})();
+// 收到對方的「想你」：打開網站時畫面飄一陣小愛心（每一次只飄一次）
+function missFloat(incoming) {
+  if (!dataReady || !incoming.length) return;
+  const sig = incoming.map((h) => h.id + ":" + (h.n || 1)).join(","),
+    seen = lsGet("love-base-miss-seen") || "";
+  if (seen === sig) return;
+  lsSet("love-base-miss-seen", sig);
+  whenFree(() => heartRain(12));
+}
 bindForm(
   "hugForm",
   "hugSave",
@@ -6880,10 +7082,10 @@ bindForm(
     const txt = $("hugText").value.trim();
     $("hugText").value = "";
     closePop("hugPop");
-    popFloat($("menuBtn"), "🤗");
+    popFloat($("missBtn"), "💗");
     renderHug();
-    saveToast("討抱抱送出去了 🤗");
-    notifyPartner("🤗 討抱抱", `${myName()}想要你的抱抱${txt ? `：「${txt}」` : ""}`, "#hugCard", "hug-ask");
+    saveToast("送出去了 💗");
+    notifyPartner("💗 想你", `${myName()}在想你${txt ? `：「${txt}」` : ""}`, "#hugCard", "hug-ask");
   },
 );
 
@@ -7214,6 +7416,40 @@ bindSeg(
     prefetchPartnerOrigs.at = 0;
   },
 );
+// 33：晚上提醒時間存在雲端（每天自動提醒的程式要讀），兩個人各自設定
+function evePref() {
+  return store.prefs.find((x) => x.id === myName())?.eve || "21";
+}
+function paintEve() {
+  $("segEve")
+    .querySelectorAll("button")
+    .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === evePref())));
+}
+$("segEve")
+  .querySelectorAll("button")
+  .forEach(
+    (b) =>
+      (b.onclick = async () => {
+        const me = myName(),
+          v = b.dataset.v,
+          old = store.prefs.find((x) => x.id === me),
+          before = old ? { ...old } : null;
+        if (!db) return toast("要先連上雲端才能設定");
+        if (old) old.eve = v;
+        else store.prefs.push({ id: me, eve: v });
+        paintEve();
+        sliderTick();
+        try {
+          await commit(xRef("prefs", me).set({ eve: v, by: me, at: nowIso() }, { merge: true }));
+          toast(v === "off" ? "晚上不提醒了" : `晚上 ${v}:00 還沒寫就提醒你`);
+        } catch (e) {
+          store.prefs = store.prefs.filter((x) => x.id !== me);
+          if (before) store.prefs.push(before);
+          paintEve();
+          toast(NOSAVE);
+        }
+      }),
+  );
 // 測試震動：按下去直接震，並顯示是卡在瀏覽器還是手機設定
 $("hapticTest").onclick = () => {
   let res = "這個瀏覽器不支援震動";
@@ -9604,6 +9840,15 @@ function renderMonthBook() {
     summary,
     `${photosHtml}${quotesHtml}${funsHtml}`,
   );
+  // 這個日曆月裡開始的「第 N 個月」（11/4～12/3 算 11 月的），有開始了就可以播
+  const lm = (yy - LOVE_START.getFullYear()) * 12 + mm - 1 - LOVE_START.getMonth() + 1;
+  if (lm >= 1 && loveMonthStart(lm) <= today())
+    $("bookBody")
+      .querySelector(".book-cover")
+      ?.insertAdjacentHTML(
+        "afterend",
+        `<button class="btn rc-open" type="button" data-recap="0" data-recapm="${lm}">${ico("play")}播放第 ${lm} 個月的回顧</button>`,
+      );
 }
 function renderYearBook() {
   const pick = $("bookYear");
@@ -9853,18 +10098,18 @@ if ($("updateNow")) {
   };
 }
 let capEditing = "";
-// 討抱抱：功能表點了跳出卡片；可以點常用的話，或自己寫一句；已經在等對方時改成顯示等待中、可以收回
+// 想你（以前叫討抱抱）：功能表點了或按住首頁的「想你」跳出卡片；可以點常用的話，或自己寫一句；已經在等對方時改成顯示等待中、可以收回
 function renderHugPop() {
   const me = myName(),
     other = NAMES.find((n) => n !== me) || "對方",
     mine = store.hugs.find((h) => h.by === me && !h.backAt);
-  $("hugHint").textContent = mine ? `等${other}抱你中…` : `想跟${other}說什麼？`;
+  $("hugHint").textContent = mine ? `等${other}抱你回來…` : `想跟${other}說什麼？`;
   $("hugAsk").hidden = !!mine;
   $("hugWait").hidden = !mine;
   if (mine)
     $("hugWait").innerHTML =
       `${mine.text ? `<p class="hug-said">「${esc(mine.text)}」</p>` : ""}<p class="sub">${other}抱你之後，今天頁會告訴你。</p>` +
-      `<button class="btn ghost" type="button" data-hugcancel="${esc(mine.id)}">收回這次討抱抱</button>`;
+      `<button class="btn ghost" type="button" data-hugcancel="${esc(mine.id)}">收回</button>`;
   const v = $("hugText").value.trim();
   $("hugChips")
     .querySelectorAll("[data-hugchip]")
@@ -9887,7 +10132,7 @@ $("hugWait").addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-hugcancel]");
   if (!b) return;
   const id = b.dataset.hugcancel;
-  if (!confirmTap(b, "確定收回？再按一次", "收回這次討抱抱")) return;
+  if (!confirmTap(b, "確定收回？再按一次", "收回")) return;
   // 跟今天頁抱抱卡上的「收回」用同一套
   document.querySelector(`#hugState [data-hugcancel="${CSS.escape(id)}"]`)?.click();
   closePop("hugPop");
@@ -10431,6 +10676,7 @@ async function checkLocalSub() {
 }
 const pushMsg = (t) => ($("pushMsg").textContent = t);
 async function renderPush() {
+  paintEve();
   const url = pushUrl(),
     hasUrl = !!url,
     subs = pushSubs(),
@@ -11045,6 +11291,15 @@ $("logout").onclick = () => {
         syncBroken.diary = false;
         pendingSync.diary = !!s.metadata?.hasPendingWrites;
         updateSyncStatus();
+        // 38：還沒傳上雲端的日記（沒網路時寫的）：卡片上標一朵小雲，傳上去就消失
+        const pend = s.docs
+          .filter((d) => d.metadata?.hasPendingWrites)
+          .map((d) => d.id)
+          .join(",");
+        if (pend !== diaryPending.join(",")) {
+          diaryPending = pend ? pend.split(",") : [];
+          if (hasSnap.diary) renderAll();
+        }
         const changes = typeof s.docChanges === "function" ? s.docChanges() : null;
         if (hasSnap.diary && changes && !changes.length) {
           if (!s.metadata?.fromCache && !got.diary) {

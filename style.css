@@ -1269,3 +1269,26 @@ svg.who2{color:var(--leaf)!important;transform-origin:22% 88%;animation:leafSway
 .cal-future .btn svg.ic{color:currentColor}
 /* 「每次打開」從背景回來：離開時先蓋上開場畫面（暫停），回來才從頭播 */
 .splash.sp-wait,.splash.sp-wait *,.splash.sp-wait::before{animation-play-state:paused!important}
+/* 首頁「想你」：按一下就送出，愛心跳一下；按住多寫一句 */
+.hug .row{gap:8px}
+.miss-btn{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.miss-btn svg.ic{margin-right:4px}
+.miss-btn.beat svg.ic{animation:heartBeatBtn .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes heartBeatBtn{0%{transform:scale(1)}30%{transform:scale(1.45)}55%{transform:scale(.9)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
+/* 徽章牆 */
+.badges-card{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.badges-card h3{margin:0}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.badge{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:12px 6px 10px;border-radius:18px;background:var(--sunk);border:.5px solid var(--line);box-shadow:var(--soft-rim)}
+.badge i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
+.badge i svg.ic{width:24px;height:24px;margin:0}
+.badge b{font-size:13px;line-height:1.3}
+.badge small{font-size:11px;color:var(--muted);line-height:1.35;text-wrap:balance;word-break:keep-all}
+.badge:not(.on){opacity:.62}
+.badge:not(.on) b{color:var(--muted)}
+.badge.on{background:linear-gradient(160deg,color-mix(in srgb,var(--bc) 16%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--bc) 35%,var(--line))}
+.badge.on i{background:linear-gradient(145deg,color-mix(in srgb,var(--bc) 75%,#fff),var(--bc));color:#fff;box-shadow:0 6px 14px -5px color-mix(in srgb,var(--bc) 70%,transparent)}
+/* 還沒傳上雲端的日記 */
+.dc-pending{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;font-size:12px;font-weight:700;color:var(--muted);background:var(--sunk);border:.5px dashed var(--line);border-radius:99px;padding:3px 10px;margin:2px 0 4px}
+.dc-pending svg.ic{width:15px;height:15px;margin:0;animation:cloudBob 2s ease-in-out infinite}
+@keyframes cloudBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}

@@ -131,6 +131,7 @@ async function phone({ theme = "dark", name = "寒冰", width = 390, extra = nul
       localStorage.setItem("love-base-room", room);
       localStorage.setItem("love-base-name", n);
       localStorage.setItem("love-base-seen", "9999");
+      localStorage.setItem("love-base-badges", '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]'); // 徽章都算看過，不跳慶祝卡片擋住按鈕
       // 開場動畫一天只播一次：測試預設當作今天已經播過（keepSplash 時才測第一次打開）
       if (!ks && !sessionStorage.getItem("t-splash"))
         localStorage.setItem("love-base-splash", new Date().toDateString());
@@ -932,6 +933,7 @@ for (const [theme, width] of [
         localStorage.setItem("love-base-room", room);
         localStorage.setItem("love-base-name", "寒冰");
         localStorage.setItem("love-base-seen", "9999");
+        localStorage.setItem("love-base-badges", '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]'); // 徽章都算看過，不跳慶祝卡片擋住按鈕
         localStorage.setItem("love-base-splash", new Date().toDateString());
       },
       [real(seed()), ROOM],
@@ -1077,6 +1079,7 @@ for (const [theme, width] of [
       localStorage.setItem("love-base-room", room);
       localStorage.setItem("love-base-name", "寒冰");
       localStorage.setItem("love-base-seen", "9999");
+      localStorage.setItem("love-base-badges", '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]'); // 徽章都算看過，不跳慶祝卡片擋住按鈕
       localStorage.setItem("love-base-splash", new Date().toDateString());
     },
     [seed(), ROOM],

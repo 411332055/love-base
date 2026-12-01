@@ -213,15 +213,20 @@ if (SLOT !== "midnight") {
       console.log(`${label}（${k}）推播送出 ${sent} / ${subs.length} 台。`);
       if (sent) await markSent("x~remind~otd-" + tk, tk);
     }
-  } else if (SLOT === "evening") {
-    // 晚上 21:30：今天還沒寫日記也沒傳照片的人，只推給他自己
+  } else if (/^eve(2[123])$/.test(SLOT) || SLOT === "evening") {
+    // 晚上 21:00／22:00／23:00 各跑一次：今天還沒寫日記也沒傳照片、而且設定的時間是現在這個的人，只推給他自己
+    // （每個人在網站設定裡選，存在 x~prefs~名字 的 eve：off/21/22/23，沒設定＝21；舊的 evening 時段當 21 點）
+    const hour = SLOT === "evening" ? "21" : SLOT.slice(3);
     const did = (n) =>
       diary.some((e) => e.date === tk && e.by === n) || photos.some((p) => p.date === tk && p.by === n);
     for (const n of NAMES) {
       const other = NAMES.find((x) => x !== n),
         id = `x~remind~eve-${n}-${tk}`,
         mine = subs.filter((s) => s.by === n);
-      if (did(n)) console.log(`${n}今天已經完成了。`);
+      const pref = done["x~prefs~" + n]?.eve || "21";
+      if (pref !== hour)
+        console.log(`${n}設定的晚上提醒是 ${pref === "off" ? "不要" : pref + ":00"}，這次（${hour}:00）略過。`);
+      else if (did(n)) console.log(`${n}今天已經完成了。`);
       else if (done[id]) console.log(`${n}的晚上提醒已經發過了。`);
       else if (!mine.length) console.log(`${n}的裝置沒有開推播，略過。`);
       else {

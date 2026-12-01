@@ -1,5 +1,6 @@
 // 每天台灣時間準時叫 GitHub 跑「每天提醒」（GitHub 自己的排程常晚到或跳過）：
-//   00:00 紀念日、約會、膠囊、抽題（midnight）；09:00 那年的今天（morning）；21:30 還沒寫日記的人（evening）
+//   00:00 紀念日、約會、膠囊、抽題（midnight）；09:00 那年的今天（morning）；
+//   21:00／22:00／23:00 還沒寫日記的人（eve21／eve22／eve23，每個人在網站設定選自己的時間）
 // GitHub 金鑰放在「專案設定 → 指令碼屬性」的 GH_TOKEN，不寫在程式碼裡。
 // 第一次（或更新這份程式之後）：選 setup 按「執行」並同意權限，之後每天會自己排下一次。
 var REPO = "411332055/love-base";
@@ -7,7 +8,9 @@ var REPO = "411332055/love-base";
 var SLOTS = [
   ["kickRemind", "midnight", "00:00:20"],
   ["kickMorning", "morning", "09:00:00"],
-  ["kickEvening", "evening", "21:30:00"]
+  ["kickEve21", "eve21", "21:00:00"],
+  ["kickEve22", "eve22", "22:00:00"],
+  ["kickEve23", "eve23", "23:00:00"]
 ];
 
 function kick(slot) {
@@ -39,7 +42,9 @@ function run(fn) {
 }
 function kickRemind() { run("kickRemind"); }
 function kickMorning() { run("kickMorning"); }
-function kickEvening() { run("kickEvening"); }
+function kickEve21() { run("kickEve21"); }
+function kickEve22() { run("kickEve22"); }
+function kickEve23() { run("kickEve23"); }
 
 // 排好這個時段的下一次（每個時段只留一個，避免重複）
 function scheduleNext(s) {
@@ -64,8 +69,11 @@ function ensureNext() {
 
 // 第一次（或更新程式後）手動執行這個
 function setup() {
+  // 清掉舊的觸發器（包含以前 21:30 的 kickEvening），再重新排
+  var keep = SLOTS.map(function (s) { return s[0]; });
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === "ensureNext") ScriptApp.deleteTrigger(t);
+    var f = t.getHandlerFunction();
+    if (f === "ensureNext" || keep.indexOf(f) < 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger("ensureNext").timeBased().everyDays(1).atHour(12).inTimezone("Asia/Taipei").create();
   SLOTS.forEach(scheduleNext);
