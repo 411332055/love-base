@@ -218,6 +218,35 @@ if (SLOT !== "midnight") {
       console.log(`${label}（${k}）推播送出 ${sent} / ${subs.length} 台。`);
       if (sent) await markSent("x~remind~otd-" + tk, tk);
     }
+    // 每月 1～3 號早上：有設定 Google 雲端每月自動備份（有過 x~backups~auto_），但這個月還沒有成功的紀錄 → 推播
+    // 只推給複製過 Apps Script 程式的人（x~prefs~名字 的 bk）；沒有人標記過就兩個人都推
+    const autos = Object.entries(done).filter(([id]) => id.startsWith("x~backups~auto_"));
+    if (td.getUTCDate() <= 3 && autos.length) {
+      const mk = tk.slice(0, 7),
+        rid = "x~remind~bkmiss-" + mk,
+        twMonth = (at) => {
+          const t = new Date(at).getTime();
+          return isNaN(t) ? "" : new Date(t + 8 * 3600e3).toISOString().slice(0, 7);
+        };
+      if (autos.some(([, v]) => twMonth(v.at) === mk)) console.log("這個月的自動備份已經完成。");
+      else if (done[rid]) console.log("自動備份沒完成的提醒已經發過了。");
+      else {
+        const owners = NAMES.filter((n) => done["x~prefs~" + n]?.bk),
+          to = owners.length ? subs.filter((x) => owners.includes(x.by)) : subs;
+        const sent = await pushAll(
+          cfg,
+          to,
+          JSON.stringify({
+            title: "💾 這個月的自動備份還沒完成",
+            body: "打開 Apps Script 的「Google 雲端每月自動備份」看一下執行紀錄",
+            url: "./#bkBox",
+            tag: "bkmiss-" + mk,
+          }),
+        );
+        console.log(`自動備份沒完成提醒送出 ${sent} / ${to.length} 台。`);
+        if (sent) await markSent(rid, tk);
+      }
+    }
   } else if (/^eve(2[123])$/.test(SLOT) || SLOT === "evening") {
     // 晚上 21:00／22:00／23:00 各跑一次：今天還沒寫日記也沒傳照片、而且設定的時間是現在這個的人，只推給他自己
     // （每個人在網站設定裡選，存在 x~prefs~名字 的 eve：off/21/22/23，沒設定＝21；舊的 evening 時段當 21 點）

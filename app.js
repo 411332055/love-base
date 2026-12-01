@@ -6579,20 +6579,79 @@ function backupHtml(b) {
     tail: `${BK_TAG}${json}<${"/"}script>`,
   });
 }
-// 下載某個月的回憶冊（只有那個月、照片用縮圖，手機的雲端硬碟也打得開）
-async function exportMonthBook(m) {
-  if (!db || !navigator.onLine) return toast("要連上網路才能做回憶冊");
+// 做某個月（YYYY-MM）或某一年（YYYY，年度回憶冊）的回憶冊：照片用縮圖，手機的雲端硬碟也打得開
+async function buildBook(m) {
+  if (!db || !navigator.onLine) {
+    toast("要連上網路才能做回憶冊");
+    return "";
+  }
   const data = {};
   for (const c of ["done", "diary", "photos"]) {
     const s = await db.collection(c).get();
     data[c] = {};
     s.docs.forEach((d) => (data[c][d.id] = d.data()));
   }
-  saveFile(
-    `戀愛基地回憶冊_${m}.html`,
-    memoryBook(data, { names: NAMES, start: key(LOVE_START), today: key(today()), month: m }),
-  );
-  toast("回憶冊下載好了");
+  const o = { names: NAMES, start: key(LOVE_START), today: key(today()) };
+  o[m.length === 4 ? "year" : "month"] = m;
+  return memoryBook(data, o);
+}
+const bookName = (m) => (m.length === 4 ? `戀愛基地年度回憶冊_${m}.html` : `戀愛基地回憶冊_${m}.html`);
+// 在網站裡直接翻回憶冊（從下面滑上來），裡面可以下載或存成 PDF
+let bookNow = { m: "", html: "", url: "" };
+async function openBook(m) {
+  const html = await buildBook(m);
+  if (!html) return;
+  if (bookNow.url) URL.revokeObjectURL(bookNow.url);
+  bookNow = { m, html, url: URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" })) };
+  $("bookPopT").textContent = m.length === 4 ? `${m} 年度回憶冊` : `${+m.slice(0, 4)} 年 ${+m.slice(5)} 月回憶冊`;
+  $("bookFrame").src = bookNow.url;
+  openPop("bookPop");
+}
+// 存成 PDF：把回憶冊放進目前這一頁、列印時只印它（手機的列印畫面選「存成 PDF」）
+// 回憶冊的樣式加上 #printBook 前綴，不會影響網站本身
+function scopeCss(css, pre) {
+  let out = "",
+    i = 0;
+  while (i < css.length) {
+    const ob = css.indexOf("{", i);
+    if (ob < 0) break;
+    const sel = css.slice(i, ob).trim();
+    if (sel[0] === "@") {
+      let d = 1,
+        j = ob + 1;
+      for (; d && j < css.length; j++) d += css[j] === "{" ? 1 : css[j] === "}" ? -1 : 0;
+      out += sel + "{" + scopeCss(css.slice(ob + 1, j - 1), pre) + "}";
+      i = j;
+    } else {
+      const cb = css.indexOf("}", ob);
+      out +=
+        sel
+          .split(",")
+          .map((x) => ((x = x.trim()), /^(:root|html|body)$/.test(x) ? pre : `${pre} ${x}`))
+          .join(",") + css.slice(ob, cb + 1);
+      i = cb + 1;
+    }
+  }
+  return out;
+}
+async function printBook(html) {
+  if (typeof window.print !== "function") return toast("這個瀏覽器不能存 PDF，先下載回憶冊再用分享 → 列印");
+  const css = html.slice(html.indexOf("<style>") + 7, html.indexOf("</style>")),
+    body = html.slice(html.indexOf("<body>") + 6, html.lastIndexOf("</body>")).replace(/ loading="lazy"/g, "");
+  let box = $("printBook");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "printBook";
+    document.body.append(box);
+  }
+  box.innerHTML =
+    "<style>#printBook{display:none}@media print{html,body{overflow:visible!important;height:auto!important;background:#fff!important}" +
+    "body>*:not(#printBook){display:none!important}#printBook{display:block!important}}" +
+    scopeCss(css, "#printBook") +
+    "</style>" +
+    body;
+  await Promise.all([...box.querySelectorAll("img")].map((im) => (im.decode ? im.decode().catch(() => {}) : 0)));
+  window.print();
 }
 // 讓瀏覽器下載一個檔案（備份、照片、照片壓縮檔都用這個）
 function downloadBlob(name, blob) {
@@ -6723,11 +6782,15 @@ function fillZipMonths() {
   for (let d = new Date(LOVE_START.getFullYear(), LOVE_START.getMonth(), 1); d <= now; d.setMonth(d.getMonth() + 1)) {
     list.push(key(d).slice(0, 7));
   }
-  const keep = sel.value;
-  sel.innerHTML = list
-    .reverse()
-    .map((m) => `<option value="${m}">${+m.slice(0, 4)} 年 ${+m.slice(5)} 月</option>`)
-    .join("");
+  const keep = sel.value,
+    years = [...new Set(list.map((m) => m.slice(0, 4)))].reverse();
+  sel.innerHTML =
+    list
+      .reverse()
+      .map((m) => `<option value="${m}">${+m.slice(0, 4)} 年 ${+m.slice(5)} 月</option>`)
+      .join("") +
+    `<optgroup label="整年">${years.map((y) => `<option value="${y}">${y} 年度回憶冊</option>`).join("")}</optgroup>`;
+  if (keep && years.includes(keep)) sel.value = keep;
   if (keep && list.includes(keep)) sel.value = keep;
 }
 const CRC_TABLE = (() => {
@@ -6799,10 +6862,17 @@ function dataUrlBytes(url) {
 $("bkBox").addEventListener("toggle", () => {
   if ($("bkBox").open) fillZipMonths();
 });
-$("bookGo").onclick = () => busyBtn($("bookGo"), () => exportMonthBook($("zipMonth").value));
+$("bookGo").onclick = () => busyBtn($("bookGo"), () => openBook($("zipMonth").value));
+$("bookSave").onclick = () => {
+  if (!bookNow.html) return;
+  saveFile(bookName(bookNow.m), bookNow.html);
+  toast("回憶冊下載好了");
+};
+$("bookPdf").onclick = () => bookNow.html && printBook(bookNow.html);
 $("zipGo").onclick = async () => {
   const m = $("zipMonth").value;
   if (!m) return;
+  if (m.length === 4) return zipMsg("照片原圖一次一個月打包，請選單一月份。");
   if (!db || !navigator.onLine) {
     zipMsg("要連上網路才能下載照片。");
     return;
@@ -9201,6 +9271,13 @@ const BK_SNOOZE = "love-base-backup-snooze";
 let dataReady = false;
 function renderBackupNudge() {
   let snooze = +lsGet(BK_SNOOZE) || 0;
+  const lastAuto = store.backups
+    .filter((b) => b.by === "自動備份")
+    .reduce((a, b) => (String(b.at) > a ? String(b.at) : a), "");
+  if ($("bkAutoSt"))
+    $("bkAutoSt").textContent = lastAuto
+      ? `上次 ${new Date(lastAuto).getMonth() + 1}/${new Date(lastAuto).getDate()}`
+      : "";
   const last = store.backups.reduce((a, b) => (String(b.at) > a ? String(b.at) : a), ""),
     days = last ? Math.floor((Date.now() - new Date(last).getTime()) / 864e5) : null,
     started = entries.reduce((a, e) => Math.min(a, new Date(e.at).getTime() || a), Date.now()),
@@ -9367,6 +9444,12 @@ function renderPicNudge() {
 }
 
 // Google 雲端每月自動備份程式碼（貼到個人 Google Apps Script 使用）
+// 複製 Apps Script 程式的人＝負責自動備份的人：每月自動備份沒跑時，推播只發給他（記在 x~prefs~名字 的 bk）
+function markBkOwner() {
+  const me = myName();
+  if (!db || !me) return;
+  commit(xRef("prefs", me).set({ bk: true, by: me, at: nowIso() }, { merge: true })).catch(() => {});
+}
 // 貼到 Apps Script 的完整程式：下面的程式＋回憶冊版面（book.js 的 memoryBook，跟網站下載的備份同一套）
 const gasCode = (code) =>
   GAS_BACKUP_CODE.replace("__ROOM_CODE__", code || "把這裡換成你們的基地暗號") +
@@ -9489,6 +9572,14 @@ function runMonthlyBackup() {
   const oldBook = bookFolder.getFilesByName(bookName);
   while (oldBook.hasNext()) oldBook.next().setTrashed(true);
   bookFolder.createFile(bookName, memoryBook(data, Object.assign({ month: mk }, opt)), MimeType.HTML);
+  // 1 月 1 號：另外做去年一整年的年度回憶冊（每個月一張精華卡）
+  let yearName = "";
+  if (mk.slice(5) === "12") {
+    yearName = "戀愛基地年度回憶冊_" + mk.slice(0, 4) + ".html";
+    const oldYear = bookFolder.getFilesByName(yearName);
+    while (oldYear.hasNext()) oldYear.next().setTrashed(true);
+    bookFolder.createFile(yearName, memoryBook(data, Object.assign({ year: mk.slice(0, 4) }, opt)), MimeType.HTML);
+  }
 
   try {
     UrlFetchApp.fetch(base + "/done/x~backups~auto_" + Date.now(), {
@@ -9528,6 +9619,7 @@ function runMonthlyBackup() {
       " / 戀愛基地回憶冊_" +
       mk +
       ".html\\n" +
+      (yearName ? "• 年度回憶冊：" + FOLDER_NAME + " / " + BOOK_FOLDER + " / " + yearName + "\\n" : "") +
       "• 日記篇數：" +
       diaryN +
       " 篇\\n" +
@@ -9626,6 +9718,7 @@ if ($("bkAutoCopy")) {
     let code = lsGet(ROOM_KEY);
     const text = gasCode(code);
     await copyText(text);
+    markBkOwner();
     toast(code ? "已複製（已自動帶入暗號，請勿外傳）📋" : "已複製自動備份程式碼 📋");
   };
 }
@@ -9960,6 +10053,7 @@ if ($("origCopy"))
   $("origCopy").onclick = async () => {
     const code = lsGet(ROOM_KEY);
     await copyText(gasCode(code));
+    markBkOwner();
     toast(code ? "已複製（已自動帶入暗號，請勿外傳）📋" : "已複製程式碼 📋");
   };
 if ($("origSave"))

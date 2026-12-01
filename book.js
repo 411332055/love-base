@@ -2,6 +2,7 @@
 // tools/build.mjs 會把它接進 app.min.js，也接在 tools/gas/backup.gs 後面）。
 // data：備份的原始資料 { done, diary, photos, pics }（done 裡的每月封存 x~arch~ 會先攤開）
 // o：{ names: [寒冰, 夏夏], start: "2026-11-04", today: "YYYY-MM-DD", month: "YYYY-MM"（只做那個月；不給＝全部）,
+//      year: "YYYY"（年度回憶冊：每個月一張精華卡，不放每一天，檔案才不會太大）,
 //      full: 完整備份（第一頁多「怎麼補回資料」）, tail: 放在 </body> 前面的字（還原用的資料） }
 function memoryBook(data, o) {
   const esc = (s) =>
@@ -11,6 +12,8 @@ function memoryBook(data, o) {
     );
   const N = o.names || [],
     month = o.month || "",
+    year = month ? "" : o.year || "",
+    scope = month || year,
     live = (obj) =>
       Object.keys(obj || {})
         .map((id) => Object.assign({ id: id }, obj[id]))
@@ -40,7 +43,7 @@ function memoryBook(data, o) {
     answers = xs("answers"),
     caps = xs("capsules"),
     wishes = xs("wishes");
-  const inM = (k) => /^\d{4}-\d{2}-\d{2}$/.test(String(k || "")) && (!month || String(k).indexOf(month) === 0);
+  const inM = (k) => /^\d{4}-\d{2}-\d{2}$/.test(String(k || "")) && (!scope || String(k).indexOf(scope) === 0);
   const ymd = (k) => String(k).split("-").map(Number),
     utc = (k) => {
       const p = ymd(k);
@@ -119,9 +122,11 @@ function memoryBook(data, o) {
     cover = allPs.filter((p) => p.cap)[0] || (best && days[best[0]].ps[0]) || allPs[0];
   const title = month
     ? ymd(month + "-01")[0] + " 年 " + ymd(month + "-01")[1] + " 月"
-    : keys.length
-      ? "從 " + md(keys[0]) + " 到 " + md(keys[keys.length - 1])
-      : "我們的回憶";
+    : year
+      ? year + " 年"
+      : keys.length
+        ? "從 " + md(keys[0]) + " 到 " + md(keys[keys.length - 1])
+        : "我們的回憶";
   const stat = (n, l, icn) => '<div class="st">' + ic(icn) + "<b>" + esc(n) + "</b><span>" + esc(l) + "</span></div>";
   // 一篇日記：照網站的欄位
   const lines = (e) =>
@@ -244,6 +249,78 @@ function memoryBook(data, o) {
     if (months[months.length - 1] !== m) months.push(m);
   });
   const mName = (m) => ymd(m + "-01")[0] + " 年 " + ymd(m + "-01")[1] + " 月";
+  // 年度回憶冊：每個月一張精華卡（數字、最多 6 張照片、最幸福的一天、兩個人各一句想對對方說的話）
+  const happyOf = (k) => {
+    const r = rated.filter((x) => x[0] === k)[0];
+    return r ? r[1] : 0;
+  };
+  const pickPs = (ks, n) => {
+    const ps = ks.reduce((a, k) => a.concat(days[k].ps.filter((p) => img(p))), []);
+    const seen = {},
+      out = [];
+    ps.filter((p) => p.cap)
+      .concat(ps.slice().sort((a, b) => happyOf(b.date) - happyOf(a.date)))
+      .forEach((p) => {
+        if (out.length < n && !seen[p.id]) {
+          seen[p.id] = 1;
+          out.push(p);
+        }
+      });
+    return out.sort((a, b) => String(a.date + a.at).localeCompare(String(b.date + b.at)));
+  };
+  const yearCard = (m) => {
+    const ks = keys.filter((k) => k.indexOf(m) === 0),
+      es = ks.reduce((a, k) => a.concat(days[k].es), []),
+      pn = ks.reduce((s, k) => s + days[k].ps.length, 0),
+      dn = ks.reduce((s, k) => s + days[k].ds.length, 0),
+      bm = ks.filter((k) => happyOf(k)).sort((a, b) => happyOf(b) - happyOf(a) || b.localeCompare(a))[0],
+      says = N.map(
+        (n) =>
+          es
+            .filter((e) => e.by === n && e.say)
+            .sort((a, b) => (+b.happy || 0) - (+a.happy || 0) || String(b.date).localeCompare(String(a.date)))[0],
+      ).filter(Boolean);
+    return (
+      '<article class="day ym"><div class="ymn">' +
+      "<span>" +
+      ic("book") +
+      es.length +
+      " 篇日記</span>" +
+      "<span>" +
+      ic("camera") +
+      pn +
+      " 張照片</span>" +
+      (dn ? "<span>" + ic("pin") + dn + " 次約會</span>" : "") +
+      "</div>" +
+      photoGrid(pickPs(ks, 6)).replace(/<p class="re[^]*?<\/p>/g, "") +
+      (bm
+        ? '<p class="wish">' +
+          ic("star") +
+          "最幸福的一天：" +
+          esc(md(bm)) +
+          "（" +
+          wd(bm) +
+          "）・" +
+          esc(happyOf(bm).toFixed(1)) +
+          " 分</p>"
+        : "") +
+      says
+        .map(
+          (e) =>
+            '<div class="e ' +
+            who(e.by) +
+            '"><h5>' +
+            esc(e.by) +
+            '想對你說<span class="hp">' +
+            esc(md(e.date)) +
+            "</span></h5><p>" +
+            esc(e.say) +
+            "</p></div>",
+        )
+        .join("") +
+      "</article>"
+    );
+  };
   const body = months
     .map(
       (m) =>
@@ -251,10 +328,12 @@ function memoryBook(data, o) {
         esc(m) +
         '">' +
         (month ? "" : '<h2 class="mh">' + esc(mName(m)) + "</h2>") +
-        keys
-          .filter((k) => k.indexOf(m) === 0)
-          .map(dayCard)
-          .join("") +
+        (year
+          ? yearCard(m)
+          : keys
+              .filter((k) => k.indexOf(m) === 0)
+              .map(dayCard)
+              .join("")) +
         "</section>",
     )
     .join("");
@@ -307,14 +386,34 @@ function memoryBook(data, o) {
     ".date ol{margin:0;padding-left:20px}.date li i{font-style:normal;color:var(--mu);font-weight:700;margin-right:8px}" +
     ".qa p{margin:4px 0}.qa p b{margin-right:8px}.qa p.a b{color:var(--a)}.qa p.b b{color:var(--b)}.cap p{margin:0;white-space:pre-wrap}" +
     ".wish{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-weight:700}.wish .ic{color:var(--b)}" +
+    ".ymn{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 6px;font-weight:700;color:var(--mu)}.ymn span{display:inline-flex;align-items:center;gap:5px}.ymn .ic{color:var(--pk)}.ym .e{margin-top:10px}.ym figcaption{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ym .wish .ic{color:var(--pk)}" +
+    ".cover .cl{display:grid;grid-template-columns:1fr 1fr;gap:2px}.cover .cl img{display:block;width:100%;aspect-ratio:1;object-fit:cover}.cover>.cl+.t{position:absolute;left:0;right:0;bottom:0;padding-top:70px;background:linear-gradient(transparent,rgba(30,8,20,.72))}" +
+    // 列印／存成 PDF：一律用淺色、每一天不要被切成兩半、背景色照印
+    "@media print{:root{--bg:#fff;--card:#fff;--fg:#2c1422;--mu:#78526a;--line:#f0d5e1;--pk:#bd2659;--a:#0b6f9e;--b:#138a40;--sa:#e6f4fb;--sb:#e8f6ec}" +
+    "body{background:#fff}main{max-width:none;padding:0}.mh{position:static;break-after:avoid}.day,.st,.best,.e,figure{break-inside:avoid}.day{box-shadow:none}" +
+    ".cover,.e,.q,.best,.st,.re,.date,.qa,.cap{-webkit-print-color-adjust:exact;print-color-adjust:exact}.toc{display:none}}" +
     ".foot{margin-top:28px;padding:14px 16px;border-radius:18px;border:1px dashed var(--line);color:var(--mu);font-size:14px;text-align:center}";
   const head =
     '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     "<title>" +
-    esc((month ? "回憶冊 " + title : "戀愛基地備份 " + o.today) + "・" + N.join("・")) +
+    esc((scope ? "回憶冊 " + title + (year ? "度" : "") : "戀愛基地備份 " + o.today) + "・" + N.join("・")) +
     '</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap"><style>' +
     css +
     "</style></head><body><main>";
+  // 年度封面：四個不同月份各挑一張拼起來（不夠四張就用一張大的）
+  const yearCover = year
+    ? months
+        .map(
+          (m) =>
+            pickPs(
+              keys.filter((k) => k.indexOf(m) === 0),
+              1,
+            )[0],
+        )
+        .filter(Boolean)
+        .filter((p, i, a) => a.length <= 4 || i % Math.ceil(a.length / 4) === 0)
+        .slice(0, 4)
+    : [];
   const nums =
     '<div class="stats">' +
     stat(
@@ -346,14 +445,18 @@ function memoryBook(data, o) {
   return (
     head +
     '<header class="cover">' +
-    (cover && img(cover) ? '<img src="' + esc(img(cover)) + '" alt="">' : "") +
+    (yearCover.length === 4
+      ? '<div class="cl">' + yearCover.map((p) => '<img src="' + esc(img(p)) + '" alt="">').join("") + "</div>"
+      : cover && img(cover)
+        ? '<img src="' + esc(img(cover)) + '" alt="">'
+        : "") +
     '<div class="t"><small>' +
     esc(N.join(" ・ ")) +
     "</small><h1>" +
-    esc(month ? title + "回憶冊" : "我們的回憶冊") +
+    esc(month ? title + "回憶冊" : year ? title + "度回憶冊" : "我們的回憶冊") +
     "</h1><p>" +
     esc(
-      month
+      scope
         ? keys.length && dayN(keys[keys.length - 1]) > 0
           ? "在一起第 " + Math.max(1, dayN(keys[0])) + "～" + dayN(keys[keys.length - 1]) + " 天"
           : ""

@@ -131,7 +131,10 @@ async function phone({ theme = "dark", name = "寒冰", width = 390, extra = nul
       localStorage.setItem("love-base-room", room);
       localStorage.setItem("love-base-name", n);
       localStorage.setItem("love-base-seen", "9999");
-      localStorage.setItem("love-base-badges", '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]'); // 徽章都算看過，不跳慶祝卡片擋住按鈕
+      localStorage.setItem(
+        "love-base-badges",
+        '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]',
+      ); // 徽章都算看過，不跳慶祝卡片擋住按鈕
       // 開場動畫一天只播一次：測試預設當作今天已經播過（keepSplash 時才測第一次打開）
       if (!ks && !sessionStorage.getItem("t-splash"))
         localStorage.setItem("love-base-splash", new Date().toDateString());
@@ -613,6 +616,30 @@ for (const [theme, width] of [
   const buf = readFileSync(await dl.path());
   const files = buf.toString("latin1").split("PK\x01\x02").length - 1;
   buf.readUInt32LE(0) === 0x04034b50 && files > 0 ? ok(`照片壓縮檔正常（${files} 張）`) : fail("照片壓縮檔格式不對");
+  // 回憶冊：在網站裡打開（月和整年），列印時只印回憶冊
+  await page.click("#bookGo");
+  await page.waitForSelector("#bookPop.show");
+  const bookH1 = await page.frameLocator("#bookFrame").locator("h1").textContent();
+  await page.evaluate(() => closePop("bookPop"));
+  await page.waitForTimeout(400);
+  await page.selectOption("#zipMonth", month.slice(0, 4));
+  await page.click("#bookGo");
+  await page.waitForSelector("#bookPop.show");
+  const yearH1 = await page.frameLocator("#bookFrame").locator("h1").textContent();
+  await page.evaluate(() => (window.print = () => (window.__printed = 1)));
+  await page.click("#bookPdf");
+  await page.waitForFunction(() => window.__printed);
+  await page.emulateMedia({ media: "print" });
+  const onlyBook = await page.evaluate(() =>
+    [...document.body.children].every(
+      (e) => (e.id === "printBook") === (getComputedStyle(e).display !== "none") || e.tagName === "SCRIPT",
+    ),
+  );
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => closePop("bookPop"));
+  bookH1.includes("月回憶冊") && yearH1.includes("年度回憶冊") && onlyBook
+    ? ok("回憶冊在網站裡打得開（單月、整年），存 PDF 只印回憶冊")
+    : fail(`回憶冊不對：${bookH1}／${yearH1}／只印回憶冊 ${onlyBook}`);
 
   if (errors.length) fail("操作過程有程式錯誤：" + errors.join(" | "));
   await ctx.close();
@@ -937,7 +964,10 @@ for (const [theme, width] of [
         localStorage.setItem("love-base-room", room);
         localStorage.setItem("love-base-name", "寒冰");
         localStorage.setItem("love-base-seen", "9999");
-        localStorage.setItem("love-base-badges", '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]'); // 徽章都算看過，不跳慶祝卡片擋住按鈕
+        localStorage.setItem(
+          "love-base-badges",
+          '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]',
+        ); // 徽章都算看過，不跳慶祝卡片擋住按鈕
         localStorage.setItem("love-base-splash", new Date().toDateString());
       },
       [real(seed()), ROOM],
@@ -1083,7 +1113,10 @@ for (const [theme, width] of [
       localStorage.setItem("love-base-room", room);
       localStorage.setItem("love-base-name", "寒冰");
       localStorage.setItem("love-base-seen", "9999");
-      localStorage.setItem("love-base-badges", '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]'); // 徽章都算看過，不跳慶祝卡片擋住按鈕
+      localStorage.setItem(
+        "love-base-badges",
+        '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]',
+      ); // 徽章都算看過，不跳慶祝卡片擋住按鈕
       localStorage.setItem("love-base-splash", new Date().toDateString());
     },
     [seed(), ROOM],

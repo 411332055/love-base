@@ -325,8 +325,8 @@
 ### 備份＝回憶冊（`book.js`）
 - 備份的版面在 `book.js` 的 `memoryBook(data, o)`：封面（照片、標題、在一起第幾天）、數字（日記、照片、兩個人都完成、想你、約會）、最幸福的一天、（完整備份才有）月份目錄，然後每天一張卡片：約會行程、照片、兩個人的日記（寒冰藍、夏夏綠）、回應、抽題問答、打開的膠囊、做到的事。跟著手機深淺色，字型是粉圓。照片用縮圖（`th`），檔案才不會太大。
 - **自己完整、不能用網站的其他東西**（名字、開始日期都從 `o` 傳進來），因為同一份程式也要貼到 Apps Script。`tools/build.mjs` 把它接在 `app.js` 前面一起壓縮成 `app.min.js`，也產生 `tools/gas/backup.gs`（`GAS_BACKUP_CODE`＋`book.js`，暗號留 `__ROOM_CODE__`）；網站的「複製程式碼」用 `gasCode(code)`（＝`GAS_BACKUP_CODE` 換上暗號＋`String(memoryBook)`）。`tools/check.js` 的指紋算的是 `book.js`＋`app.js`。
-- 網站：設定 → 資料備份 → 選月份 →「下載回憶冊」（`exportMonthBook(月)`）；「備份文字和縮圖／完整備份」也是同一個版面（`backupHtml`），最後藏著還原用的資料（`BK_TAG`）。
-- Apps Script 每月 1 號（`runMonthlyBackup`）：完整備份 `戀愛基地備份/戀愛基地備份_日期_完整.html`，**只留最新兩份**（更舊的丟到雲端硬碟垃圾桶）；另外做上個月的回憶冊 `戀愛基地備份/每月回憶冊/戀愛基地回憶冊_YYYY-MM.html`（每個月都留著）。手機的雲端硬碟 App 打不開太大的 HTML（11 月 9 MB 打得開、12 月 24 MB 變白），所以回憶冊只放那個月、照片用縮圖。
+- 網站：設定 → 資料備份 → 選月份或整年 →「看回憶冊」（`openBook`，從下面滑上來的 `#bookPop`，iframe 放 blob 網址）；裡面「下載」（`bookName`）和「PDF」（`printBook`：把回憶冊放進 `#printBook`、樣式用 `scopeCss` 加前綴，列印時只印它，一律淺色）。整年＝`memoryBook(..., {year})`：每個月一張精華卡（最多 6 張照片、最幸福的一天、兩人各一句「想對你說」），封面湊滿四個月就拼四張；「備份文字和縮圖／完整備份」也是同一個版面（`backupHtml`），最後藏著還原用的資料（`BK_TAG`）。
+- Apps Script 每月 1 號（`runMonthlyBackup`）：完整備份 `戀愛基地備份/戀愛基地備份_日期_完整.html`，**只留最新兩份**（更舊的丟到雲端硬碟垃圾桶）；另外做上個月的回憶冊 `戀愛基地備份/每月回憶冊/戀愛基地回憶冊_YYYY-MM.html`（每個月都留著）；1 月 1 號另外做去年的 `戀愛基地年度回憶冊_YYYY.html`。成功時寫 `x~backups~auto_時間`；`remind.mjs` 每月 1～3 號 morning 時段沒看到這個月的紀錄就推播（只推給 `x~prefs~名字.bk`＝在網站按過「複製程式碼」的人，沒人標記就兩人都推；`x~remind~bkmiss-YYYY-MM` 只發一次）。設定裡「設定 Google 雲端每月自動備份」旁顯示上次自動備份日期（`#bkAutoSt`）。手機的雲端硬碟 App 打不開太大的 HTML（11 月 9 MB 打得開、12 月 24 MB 變白），所以回憶冊只放那個月、照片用縮圖。
 - **改了 `book.js` 或 `GAS_BACKUP_CODE`，Apps Script 的程式不會自己變**：要把 `tools/gas/backup.gs` 貼進「戀愛基地 原圖」專案（保留原本那行 `ROOM_CODE`），存檔就好（每月備份跑的是存檔的程式；原圖的網頁應用程式沒改到就不用重新部署）。
 
 ### 文字對比
