@@ -883,8 +883,9 @@ function renderStreak() {
     `<div class="stk-sub"><span>再 ${STREAK_STEP - (n % STREAK_STEP)} 天 +${STREAK_BONUS} XP</span><span>${ico("ticket")}補簽卡 ${Math.max(0, cards)} 張</span>` +
     `<span class="stk-who">今天：${NAMES.map((nm) => {
       const ok = todayWho.has(nm),
-        love = nm !== myName() && store.hugs.some((h) => h.by === nm && !h.backAt);
-      return `<span class="pal${ok ? " ok" : ""}">${face(nm, { mood: love ? "love" : ok ? "happy" : "sleepy", deco: avDeco(nm) })}<b>${nm}</b>${ok ? ico("check") : "<small>還沒</small>"}</span>`;
+        love = nm !== myName() && store.hugs.some((h) => h.by === nm && !h.backAt),
+        dm = diaryMood(nm);
+      return `<span class="pal${ok ? " ok" : ""}">${face(nm, { mood: love ? "love" : dm || (ok ? "happy" : "sleepy"), deco: avDeco(nm) })}<b>${nm}</b>${ok ? ico("check") : "<small>還沒</small>"}</span>`;
     }).join("")}</span></div>` +
     `${repair ? `<button class="btn" type="button" id="fixBtn">補上 ${gap.length > 1 ? `${md(gap[gap.length - 1])}～${md(gap[0])}（用 ${gap.length} 張）` : md(c)}</button>` : ""}`;
   if (renderStreak.html !== stkHtml) {
@@ -1142,12 +1143,19 @@ function monthsDone() {
   if (t.getDate() < LOVE_START.getDate()) m--;
   return Math.max(0, m);
 }
-function recapData(year, month) {
+// cal＝日曆年（例如 2026）：「我們的 2026」年度回顧，從 1/1（或在一起那天）到 12/31
+function recapData(year, month, cal) {
   const y0 = LOVE_START.getFullYear() + year - 1,
-    from = month ? loveMonthStart(month) : new Date(y0, LOVE_START.getMonth(), LOVE_START.getDate()),
-    to = month
-      ? addDays(loveMonthStart(month + 1), -1)
-      : addDays(new Date(y0 + 1, LOVE_START.getMonth(), LOVE_START.getDate()), -1),
+    from = cal
+      ? new Date(Math.max(new Date(cal, 0, 1), LOVE_START))
+      : month
+        ? loveMonthStart(month)
+        : new Date(y0, LOVE_START.getMonth(), LOVE_START.getDate()),
+    to = cal
+      ? new Date(cal, 11, 31)
+      : month
+        ? addDays(loveMonthStart(month + 1), -1)
+        : addDays(new Date(y0 + 1, LOVE_START.getMonth(), LOVE_START.getDate()), -1),
     a = key(from),
     b = key(to),
     inR = (k) => String(k) >= a && String(k) <= b,
@@ -1191,7 +1199,12 @@ function recapData(year, month) {
     month,
     n: month || year,
     span: month ? "個月" : "年",
-    word: month ? "這個月" : "這一年",
+    word: cal ? "今年" : month ? "這個月" : "這一年",
+    cal: cal || 0,
+    title: cal ? String(cal) : `第 ${month || year} ${month ? "個月" : "年"}`,
+    next: cal ? `${cal + 1} 也一起吧` : `第 ${(month || year) + 1} ${month ? "個月" : "年"}也一起吧`,
+    // 第一個月（或包含在一起那天的年度回顧）：多一頁「我們的第一次」
+    firsts: month === 1 || (cal && cal === LOVE_START.getFullYear()) ? firstsOf() : null,
     a,
     b,
     days,
@@ -1216,13 +1229,61 @@ function recapData(year, month) {
     dates: store.dates.filter((d) => d.done && inR(d.date)).length,
   };
 }
+const recapPal = (n) => {
+  try {
+    return face(n, { mood: "happy", deco: avDeco(n) });
+  } catch (e) {
+    return "";
+  }
+};
+// 我們的第一次：第一篇日記、第一張照片、第一次約會、第一個完成的心願
+function firstsOf() {
+  const by = (a, b) =>
+    String(a.date || "").localeCompare(String(b.date || "")) || String(a.at || "").localeCompare(String(b.at || ""));
+  const s0 = key(LOVE_START),
+    ok = (k) => !!k && String(k) >= s0;
+  return {
+    diary: entries.filter((e) => ok(e.date)).sort(by)[0] || null,
+    photo:
+      calAllPhotos()
+        .filter((p) => ok(p.date) && !p.trashed)
+        .sort(by)[0] || null,
+    date: store.dates.filter((d) => d.done && ok(d.date)).sort(by)[0] || null,
+    wish:
+      store.wishes
+        .filter((w) => w.done && ok(w.doneDate))
+        .sort((a, b) => String(a.doneDate).localeCompare(String(b.doneDate)))[0] || null,
+  };
+}
 function recapPages(d) {
   const P = [],
     num = (n, unit) => `<b class="rc-num num" data-to="${+n || 0}">0</b><small>${unit}</small>`;
   P.push({
     c: "c1",
-    h: `<div class="rc-ic">${ico("heart")}</div><p class="rc-k">我們的</p><h2 class="rc-big">第 ${d.n} ${d.span}</h2><p>${esc(fullDate(d.a))} ～ ${esc(fullDate(d.b))}</p><p class="rc-k">一起走過 <b class="num">${d.days}</b> 天</p>`,
+    h: `<div class="rc-pals">${recapPal(NAMES[0])}${recapPal(NAMES[1])}</div><p class="rc-k">我們的</p><h2 class="rc-big">${esc(d.title)}</h2><p>${esc(fullDate(d.a))} ～ ${esc(fullDate(d.b))}</p><p class="rc-k">一起走過 <b class="num">${d.days}</b> 天</p>`,
   });
+  if (d.firsts && (d.firsts.diary || d.firsts.photo || d.firsts.date)) {
+    const f = d.firsts;
+    P.push({
+      c: "c9",
+      h:
+        `<div class="rc-ic">${ico("sparkles")}</div><p class="rc-k">還記得嗎？</p><h2 class="rc-big">我們的第一次</h2>` +
+        (f.photo
+          ? `<div class="rc-first-ph"><img src="${esc(picCache.get(f.photo.id) || f.photo.th)}" alt=""><small>第一張照片・${esc(shortDate(f.photo.date))}</small></div>`
+          : "") +
+        `<ul class="rc-firsts">` +
+        (f.diary
+          ? `<li style="--i:0">${ico("notebook")}<span><b>第一篇日記</b>${esc(shortDate(f.diary.date))}・${esc(f.diary.by || "")}${bookSay(f.diary) ? `<em>「${esc(bookSay(f.diary))}」</em>` : ""}</span></li>`
+          : "") +
+        (f.date
+          ? `<li style="--i:1">${ico("calendar")}<span><b>第一次約會</b>${esc(shortDate(f.date.date))}${f.date.title ? `・${esc(f.date.title)}` : ""}</span></li>`
+          : "") +
+        (f.wish
+          ? `<li style="--i:2">${ico("check")}<span><b>第一個完成的心願</b>${esc(f.wish.text)}</span></li>`
+          : "") +
+        `</ul>`,
+    });
+  }
   P.push({
     c: "c2",
     h:
@@ -1304,7 +1365,8 @@ function recapPages(d) {
       (pics.length
         ? `<div class="rc-pics">${pics.map((p, i) => `<img style="--i:${i}" src="${esc(picCache.get(p.id) || p.th)}" alt="">`).join("")}</div>`
         : `<div class="rc-ic">${ico("heart")}</div>`) +
-      `<h2 class="rc-big">謝謝你，${d.word}</h2><p class="rc-k">第 ${d.n + 1} ${d.span}也一起吧</p>` +
+      `<div class="rc-pals end">${recapPal(NAMES[0])}${recapPal(NAMES[1])}</div>` +
+      `<h2 class="rc-big">謝謝你，${d.word}</h2><p class="rc-k">${esc(d.next)}</p>` +
       `<button type="button" class="btn rc-save">${ico("download")}存成圖片</button>`,
   });
   return P;
@@ -1359,7 +1421,7 @@ async function saveRecapImage(d) {
   };
   await document.fonts?.ready;
   text("我們的", W / 2, 230, 52, 700, 0.85);
-  text(`第 ${d.n} ${d.span}`, W / 2, 360, 140, 800);
+  text(d.title, W / 2, 360, 140, 800);
   text(`${fullDate(d.a)} ～ ${fullDate(d.b)}`, W / 2, 440, 40, 600, 0.85);
   const stats = [
     [d.entries, "篇日記"],
@@ -1429,7 +1491,7 @@ async function saveRecapImage(d) {
     0.95,
   );
   text("我們的戀愛遊戲基地", W / 2, H - 100, 36, 600, 0.75);
-  await shareOrSave(c, `戀愛基地_第${d.n}${d.span}回顧.png`);
+  await shareOrSave(c, `戀愛基地_${d.title.replace(/\s/g, "")}回顧.png`);
 }
 // 做好的圖：手機能分享就叫分享選單（可以存到相簿、傳 LINE），不行就下載
 async function shareOrSave(canvas, name) {
@@ -1543,10 +1605,10 @@ async function saveMemImage(id) {
   text("我們的戀愛遊戲基地", W / 2, H - 80, 34, 600, "rgba(255,255,255,.55)", "center");
   await shareOrSave(c, `戀愛基地_${d.date}_${String(d.title || "約會").slice(0, 12)}.png`);
 }
-function openRecap(year, month) {
+function openRecap(year, month, cal) {
   const yrs = bookCount();
   year = Math.max(1, Math.min(+year || yrs, yrs));
-  const d = recapData(year, month ? Math.max(1, +month) : 0);
+  const d = recapData(year, month ? Math.max(1, +month) : 0, +cal || 0);
   if (!d.entries && !d.photos.length) {
     toast(`${d.word}還沒有回憶可以回顧`);
     return;
@@ -1688,6 +1750,19 @@ function maybeDayParty() {
   if (!dataReady) return;
   const tk = key(today()),
     sp = specialOf(tk);
+  // 12/31：今年最後一天，慶祝卡片直接播「我們的 今年」年度回顧（一天一次）
+  if (!sp && tk.slice(5) === "12-31" && lsGet(PARTY_DAY_KEY) !== tk) {
+    lsSet(PARTY_DAY_KEY, tk);
+    const y = today().getFullYear();
+    celebrate({
+      icon: ico("sparkles"),
+      title: `今年最後一天`,
+      sub: `我們的 ${y} 整理好了，一起看看吧`,
+      btn: "看年度回顧",
+      act: () => openRecap(0, 0, y),
+    });
+    return;
+  }
   $("top").classList.toggle("party-day", !!sp);
   if (!sp || lsGet(PARTY_DAY_KEY) === tk) return;
   lsSet(PARTY_DAY_KEY, tk);
@@ -1795,6 +1870,7 @@ function badgeTap(ev) {
   b.classList.add("go");
 }
 function renderBadges() {
+  safeRun(renderWardrobe);
   const box = $("badgeGrid");
   if (!box) return;
   if (!box._tap) {
@@ -3592,6 +3668,8 @@ function showToggle() {
   if (!show.paused) showGo(show.i + 1);
 }
 document.addEventListener("click", (ev) => {
+  const yb = ev.target.closest("[data-recapy]");
+  if (yb) return openRecap(0, 0, +yb.dataset.recapy);
   const b = ev.target.closest("[data-recap]");
   if (b) openRecap(+b.dataset.recap, +b.dataset.recapm || 0);
 });
@@ -3805,6 +3883,11 @@ function face(n, o = {}) {
   const ice = n === NAMES[0],
     mood = o.mood || "normal",
     deco = o.deco || "",
+    wear = o.wear === undefined ? avWear(n) : o.wear || "",
+    // 自己選的配件優先：同一個位置（頭、臉、脖子）有配件，節日裝扮就讓開
+    wHead = ["bow", "flower", "crown"].includes(wear),
+    wFace = wear === "glasses",
+    wNeck = wear === "scarf",
     E = ice ? [9.6, 12.05, 14.4] : [9.8, 14.25, 14.2], // 左眼 x、眼睛 y、右眼 x
     M = ice ? [12, 15.3] : [12, 17.1],
     C = ice ? [8, 14.3, 16] : [8.3, 16.3, 15.7],
@@ -3812,7 +3895,10 @@ function face(n, o = {}) {
     p = (d, st = "") => `<path d="${d}"${st ? ` style="${st}"` : ""}/>`;
   const eye = (x) => {
     const y = E[1];
-    if (mood === "happy") return p(`M${x - 1} ${y + 0.45}l1 -1l1 1`);
+    if (mood === "happy" || mood === "excited") return p(`M${x - 1} ${y + 0.45}l1 -1l1 1`);
+    if (mood === "tired") return p(`M${x - 1} ${y + 0.1}h2`);
+    if (mood === "grumpy")
+      return p(`M${x} ${y - 0.3}v.9`) + p(x < 12 ? `M${x - 1.2} ${y - 1.9}l2.2 .8` : `M${x + 1.2} ${y - 1.9}l-2.2 .8`);
     if (mood === "sleepy") return p(`M${x - 1} ${y - 0.1}q1 .9 2 0`);
     if (mood === "love")
       return p(
@@ -3823,11 +3909,21 @@ function face(n, o = {}) {
   };
   const [mx, my] = M,
     mouth =
-      mood === "happy"
-        ? p(`M${mx - 2.1} ${my - 0.3}c1.2 1.5 3 1.5 4.2 0`)
-        : mood === "sleepy"
-          ? p(`M${mx - 0.55} ${my + 0.1}a.55 .55 0 1 0 1.1 0a.55 .55 0 1 0 -1.1 0`)
-          : p(ice ? `M${mx - 1.9} ${my - 0.1}c1.1 .9 2.7 .9 3.8 0` : `M${mx - 1.6} ${my - 0.1}c.9 .7 2.3 .7 3.2 0`);
+      mood === "excited"
+        ? p(`M${mx - 1.8} ${my - 0.6}h3.6a1.8 1.8 0 0 1 -3.6 0z`, "fill:#ff8fb4")
+        : mood === "tired" || mood === "grumpy"
+          ? p(`M${mx - 1.1} ${my + 0.2}h2.2`)
+          : mood === "sad"
+            ? p(`M${mx - 1.6} ${my + 0.7}c.9 -.9 2.3 -.9 3.2 0`)
+            : mood === "happy"
+              ? p(`M${mx - 2.1} ${my - 0.3}c1.2 1.5 3 1.5 4.2 0`)
+              : mood === "sleepy"
+                ? p(`M${mx - 0.55} ${my + 0.1}a.55 .55 0 1 0 1.1 0a.55 .55 0 1 0 -1.1 0`)
+                : p(
+                    ice
+                      ? `M${mx - 1.9} ${my - 0.1}c1.1 .9 2.7 .9 3.8 0`
+                      : `M${mx - 1.6} ${my - 0.1}c.9 .7 2.3 .7 3.2 0`,
+                  );
   const cheek = (x) => `<circle class="ck" cx="${x}" cy="${C[1]}" r="1.15" style="fill:${AV_PINK};stroke:none"/>`;
   const body = ice
     ? p("M7 4.5h10a3 3 0 0 1 3 3v9a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-9a3 3 0 0 1 3 -3z") +
@@ -3842,7 +3938,7 @@ function face(n, o = {}) {
     yb = top + 0.6;
   let behind = "",
     front = "";
-  if (deco === "xmas") {
+  if (deco === "xmas" && !wHead) {
     behind += p(
       `M${hatL + 0.8} ${yb - 1}c.4 -4.4 3 -7 6.3 -7c2.6 0 4.6 1.8 5.6 5l-.8 2z`,
       "fill:#ff4d5e;stroke:#d92f45;stroke-width:.8",
@@ -3850,6 +3946,8 @@ function face(n, o = {}) {
     front +=
       `<rect x="${hatL}" y="${yb - 1.6}" width="${hatR - hatL}" height="2.7" rx="1.35" style="fill:#fff;stroke:#e9d6dc;stroke-width:.6"/>` +
       `<circle cx="${hatR + 0.6}" cy="${yb - 3.6}" r="1.5" style="fill:#fff;stroke:#e9d6dc;stroke-width:.6"/>`;
+  }
+  if (deco === "xmas" && !wNeck) {
     front += ice
       ? p(
           "M4.2 16.6h15.6v2.4a.9 .9 0 0 1 -.9 .9h-13.8a.9 .9 0 0 1 -.9 -.9z",
@@ -3857,7 +3955,8 @@ function face(n, o = {}) {
         ) + p("M15 19.6l.8 3.4l2.2 -.4l-.9 -3", "fill:#ff4d5e;stroke:#d92f45;stroke-width:.7")
       : p("M7.6 19.7h8.8a1 1 0 0 1 0 2h-8.8a1 1 0 0 1 0 -2z", "fill:#ff4d5e;stroke:#d92f45;stroke-width:.7") +
         p("M13.8 21.5l.6 2.6l1.9 -.3l-.7 -2.4", "fill:#ff4d5e;stroke:#d92f45;stroke-width:.7");
-  } else if (deco === "bday") {
+  }
+  if (deco === "bday" && !wHead) {
     const cx = (hatL + hatR) / 2;
     behind += p(
       `M${cx - 3.4} ${yb}L${cx} ${yb - 7.5}L${cx + 3.4} ${yb}z`,
@@ -3871,21 +3970,215 @@ function face(n, o = {}) {
       `M21.2 22.4l-2.6 -2.6a1.6 1.6 0 0 1 2.6 -2a1.6 1.6 0 0 1 2.6 2z`,
       `fill:${AV_PINK};stroke:#e8467f;stroke-width:.7`,
     );
-  } else if (deco === "party") {
+  } else if (deco === "party" && !wFace) {
     const [lx, y, rx] = E;
     front +=
       `<circle cx="${lx}" cy="${y}" r="2.2" style="stroke:#ffb300;stroke-width:1.1"/><circle cx="${rx}" cy="${y}" r="2.2" style="stroke:#ffb300;stroke-width:1.1"/>` +
       p(`M${lx + 2.2} ${y}h${rx - lx - 4.4}`, "stroke:#ffb300;stroke-width:1.1");
   }
+  // 自己選的配件（換裝間）
+  const HC = ice ? [12, 4.5] : [12, 8.6];
+  if (wear === "bow") {
+    const [bx, by] = ice ? [16.6, 4.7] : [15.4, 9.3];
+    front +=
+      p(`M${bx} ${by}l-2.5 -1.6v3.2zM${bx} ${by}l2.5 -1.6v3.2z`, "fill:#ff6fa3;stroke:#e8467f;stroke-width:.7") +
+      `<circle cx="${bx}" cy="${by}" r=".85" style="fill:#e8467f;stroke:none"/>`;
+  } else if (wear === "flower") {
+    const [fx, fy] = ice ? [7.3, 4.8] : [8.4, 9.4];
+    front +=
+      [0, 72, 144, 216, 288]
+        .map((a) => {
+          const r = (a * Math.PI) / 180;
+          return `<circle cx="${(fx + Math.cos(r) * 1.35).toFixed(2)}" cy="${(fy + Math.sin(r) * 1.35).toFixed(2)}" r="1.05" style="fill:#ffd6e6;stroke:#ff8fb4;stroke-width:.5"/>`;
+        })
+        .join("") + `<circle cx="${fx}" cy="${fy}" r=".75" style="fill:#ffcf4a;stroke:none"/>`;
+  } else if (wear === "crown") {
+    const [cx, cy] = HC;
+    behind += p(
+      `M${cx - 3.6} ${cy + 0.5}l.5 -3.4l1.9 1.7l1.2 -2.6l1.2 2.6l1.9 -1.7l.5 3.4z`,
+      "fill:#ffd36e;stroke:#e0a000;stroke-width:.7",
+    );
+  } else if (wear === "glasses") {
+    const [lx, y, rx] = E;
+    front +=
+      `<circle cx="${lx}" cy="${y}" r="2.1" style="stroke:#6b4a3a;stroke-width:.95"/><circle cx="${rx}" cy="${y}" r="2.1" style="stroke:#6b4a3a;stroke-width:.95"/>` +
+      p(`M${lx + 2.1} ${y}h${rx - lx - 4.2}`, "stroke:#6b4a3a;stroke-width:.95");
+  } else if (wear === "scarf") {
+    const st = "fill:#7cc8f5;stroke:#3a9fd8;stroke-width:.7";
+    front += ice
+      ? p("M4.2 16.6h15.6v2.4a.9 .9 0 0 1 -.9 .9h-13.8a.9 .9 0 0 1 -.9 -.9z", st) +
+        p("M15 19.6l.8 3.4l2.2 -.4l-.9 -3", st)
+      : p("M7.6 19.7h8.8a1 1 0 0 1 0 2h-8.8a1 1 0 0 1 0 -2z", st) + p("M13.8 21.5l.6 2.6l1.9 -.3l-.7 -2.4", st);
+  }
+  // 心情的小道具：累累的頭上一朵雲、難過掉一滴眼淚、興奮旁邊閃一顆星
+  if (mood === "tired")
+    front += `<g class="cloud">${p("M17.6 2.6a1.5 1.5 0 0 1 .4 -2.9a2.1 2.1 0 0 1 4 .6a1.25 1.25 0 0 1 .2 2.3z", "fill:#fff;stroke:#9aa6b8;stroke-width:.7")}</g>`;
+  if (mood === "sad")
+    front += `<g class="tear">${p(`M${E[0]} ${E[1] + 1.4}c-.5 .7 -.8 1.2 -.8 1.6a.8 .8 0 0 0 1.6 0c0 -.4 -.3 -.9 -.8 -1.6z`, "fill:#7cc8f5;stroke:none")}</g>`;
+  if (mood === "excited")
+    front += `<g class="spark">${p("M21 .2l.55 1.3l1.3 .55l-1.3 .55l-.55 1.3l-.55 -1.3l-1.3 -.55l1.3 -.55z", "fill:#ffd36e;stroke:#e0a000;stroke-width:.5")}</g>`;
   const zz =
     mood === "sleepy"
       ? `<g class="zz" style="stroke-width:1.1">${p("M20.5 2.2h2l-2 2h2")}${p("M23.3 -1.4h1.5l-1.5 1.5h1.5")}</g>`
       : "";
-  const blush = mood === "love" || mood === "happy" ? `${cheek(C[0])}${cheek(C[2])}` : "";
+  const blush = mood === "love" || mood === "happy" || mood === "excited" ? `${cheek(C[0])}${cheek(C[2])}` : "";
   return (
-    `<span class="av ${ice ? "av-i" : "av-l"} m-${mood}${deco ? " d-" + deco : ""}" data-av="${esc(n)}" role="img" aria-label="${esc(n)}">` +
+    `<span class="av ${ice ? "av-i" : "av-l"} m-${mood}${deco ? " d-" + deco : ""}${wear ? " w-" + wear : ""}" data-av="${esc(n)}" role="img" aria-label="${esc(n)}">` +
     `<svg viewBox="-2 -6 28 31" aria-hidden="true">${behind}<g class="bd">${body}${sprout}${blush}${eye(E[0])}${eye(E[2])}${mouth}</g>${front}${zz}</svg></span>`
   );
+}
+// ===== 換裝間：拿到徽章就解鎖配件，各自選要戴什麼（存在 x~prefs~名字 的 wear，對方也看得到） =====
+const WEAR = [
+  ["bow", "蝴蝶結", "diary-1"],
+  ["flower", "小花", "wish-1"],
+  ["scarf", "圍巾", "streak-7"],
+  ["glasses", "圓眼鏡", "round-10"],
+  ["crown", "皇冠", "day-100"],
+];
+function wearUnlocked() {
+  try {
+    const st = badgeStats();
+    return new Set(BADGES.filter((b) => b[6](st) >= b[5]).map((b) => b[0]));
+  } catch (e) {
+    return new Set();
+  }
+}
+function avWear(n) {
+  try {
+    const w = store.prefs.find((x) => x.id === n)?.wear || "",
+      it = WEAR.find((x) => x[0] === w);
+    return it && wearUnlocked().has(it[2]) ? w : "";
+  } catch (e) {
+    return "";
+  }
+}
+function renderWardrobe() {
+  const box = $("wardrobe"),
+    me = myName();
+  if (!box || !NAMES.includes(me)) return;
+  const other = NAMES.find((x) => x !== me),
+    got = wearUnlocked(),
+    cur = avWear(me),
+    bName = (id) => (BADGES.find((b) => b[0] === id) || [, , ""])[2];
+  const html =
+    `<div class="row between"><h3>換裝間</h3><small class="sub">拿到徽章就解鎖新配件</small></div>` +
+    `<div class="wd-stage"><div>${face(me, { mood: "happy", deco: "" })}<b>${esc(me)}（我）</b></div><div>${face(other, { mood: "happy", deco: "" })}<b>${esc(other)}</b></div></div>` +
+    `<div class="wd-items" role="group" aria-label="選配件">` +
+    `<button type="button" class="wd-it" data-wear="" aria-pressed="${!cur}">${face(me, { wear: "", deco: "" })}<span>不戴</span></button>` +
+    WEAR.map(([id, label, badge]) =>
+      got.has(badge)
+        ? `<button type="button" class="wd-it" data-wear="${id}" aria-pressed="${cur === id}">${face(me, { wear: id, deco: "" })}<span>${label}</span></button>`
+        : `<button type="button" class="wd-it locked" disabled title="拿到徽章「${esc(bName(badge))}」解鎖">${face(me, { wear: id, deco: "" })}<span>${ico("lock")}${esc(bName(badge))}</span></button>`,
+    ).join("") +
+    `</div>`;
+  if (box._html === html) return;
+  box._html = html;
+  box.innerHTML = html; // esc-ok: 名字、徽章名稱都是程式裡固定的字
+  box.querySelectorAll("[data-wear]").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        const v = b.dataset.wear,
+          old = store.prefs.find((x) => x.id === me),
+          before = old ? { ...old } : null;
+        haptic(15);
+        if (old) old.wear = v;
+        else store.prefs.push({ id: me, wear: v });
+        renderWardrobe();
+        renderStreak.html = "";
+        safeRun(renderStreak);
+        try {
+          await commit(xRef("prefs", me).set({ wear: v, by: me, at: nowIso() }, { merge: true }));
+          toast(v ? `換上${WEAR.find((x) => x[0] === v)[1]}了` : "配件拿下來了");
+        } catch (e) {
+          store.prefs = store.prefs.filter((x) => x.id !== me);
+          if (before) store.prefs.push(before);
+          renderWardrobe();
+          toast(NOSAVE);
+        }
+      }),
+  );
+}
+// ===== 12 月聖誕倒數樹（12/1～12/25 在今天頁）：12/1～12/24 每天每個人寫一篇日記就掛一顆裝飾（寒冰藍色、夏夏粉紅） =====
+// 樹上 48 個位置（24 天 × 2 個人），用固定的亂數排，每次打開位置都一樣
+const XMAS_SPOTS = (() => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const out = [];
+  // 三層三角形：每層從上往下排幾列，每列幾顆
+  const tiers = [
+    [26, 44, 3],
+    [44, 66, 4],
+    [66, 92, 5],
+  ];
+  tiers.forEach(([y0, y1, rows]) => {
+    for (let r = 0; r < rows; r++) {
+      const y = y0 + ((r + 0.7) / rows) * (y1 - y0),
+        half = 6 + ((y - y0) / (y1 - y0)) * (y1 === 92 ? 34 : y1 === 66 ? 27 : 20),
+        n = Math.max(2, Math.round(half / 6));
+      for (let k = 0; k < n; k++)
+        out.push([50 - half + 4 + ((k + 0.5) / n) * (half * 2 - 8) + (rnd() - 0.5) * 3, y + (rnd() - 0.5) * 2.5]);
+    }
+  });
+  return out
+    .map((p) => [p, rnd()])
+    .sort((a, b) => a[1] - b[1])
+    .map((x) => x[0])
+    .slice(0, 48);
+})();
+function renderXmas() {
+  const box = $("xmasCard");
+  if (!box) return;
+  const t = today(),
+    y = t.getFullYear(),
+    on = t.getMonth() === 11 && t.getDate() <= 25;
+  box.hidden = !on;
+  if (!on) return;
+  const left = 25 - t.getDate(),
+    hung = [];
+  for (let d = 1; d <= Math.min(24, t.getDate()); d++) {
+    const k = `${y}-12-${String(d).padStart(2, "0")}`;
+    NAMES.forEach((n) => {
+      if (entries.some((e) => e.date === k && e.by === n)) hung.push(n);
+    });
+  }
+  const orn = hung
+    .map((n, i) => {
+      const [cx, cy] = XMAS_SPOTS[i] || [50, 60];
+      return `<circle class="orn ${n === NAMES[0] ? "o-i" : "o-l"}" style="--i:${i}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.1"/>`;
+    })
+    .join("");
+  const tree =
+    `<svg class="xm-tree" viewBox="0 0 100 112" aria-hidden="true">` +
+    `<path class="tr" d="M50 14L30 46h40zM50 30L23 68h54zM50 48L14 94h72z"/>` +
+    `<rect class="tk" x="44" y="94" width="12" height="11" rx="2"/>` +
+    orn +
+    `<path class="star${left === 0 || hung.length >= 48 ? " lit" : ""}" d="M50 3l2.9 5.9l6.5 .9l-4.7 4.6l1.1 6.4l-5.8 -3l-5.8 3l1.1 -6.4l-4.7 -4.6l6.5 -.9z"/></svg>`;
+  const html =
+    tree +
+    `<div class="xm-txt">` +
+    (left
+      ? `<p class="xm-k">再</p><b class="num">${left}</b><p class="xm-k">天就是聖誕節</p>`
+      : `<b class="xm-big">聖誕快樂！</b>`) +
+    `<p class="xm-sub">${left ? "每天各寫一篇日記，樹上就多一顆裝飾" : "這個月一起掛上的裝飾"}・已經掛了 <b>${hung.length}</b> 顆</p>` +
+    `<p class="xm-leg"><i class="o-i"></i>${esc(NAMES[0])}<i class="o-l"></i>${esc(NAMES[1])}</p></div>`;
+  if (box._html === html) return;
+  box._html = html;
+  box.innerHTML = html; // esc-ok: 只有數字、名字和固定的圖
+}
+// 日記寫的心情 → 小角色的表情（今天頁那排）
+function diaryMood(n) {
+  const e = entries
+    .filter((x) => x.by === n && x.date === key(today()) && x.mood)
+    .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")))[0];
+  const t = e ? String(e.mood) : "";
+  if (!t) return "";
+  if (/累|睏|疲|想睡/.test(t)) return "tired";
+  if (/難過|哭|傷心|不開心|低落|委屈/.test(t)) return "sad";
+  if (/煩|氣|不爽/.test(t)) return "grumpy";
+  if (/興奮|期待|嗨|好耶/.test(t)) return "excited";
+  if (/幸福|想你|愛/.test(t)) return "love";
+  if (/開心|快樂|讚|好棒|哈|爽|滿足/.test(t)) return "happy";
+  return "";
 }
 // 今天適合的裝扮：壽星戴派對帽＞跨年元旦派對眼鏡＞情人節等捧愛心＞12 月聖誕帽
 function avDeco(n) {
@@ -6424,6 +6717,18 @@ function renderMonth() {
     $("mStats").innerHTML = sh;
     statCount($("mStats"));
   }
+  // 年度回顧「我們的 2026」：今年（1 月時也放去年）有日記或照片就放按鈕
+  const ty = today().getFullYear(),
+    yrs = [ty, ty - 1].filter(
+      (y) => y >= LOVE_START.getFullYear() && entries.some((e) => String(e.date).startsWith(y + "-")),
+    );
+  const yh = yrs
+    .map(
+      (y) =>
+        `<button class="btn rc-open yr-open" type="button" data-recapy="${y}">${ico("play")}我們的 ${y}・年度回顧</button>`,
+    )
+    .join("");
+  if ($("yrRecap")._html !== yh) $("yrRecap").innerHTML = $("yrRecap")._html = yh;
   const funny = es.filter((e) => e.funny).slice(-3);
   $("mBest").innerHTML =
     (best
@@ -11964,6 +12269,7 @@ function renderOpen() {
   }
   if (needRender("today")) {
     safeRun(renderStreak);
+    safeRun(renderXmas);
     safeRun(renderToday);
     safeRun(migrateWishPlans);
     safeRun(renderDateToday);
