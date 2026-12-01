@@ -737,9 +737,9 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 @keyframes lbBg{from{opacity:0}to{opacity:1}}
 @keyframes lbStage{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
 .lightbox{position:fixed;inset:0;overflow:hidden;background:rgba(10,6,10,.82);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));touch-action:none;animation:lbBg .18s ease-out}
-.lightbox img{max-width:100%;max-height:62vh;border-radius:16px;box-shadow:0 20px 48px -8px rgba(0,0,0,.65);object-fit:contain;touch-action:none;will-change:transform,opacity;user-select:none;-webkit-user-drag:none}
+.lightbox img{max-width:100%;max-height:min(100%,72vh);border-radius:16px;box-shadow:0 20px 48px -8px rgba(0,0,0,.65);object-fit:contain;touch-action:none;will-change:transform,opacity;user-select:none;-webkit-user-drag:none}
 .lightbox .stage .peek{position:absolute;inset:0;margin:auto;pointer-events:none}
-.lightbox .stage{position:relative;display:flex;align-items:center;justify-content:center;width:100%;animation:lbStage .22s cubic-bezier(.22,1,.36,1)}
+.lightbox .stage{position:relative;display:flex;align-items:center;justify-content:center;width:100%;flex:1 1 0;min-height:120px;animation:lbStage .22s cubic-bezier(.22,1,.36,1)}
 .lightbox .nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:56px;border:1px solid rgba(255,255,255,.35);border-radius:16px;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.35);color:#fff;font-size:24px;padding:0}
 .lightbox .nav:active:not(:disabled){transform:translateY(-50%) scale(.92);transition-duration:.08s}
 .lightbox .nav.prev{left:0}.lightbox .nav.next{right:0}
@@ -1595,3 +1595,16 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6.5l2.5-2M9.5 19.5L12 17.5l2.5 2M3.6 10.2l3.1 .6l-.9 2.6M20.4 13.8l-3.1 -.6l.9 -2.6'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6.5l2.5-2M9.5 19.5L12 17.5l2.5 2M3.6 10.2l3.1 .6l-.9 2.6M20.4 13.8l-3.1 -.6l.9 -2.6'/%3E%3C/svg%3E") center/contain no-repeat}
 .season-xmas .streak::before{width:22px;height:22px;opacity:.26}
+
+/* ===== 放大看照片：像 iPhone 相簿——右上角 ✕、下面一排「圖示＋小字」的工具列，照片自動填滿中間剩下的空間 ===== */
+.lightbox .lb-x{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));width:38px;height:38px;border-radius:50%;display:grid;place-items:center;padding:0;border:.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.lightbox .lb-x svg.ic{margin:0;width:18px;height:18px;stroke-width:2.2}
+.lightbox .lb-x:active{transform:scale(.9)}
+.lightbox .lb-act{flex-wrap:nowrap;gap:2px;width:min(100%,30em);justify-content:space-around}
+.lightbox .lb-act .btn{flex:1 1 0;min-width:0;max-width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border:0;border-radius:14px;background:none!important;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff;font-size:11.5px;font-weight:600;line-height:1.2;white-space:nowrap}
+.lightbox .lb-act .btn svg.ic{width:22px;height:22px;margin:0;stroke-width:1.8}
+.lightbox .lb-act .btn:active{background:rgba(255,255,255,.12)!important}
+.lightbox .lb-act #lbDel{color:#ff8fa8}
+.lightbox .lb-act #lbDel::before{content:"";position:static;inset:auto;display:block;flex:none;opacity:1;border-radius:0;box-shadow:none;transform:none;width:22px;height:22px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3'/%3E%3C/svg%3E") center/contain no-repeat}
+.lightbox .lb-act #lbDel[data-confirm]{color:#fff;background:rgba(255,59,90,.35)!important}
+.lightbox .nav{width:38px;height:50px;opacity:.85}

@@ -2896,7 +2896,7 @@ function openPhoto(id, list) {
   const del = $("lbDel");
   del.hidden = !mine;
   delete del.dataset.confirm;
-  del.textContent = "刪除這張";
+  del.textContent = "刪除";
   $("lbShare").hidden = !canShareFiles();
   renderLbTalk();
   if ($("lightbox").hidden) history.pushState({ lb: 1 }, "", location.hash);
@@ -3702,7 +3702,7 @@ document.addEventListener("keydown", (ev) => {
 $("lbDel").onclick = async () => {
   const b = $("lbDel"),
     id = lbId;
-  if (!id || !confirmTap(b, "確定刪除？再按一次", "刪除這張")) return;
+  if (!id || !confirmTap(b, "再按一次", "刪除")) return;
   const item = calAllPhotos().find((p) => p.id === id),
     mark = trashMark();
   try {
