@@ -5308,7 +5308,15 @@ function bindPull() {
       const t0 = Date.now();
       const wait = () =>
         (typeof dataReady !== "undefined" && dataReady) || Date.now() - t0 > 6000
-          ? setTimeout(() => (show(), flyAway(() => toast("更新好了，現在是新版"))), 200)
+          ? setTimeout(
+              () => (
+                show(),
+                flyAway(() =>
+                  whatsNew().then((t) => toast(t ? `更新好了：${t}` : "更新好了，現在是新版", t ? 4200 : undefined)),
+                )
+              ),
+              200,
+            )
           : setTimeout(wait, 120);
       wait();
     }
@@ -12902,11 +12910,22 @@ if ($("updateNow")) {
     window.__ptrRun ? window.__ptrRun() : location.reload();
   };
 }
-// 有新版本：上面掉下一塊用兩條繩子吊著的牌子，兩個小人在上面很興奮
+// 這一版改了什麼：寫在 news.json（每次換版本號時順便改一句，15 個字以內），有網路就拿伺服器上最新的
+function whatsNew() {
+  return fetch("news.json?t=" + Date.now(), { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j && typeof j.text === "string" ? j.text.trim().slice(0, 30) : ""))
+    .catch(() => "");
+}
+// 有新版本：上面掉下一塊用兩條繩子吊著的牌子，兩個小人在上面很興奮；小字寫新版改了什麼
 function showUpdateBar() {
   window.__updReady = true;
   const bar = $("updateBar");
   if (!bar || !bar.hidden) return;
+  whatsNew().then((t) => {
+    const sm = bar.querySelector(".ub-t small");
+    if (t && sm) sm.textContent = "新：" + t;
+  });
   const pals = bar.querySelector(".ub-pals");
   if (pals) pals.innerHTML = face(NAMES[0], { mood: "excited" }) + face(NAMES[1], { mood: "excited" }); // esc-ok: 自己畫的角色
   bar.hidden = false;

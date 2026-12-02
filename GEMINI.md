@@ -5,7 +5,7 @@
 
 - 功能和使用方式：`README.md`
 - 來龍去脈、每一種資料的欄位、每個功能的程式位置、介面設計規則、每一版改了什麼：`HANDOFF.md`（動手前先讀最上面的「零、目前狀態」，再查需要的段落）
-- 目前版本：看 `sw.js` 第 2 行（2026-12-02 是 v345）
+- 目前版本：看 `sw.js` 第 2 行（2026-12-02 是 v346）
 
 ## 怎麼跟使用者合作（寒冰一路調出來的習慣）
 
@@ -63,6 +63,7 @@
    (Get-Content sw.js) -replace "love-base-v$o","love-base-v$n" | Set-Content sw.js -Encoding utf8
    foreach($f in "index.html","manifest.webmanifest"){ (Get-Content $f -Raw) -replace "\?v=$o","?v=$n" | Set-Content $f -Encoding utf8 -NoNewline }
    ```
+   **同時改 `news.json`**：`{"v":新版本號,"text":"這版改了什麼"}`，一句話、15 個字以內、用寒冰看得懂的話。手機跳出「有新版」牌子時小字會寫這句，更新完也會說「更新好了：這句」。
 3. 跑建置和檢查（第一次要先裝工具，見下面「本機環境」）：
    ```
    node tools/build.mjs
