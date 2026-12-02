@@ -1372,7 +1372,9 @@ for (const [theme, width] of [
   // 月曆左右滑（只有 Chromium 能模擬手指滑；WebKit 沒有這個工具，靠 Android 這套測）
   if (ENGINE === "chromium") {
     await go(page, "calendar");
-    await page.waitForTimeout(500);
+    // 剛從設定頁（捲到很下面）換過來：頁面還在平滑捲回最上面，等它停了再量月曆的位置
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(800);
     const cdp = await ctx.newCDPSession(page),
       T = (type, x, y) =>
         cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] }),
