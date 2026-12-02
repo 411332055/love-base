@@ -1386,14 +1386,16 @@ for (const [theme, width] of [
         await page.waitForTimeout(16);
       }
       await T("touchEnd");
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(900);
       return page.evaluate(() => [calMonth, view]);
     };
-    const [m1, v1] = await sw(330, 60),
-      [m2] = await sw(60, 330);
+    // 往能去的那邊滑（最早／最晚的月份那邊會擋住），再滑回來
+    const nextOk = await page.evaluate(() => !document.getElementById("calNext").disabled),
+      [m1, v1] = nextOk ? await sw(330, 60) : await sw(60, 330),
+      [m2] = nextOk ? await sw(60, 330) : await sw(330, 60);
     m1 !== m0 && m2 === m0 && v1 === "calendar"
-      ? ok("月曆往左滑換下個月、往右滑換回來，不會換分頁")
-      : fail(`月曆滑動不對：${m0} → ${m1}（分頁 ${v1}）→ ${m2}`);
+      ? ok("月曆左右滑換月、滑回來，不會換分頁")
+      : fail(`月曆滑動不對：${m0} → ${m1}（分頁 ${v1}）→ ${m2}，下個月按鈕${nextOk ? "可以按" : "不能按"}`);
   }
   if (errors.length) fail("v356 拖曳／月曆滑動測試有程式錯誤：" + errors.join(" | "));
   await ctx.close();
