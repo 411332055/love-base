@@ -234,12 +234,6 @@ function doPost(e) {
 }
 
 // ===== 回憶冊版面（跟網站同一套，自動產生）=====
-// 備份的「回憶冊」版面：網站下載的備份、Google Apps Script 每月自動備份都用這一份（自己完整、不依賴網站的其他程式，
-// tools/build.mjs 會把它接進 app.min.js，也接在 tools/gas/backup.gs 後面）。
-// data：備份的原始資料 { done, diary, photos, pics }（done 裡的每月封存 x~arch~ 會先攤開）
-// o：{ names: [寒冰, 夏夏], start: "2026-11-04", today: "YYYY-MM-DD", month: "YYYY-MM"（只做那個月；不給＝全部）,
-//      year: "YYYY"（年度回憶冊：每個月一張精華卡，不放每一天，檔案才不會太大）,
-//      full: 完整備份（第一頁多「怎麼補回資料」）, tail: 放在 </body> 前面的字（還原用的資料） }
 function memoryBook(data, o) {
   const esc = (s) =>
     String(s == null ? "" : s).replace(

@@ -492,22 +492,9 @@
 - 10 個浮動卡片（功能表、想你、那年的今天、禮物點子、時光膠囊、扭蛋機、加到行事曆、回憶冊、約會回憶卡、看這一天）深淺色截圖、溢出檢查、按一次返回就關：全部正常。
 - 測試小提醒：history.length 會包含「下一頁」的紀錄，按返回後不會變小；要看有沒有多餘紀錄，要看再按一次返回會不會回到上一頁。
 
-<<<<<<< Updated upstream
 ## v334 珍藏、時光膠囊附照片、小角色狀態與約會日互動
 - **珍藏日記與照片**：存在 `done` 的 `x~favs~d_日記id`／`p_照片id`（`store.favs`、`isFav`、`toggleFav`、`syncLbFav`），不改日記欄位數也不改規則。日記卡片右上角與照片大圖工具列加星號珍藏鈕，照片牆縮圖左上角顯示金星標記，全部日記與照片牆（含輪播）支援「珍藏」篩選（照片牆篩選「有一句話」縮短為「有寫字」避免 5 顆按鈕被截斷）。
 - **時光膠囊附照片**：封存表單可附最多 3 張照片並預覽刪除，存進既有 `photos`/`pics`（`entry: "cap_" + capId`，膠囊記 `hasPh`）。`mergePhotos`/`savePhoto`/`loadCalPhotos` 透過 `isCapPhoto` 將膠囊照片分流進 `capPhotos`，避免未到期前漏到照片牆、月曆或回顧；拆開後由 `loadCapPhotos` 載入縮圖並支援點開大圖（`findPhoto`）。
 - **小角色即時狀態**：存在 `store.prefs` 的 `st`/`stAt`（當天有效，隔天自動清空）。今天頁 `.stk-who` 自己名字旁有狀態膠囊，點開 `#statePop` 可選 6 種預設表情或自訂 16 字；對方即時看到狀態膠囊與小角色對應表情，點小角色對話泡泡（`avSay`）也會帶出狀態。
 - **約會日小角色互動**：今天有未完成約會時，`renderDateToday` 最上方顯示 `.date-pals` 兩隻興奮小角色＋「今天一起出門」（進場播一次不閒置重畫，點一下跳起來飄愛心），今天頁小角色列也會加上中間小愛心。
 - `tools/test/browser-test.mjs` 新增第 13 組測試涵蓋以上 4 項功能。
-=======
-## v334 八項優化
-1. **打開更快**：量開站（CPU 4 倍降速）最花時間的是 `bindPull` 先畫好六個角色表情（118ms）→ 改成 `fillPals()` 等手機有空（requestIdleCallback）再畫，要下拉前沒畫好就當場畫。程式執行 338→226ms、資料畫好 1.66→1.27 秒。拆回憶冊程式量過幾乎沒差（瓶頸不在下載），沒做。
-2. **出錯自動記錄**：`reportErr(msg, where, err)`。`window` 的 error／unhandledrejection（掛在 `let db` 後面，最早就開始聽）和 `safeRun` 抓到的錯都記到 `done/x~errs~日期_代號`（msg、where、stack、day、ver、dev、by、at）；同一天同一個訊息只一筆、一次打開最多 8 種；網路不通、沒連線、權限這類不記。設定頁版本號下面 `#errLog`（`renderErrLog`）：最近兩週沒錯就一行打勾，有錯列最多 5 筆＋「清除紀錄」（使用者自己按才刪）。`store.errs`。
-3. **照片從縮圖長出來**：點 `[data-open]` 時記 `lbOriginEl`，`openPhoto` 打開燈箱後 `lbZoomIn`：`lbZoomAnim` 用 transform＋clip-path 從縮圖的位置和形狀長大（.34 秒）；`closePhoto` 找現在這張的縮圖（`lbThumbFor`，左右滑換過也找得到）縮回去（.26 秒）再 `closePhotoNow`。往下滑關、刪照片、看這一天（`lbNoZoom`）直接關。
-4. **拍立得顯影**：照片牆 `#wall` 的照片第一次載好時（document 的 load／error capture → `phDevMark`）從糊、灰、亮變清楚；顯影過的 id 記在 `phDev`，重畫直接 `class="dev"`，不會一直閃。
-5. **換頁卡片一張接一張浮出來**：`.wrap>section.current:not(.settled)>*` 的 `cardIn`（錯開最多 .12 秒）；`setView` 換頁後 650ms 加 `settled`（之後重畫不重播），剛打開網站的那頁直接 settled（開場已經有動畫）。
-6. **對方在線上**：`x~presence~名字`（by、at、away）。`presenceStart()`（資料到了才開始）每 60 秒存一次、切到背景存 away、每 20 秒檢查一次；對方 95 秒內有更新而且不是 away → 今天頁最上面卡片右上角 `#onlineChip`「夏夏也在」（小角色揮手兩下、綠點呼吸，都只動 transform／opacity）。窄手機（≤380）改排在標題下面。只有 presence 變的快照不 `renderAll`，只 `renderPresence`；`pendingSync.done` 不算 presence（不然「正在傳上雲端」會一直閃）。每月封存不會打包它（remind.mjs 只封存固定種類）。
-7. **今天頁照時間排**：`todSlot()` 早上（5～11）先抱抱、白天（11～18）先傳照片、晚上（18～5）先寫日記；做完的沉到下面。晚上還沒做完：`#today.todo-first` 把 `.day-card` 排到最上面。`bootPals` 每 10 分鐘的計時器順便 `renderTodo`。
-8. **用說的寫日記**：「今天想記下的事」旁 `#dMic`（只有支援 SpeechRecognition 的手機才出現），zh-TW、即時打進 `#dSay`，插在離開輸入框前的游標位置（`lastAt`），會觸發 input（草稿照存）；不准用麥克風或服務不能用就提示並藏起按鈕。iPhone 加到主畫面時能不能用要實測。
-- `haptic()`：還沒碰過畫面（`navigator.userActivation.hasBeenActive`）不震（v333）。
->>>>>>> Stashed changes
