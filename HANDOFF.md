@@ -405,3 +405,6 @@
 ## v320 行事曆改回 .ics（Android 也用）
 - v319 的 intent 不行：Chrome 從網頁開 intent 會強制加 BROWSABLE 類別，日曆 App 的 INSERT 畫面沒有宣告，只會走 fallback（Google 日曆網頁）。已移除。
 - 現在 iPhone、Android 都下載 .ics（含 2 小時前提醒）；Android 跳 toast「下載好了，點開檔案選「三星日曆」就加進去了」。電腦照舊 Google 日曆網頁。
+
+## v321 約會日期改成撕頁日曆
+- dayBlock：上方 --plan 色帶寫「12月」＋兩個小孔、中間大日期、下面「週六」（週末粉紅）。字色用 var(--bg) 讓深淺色都清楚；已完成的約會色帶變灰。

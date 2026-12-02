@@ -6330,10 +6330,11 @@ const stopRow = (st, inner = "") =>
   `<span class="tl-t">${esc(st.t || "")}</span><span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}${inner}`;
 const stopsHtml = (d) =>
   (d.stops || []).length ? `<ol class="stops tl">${d.stops.map((st) => `<li>${stopRow(st)}</li>`).join("")}</ol>` : "";
-// 約會卡左上角的日曆頁：大大的日期，下面是月份和星期
+// 約會卡左上角的撕頁日曆：上面色帶寫月份（兩個小孔像釘在日曆上），中間大大的日期，下面星期（週末換色）
 const dayBlock = (k, input = "") => {
-  const d = fromKey(k);
-  return `<label class="dc-day"><b>${d.getDate()}</b><span>${d.getMonth() + 1} 月・${"日一二三四五六"[d.getDay()]}</span>${input}</label>`;
+  const d = fromKey(k),
+    w = d.getDay();
+  return `<label class="dc-day"><i class="dc-m">${d.getMonth() + 1}月</i><b>${d.getDate()}</b><span${w === 0 || w === 6 ? ' class="we"' : ""}>週${"日一二三四五六"[w]}</span>${input}</label>`;
 };
 let openStop = null; // 點開編輯的那一站（重畫後維持打開）
 let datesSig = "",
