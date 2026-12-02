@@ -4943,20 +4943,23 @@ function bindPull() {
     FULL = 96, // 拉到這麼長（像素）就算拉滿
     MAX = 150,
     wrap = document.querySelector(".wrap"),
-    el = document.createElement("div");
-  el.className = "ptr2";
+    // 剛換好新版本：index.html 已經先把換版本前那一格的小人畫出來了，直接接著用（不會消失一下）
+    reuse = document.querySelector(".ptr2"),
+    el = reuse || document.createElement("div");
+  el.className = el.className || "ptr2";
   el.setAttribute("aria-hidden", "true");
   // 三種表情先畫好、拉的時候只切換（不在拉的途中重畫角色）；繩子是會被拉長的虛線（只用 transform，不重畫）
   const moods = (n) =>
     ["normal", "excited", "love"]
       .map((m) => `<span class="pm pm-${m}">${face(n, { mood: m, deco: "" })}</span>`)
       .join("");
-  el.innerHTML =
-    `<i class="ptr-r r1"></i><i class="ptr-r r2"></i>` +
-    `<div class="ptr-p p1"></div><div class="ptr-p p2"></div>` +
-    `<div class="ptr-h"><svg viewBox="0 0 24 24"><path class="hb" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>` +
-    `<svg class="hfill" viewBox="0 0 24 24"><path class="hf" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></div>`; // esc-ok: 自己畫的角色和固定圖形
-  document.body.append(el);
+  if (!reuse)
+    el.innerHTML =
+      `<i class="ptr-r r1"></i><i class="ptr-r r2"></i>` +
+      `<div class="ptr-p p1"></div><div class="ptr-p p2"></div>` +
+      `<div class="ptr-h"><svg viewBox="0 0 24 24"><path class="hb" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>` +
+      `<svg class="hfill" viewBox="0 0 24 24"><path class="hf" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></div>`; // esc-ok: 自己畫的角色和固定圖形
+  if (!reuse) document.body.append(el);
   const p1 = el.querySelector(".p1"),
     p2 = el.querySelector(".p2"),
     r1 = el.querySelector(".r1"),
@@ -4978,6 +4981,9 @@ function bindPull() {
     raf = 0,
     busy = false,
     W = innerWidth,
+    ub = null, // 有新版的牌子時：牌子兩條繩子的位置（小人改吊在這兩條繩子上，繩子接得起來）
+    m = 0, // 1 = 吊在牌子的繩子上，0 = 一般的樣子（中間兩條）；換版本前會慢慢變回 0
+    calm = 0, // 換版本前讓搖晃慢慢停下來（新頁面從不晃的樣子接著開始）
     loading = false, // 放開後正在更新：吊在半空中晃、愛心當讀取中
     force = "", // 指定表情（更新完的愛心眼、沒網路的難過臉）
     last = {}; // 上一格設過的值：一樣就不再設，少做一點事
@@ -4996,15 +5002,26 @@ function bindPull() {
     node.style[prop] = v;
   };
   // 繩子：從頂端的釘子 (ax,0) 拉到頭頂 (bx,by)；虛線一起被拉長，看起來像彈力繩
-  const rope = (k, node, ax, bx, by) => {
-    const len = Math.max(0, Math.hypot(bx - ax, by)),
-      ang = (Math.atan2(-(bx - ax), by) * 180) / Math.PI;
+  const rope = (k, node, ax, ay, bx, by) => {
+    const len = Math.max(0, Math.hypot(bx - ax, by - ay)),
+      ang = (Math.atan2(-(bx - ax), by - ay) * 180) / Math.PI;
     set(
       k,
       node,
       "transform",
-      `translate3d(${ax.toFixed(1)}px,-4px,0) rotate(${ang.toFixed(2)}deg) scaleY(${(len / 200).toFixed(4)})`,
+      `translate3d(${ax.toFixed(1)}px,${ay.toFixed(1)}px,0) rotate(${ang.toFixed(2)}deg) scaleY(${(len / 200).toFixed(4)})`,
     );
+  };
+  const mix = (a, b, t) => a + (b - a) * t;
+  // 量牌子兩條繩子在畫面上的位置（跟 style.css 的 .update-bar::before/::after 一樣：左右 22%、往上 90px）
+  const measureUb = () => {
+    const bar = $("updateBar");
+    if (!bar || bar.hidden) return null;
+    const r = bar.getBoundingClientRect(),
+      st = parseFloat(getComputedStyle(r1).top) || 0,
+      iw = r.width - 2,
+      top = r.top + 1 - st - (last.wd || 0); // 頁面往下移之前的位置
+    return { x1: r.left + 2 + 0.22 * iw, x2: r.right - 2 - 0.22 * iw, top, ay: top - 90 };
   };
   const draw = () => {
     const cx = W / 2,
@@ -5013,18 +5030,35 @@ function bindPull() {
       hp = loading ? 1 : Math.max(0, (p - 0.3) / 0.7),
       lean = p > 0.45 ? (p - 0.45) * 40 : 0, // 拉過一半兩個人轉向對方
       y = d - 58, // 角色吊在被拉開的空隙裡（頁面整個往下移 d）
-      x1 = cx - gap + sway,
-      x2 = cx + gap + sway;
-    p1.style.transform = `translate3d(${x1}px,${y}px,0) translate(-50%,0) rotate(${(sway * 0.35 + lean).toFixed(1)}deg)`;
-    p2.style.transform = `translate3d(${x2}px,${y}px,0) translate(-50%,0) rotate(${(sway * 0.35 - lean).toFixed(1)}deg)`;
-    rope("r1", r1, cx - gap, x1, y + 15);
-    rope("r2", r2, cx + gap, x2, y + 15);
-    heart.style.transform = `translate3d(${cx + sway}px,${y + 6}px,0) translate(-50%,0) scale(${(0.35 + 0.65 * hp).toFixed(3)})`;
+      g = ub && m > 0 ? ub : null;
+    // 一般：繩子從頂端吊到小人頭上。有牌子：繩子從牌子繩子的頂端一路接到牌子上，小人抓在繩子中間
+    let a1 = cx - gap,
+      a2 = cx + gap,
+      ay = -4,
+      ey = y + 15,
+      ex = sway,
+      px = sway;
+    if (g) {
+      a1 = mix(a1, g.x1, m);
+      a2 = mix(a2, g.x2, m);
+      ay = mix(ay, g.ay, m);
+      ey = mix(ey, Math.max(y + 15, g.top + d), m); // 牌子跟著頁面往下移 d
+      ex = sway * (1 - m); // 牌子不會左右晃，繩子下端固定在牌子上
+      px = sway * mix(1, 0.15, m);
+    }
+    const x1 = a1 + px,
+      x2 = a2 + px;
+    p1.style.transform = `translate3d(${x1.toFixed(1)}px,${y}px,0) translate(-50%,0) rotate(${(sway * 0.35 + lean).toFixed(1)}deg)`;
+    p2.style.transform = `translate3d(${x2.toFixed(1)}px,${y}px,0) translate(-50%,0) rotate(${(sway * 0.35 - lean).toFixed(1)}deg)`;
+    rope("r1", r1, a1, ay, a1 + ex, ey);
+    rope("r2", r2, a2, ay, a2 + ex, ey);
+    heart.style.transform = `translate3d(${((x1 + x2) / 2).toFixed(1)}px,${y + 6}px,0) translate(-50%,0) scale(${(0.35 + 0.65 * hp).toFixed(3)})`;
     set("ho", heart, "opacity", p > 0.3 ? "1" : "0");
     set("hf", fill, "clipPath", `inset(${(100 - 100 * hp).toFixed(1)}% 0 0 0)`);
     // 直接改 .wrap 本身（改根元素的變數會讓整頁每一格都重算樣式，很卡）
     set("w", wrap, "transform", d > 0.5 ? `translate3d(0,${d.toFixed(1)}px,0)` : "");
-    set("o", el, "opacity", d > 4 ? "1" : "0");
+    last.wd = d > 0.5 ? d : 0;
+    set("o", el, "opacity", d > 4 || g ? "1" : "0"); // 有牌子時繩子一開始就要在（接替牌子自己的繩子）
     setStage(force || (loading ? "half" : p >= 1 ? "full" : p > 0.45 ? "half" : "start"));
   };
   // 放開後：用彈簧算位置，一格一格畫（上下彈幾下再縮回去）
@@ -5080,6 +5114,19 @@ function bindPull() {
   // 1. 吊在半空中（頁面留一點空隙），兩個人輕輕左右盪、愛心一直跳 → 這段就是「更新中」
   const ubPull = (on) => {
     const bar = $("updateBar");
+    if (on && !ub) {
+      ub = measureUb();
+      m = ub ? 1 : 0;
+    }
+    if (!on && ub) {
+      // 收回來：牌子的繩子跟小人的繩子在同一個位置，直接換回去（不淡入淡出才不會閃）
+      ub = null;
+      m = 0;
+      el.classList.add("ubm");
+      draw();
+      requestAnimationFrame(() => el.classList.remove("ubm"));
+    }
+    el.classList.toggle("ubm", !!ub);
     if (bar) bar.classList.toggle("ub-pull", on);
   };
   const HOLD = 74;
@@ -5098,7 +5145,11 @@ function bindPull() {
       lastT = now;
       v += (-(d - HOLD) * 170 - v * 12) * dt;
       d += v * dt;
-      sway = 9 * Math.sin((now - t0) / 280) * Math.min(1, (now - t0) / 500);
+      sway =
+        9 *
+        Math.sin((now - t0) / 280) *
+        Math.min(1, (now - t0) / 500) *
+        (calm ? Math.max(0, 1 - (now - calm) / 450) : 1);
       draw();
       raf = requestAnimationFrame(hold);
     };
@@ -5137,10 +5188,27 @@ function bindPull() {
       bar.classList.add("ub-out");
       setTimeout(() => ((bar.hidden = true), bar.classList.remove("ub-out", "ub-pull")), 320);
     }
+    // 繩子從牌子的位置慢慢移回中間、搖晃停下來 → 換版本前最後一格 = 新頁面打開的第一格
+    const t0 = performance.now(),
+      m0 = m;
+    calm = t0 + 150;
+    const back = (now) => {
+      const t = Math.min(1, Math.max(0, (now - t0 - 120) / 480));
+      m = m0 * (1 - t * t * (3 - 2 * t));
+      if (t < 1) requestAnimationFrame(back);
+    };
+    if (m0) requestAnimationFrame(back);
+    // 頁面內容先淡掉（新頁面等資料好了才淡回來，中間不會看到讀取中的灰色格子）
+    setTimeout(() => wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" }), 640);
     try {
       sessionStorage.setItem("love-base-upd", "1");
     } catch (e) {}
-    setTimeout(() => (window.__noReload ? (window.__reloaded = 1) : location.reload()), 900);
+    setTimeout(() => {
+      try {
+        sessionStorage.setItem("love-base-ptr", el.outerHTML); // 新頁面一打開就先畫這一格
+      } catch (e) {}
+      window.__noReload ? (window.__reloaded = 1) : location.reload();
+    }, 900);
   };
   const run = () => {
     if (busy) return;
@@ -5178,14 +5246,25 @@ function bindPull() {
   try {
     if (sessionStorage.getItem("love-base-upd")) {
       sessionStorage.removeItem("love-base-upd");
+      sessionStorage.removeItem("love-base-ptr");
       d = HOLD;
       startHold();
-      R.classList.remove("ptr-resume"); // 開頁前已經先把頁面往下移了（index.html），現在交給動畫接手
+      // 開頁前已經先把頁面往下移、內容先藏起來了（index.html），現在交給動畫接手；內容等資料好了才淡進來
+      wrap.style.opacity = "0";
+      R.classList.remove("ptr-resume");
+      let shown = false;
+      const show = () => {
+        if (shown) return;
+        shown = true;
+        wrap.style.opacity = "";
+        wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+      };
+      setTimeout(show, 7000); // 保險：怎樣都會出現
       // 等資料真的載好（畫面不再是讀取中的樣子）再彈上去：換版本前後是同一段動畫，中間不會重來一次
       const t0 = Date.now();
       const wait = () =>
         (typeof dataReady !== "undefined" && dataReady) || Date.now() - t0 > 6000
-          ? setTimeout(() => flyAway(() => toast("更新好了，現在是新版")), 350)
+          ? setTimeout(() => (show(), flyAway(() => toast("更新好了，現在是新版"))), 200)
           : setTimeout(wait, 120);
       wait();
     }

@@ -1901,11 +1901,13 @@ html::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 .ph-slot.uploading .carry .cr-ph svg.ic{width:30px;height:30px}
 /* 下拉／更新時：牌子的兩條繩子先收起來（畫面只留小人的兩條）；要換版本時牌子慢慢縮掉 */
 .update-bar::before,.update-bar::after{transition:opacity .15s ease}
-.update-bar.ub-pull::before,.update-bar.ub-pull::after{opacity:0}
+.update-bar.ub-pull::before,.update-bar.ub-pull::after{opacity:0;transition:none}
+/* 小人改吊在牌子的繩子上時：繩子要跟牌子自己的繩子同一格換手，不能淡入淡出 */
+.ptr2.ubm{transition:none}
 .update-bar.ub-out{animation:ubOut .3s ease forwards;overflow:hidden}
 @keyframes ubOut{0%{opacity:1;max-height:90px}100%{opacity:0;max-height:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-width:0}}
 /* 剛換好新版本：網頁一打開就先停在「被拉下來」的位置，接著動畫接手（不會先平的再跳下去） */
-:root.ptr-resume .wrap{transform:translate3d(0,74px,0)}
+:root.ptr-resume .wrap{transform:translate3d(0,74px,0);opacity:0}
 /* 很窄的手機（320 寬）：照片牆與日記篩選鈕要擠得下 */
 @media (max-width:360px){.ph-tools{gap:6px}.ph-tools .filter button{font-size:12px;padding-inline:2px;letter-spacing:-.4px}.ph-tools>.btn,.ph-tools>button:not(.filter button){flex:none}#filter button{font-size:12.5px;padding-inline:4px;gap:2px}#filter button svg.ic{width:13px;height:13px}}
 /* 今天頁提醒列前面的小頭像不要一直跳：它在 svg 裡面動，整列每一格都要重畫，閒置也一直耗電 */
