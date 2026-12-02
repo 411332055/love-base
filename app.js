@@ -4966,7 +4966,7 @@ function bindPull() {
       .join("");
   if (!reuse)
     el.innerHTML =
-      `<i class="ptr-r r1"></i><i class="ptr-r r2"></i>` +
+      `<i class="ptr-r r1"></i><i class="ptr-r r2"></i><i class="ptr-r r3"></i><i class="ptr-r r4"></i>` +
       `<div class="ptr-p p1"></div><div class="ptr-p p2"></div>` +
       `<div class="ptr-h"><svg viewBox="0 0 24 24"><path class="hb" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>` +
       `<svg class="hfill" viewBox="0 0 24 24"><path class="hf" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></div>`; // esc-ok: 自己畫的角色和固定圖形
@@ -4975,6 +4975,16 @@ function bindPull() {
     p2 = el.querySelector(".p2"),
     r1 = el.querySelector(".r1"),
     r2 = el.querySelector(".r2"),
+    // 有牌子時繩子分兩段：上段吊到小人頭上、下段從小人腳下接到牌子（線不會從小人身上穿過去）
+    [r3, r4] = ["r3", "r4"].map((c) => {
+      let r = el.querySelector("." + c);
+      if (!r) {
+        r = document.createElement("i");
+        r.className = "ptr-r " + c;
+        r2.after(r);
+      }
+      return r;
+    }),
     heart = el.querySelector(".ptr-h"),
     fill = el.querySelector(".hfill");
   // 角色的三種表情很花時間畫（打開網站時佔掉最多時間），等手機有空再畫；真的要用到前還沒畫就當場畫
@@ -4995,6 +5005,8 @@ function bindPull() {
     ub = null, // 有新版的牌子時：牌子兩條繩子的位置（小人改吊在這兩條繩子上，繩子接得起來）
     m = 0, // 1 = 吊在牌子的繩子上，0 = 一般的樣子（中間兩條）；換版本前會慢慢變回 0
     calm = 0, // 換版本前讓搖晃慢慢停下來（新頁面從不晃的樣子接著開始）
+    ubLive = false, // 牌子正在收起來：每一格重新量牌子在哪，繩子跟著它（不會穿過牌子）
+    lowK = 1, // 下段繩子（小人到牌子）還剩多少：牌子收起來時一起往上收
     loading = false, // 放開後正在更新：吊在半空中晃、愛心當讀取中
     force = "", // 指定表情（更新完的愛心眼、沒網路的難過臉）
     last = {}; // 上一格設過的值：一樣就不再設，少做一點事
@@ -5032,7 +5044,7 @@ function bindPull() {
       st = parseFloat(getComputedStyle(r1).top) || 0,
       iw = r.width - 2,
       top = r.top + 1 - st - (last.wd || 0); // 頁面往下移之前的位置
-    return { x1: r.left + 2 + 0.22 * iw, x2: r.right - 2 - 0.22 * iw, top, ay: top - 90 };
+    return { x1: r.left + 2 + 0.22 * iw, x2: r.right - 2 - 0.22 * iw, top, ay: top - 90, st };
   };
   const draw = () => {
     const cx = W / 2,
@@ -5049,11 +5061,15 @@ function bindPull() {
       ey = y + 15,
       ex = sway,
       px = sway;
+    if (g && ubLive) {
+      const bar = $("updateBar");
+      if (bar && !bar.hidden) g.top = bar.getBoundingClientRect().top + 1 - g.st - (last.wd || 0);
+    }
     if (g) {
       a1 = mix(a1, g.x1, m);
       a2 = mix(a2, g.x2, m);
       ay = mix(ay, g.ay, m);
-      ey = mix(ey, Math.max(y + 15, g.top + d), m); // 牌子跟著頁面往下移 d
+      ey = mix(ey, y + 15, m); // 上段：吊到小人頭上
       ex = sway * (1 - m); // 牌子不會左右晃，繩子下端固定在牌子上
       px = sway * mix(1, 0.15, m);
     }
@@ -5063,6 +5079,14 @@ function bindPull() {
     p2.style.transform = `translate3d(${x2.toFixed(1)}px,${y}px,0) translate(-50%,0) rotate(${(sway * 0.35 - lean).toFixed(1)}deg)`;
     rope("r1", r1, a1, ay, a1 + ex, ey);
     rope("r2", r2, a2, ay, a2 + ex, ey);
+    // 下段：小人腳下 → 牌子上緣（牌子跟著頁面往下移 d）；沒有牌子、或小人已經在牌子下面就收起來
+    const sy = g ? g.top + d : 0,
+      fy = y + 46,
+      low = g && sy > fy + 1 ? m * lowK : 0;
+    rope("r3", r3, x1, fy, x1 + (a1 - x1) * low, fy + (sy - fy) * low);
+    rope("r4", r4, x2, fy, x2 + (a2 - x2) * low, fy + (sy - fy) * low);
+    set("r3o", r3, "opacity", low > 0.02 ? "1" : "0");
+    set("r4o", r4, "opacity", low > 0.02 ? "1" : "0");
     heart.style.transform = `translate3d(${((x1 + x2) / 2).toFixed(1)}px,${y + 6}px,0) translate(-50%,0) scale(${(0.35 + 0.65 * hp).toFixed(3)})`;
     set("ho", heart, "opacity", p > 0.3 ? "1" : "0");
     set("hf", fill, "clipPath", `inset(${(100 - 100 * hp).toFixed(1)}% 0 0 0)`);
@@ -5126,6 +5150,8 @@ function bindPull() {
   const ubPull = (on) => {
     const bar = $("updateBar");
     if (on && !ub) {
+      lowK = 1;
+      ubLive = false;
       ub = measureUb();
       m = ub ? 1 : 0;
     }
@@ -5203,7 +5229,9 @@ function bindPull() {
     const t0 = performance.now(),
       m0 = m;
     calm = t0 + 150;
+    ubLive = true;
     const back = (now) => {
+      lowK = 1 - Math.min(1, (now - t0) / 280); // 跟牌子縮掉同一段時間
       const t = Math.min(1, Math.max(0, (now - t0 - 120) / 480));
       m = m0 * (1 - t * t * (3 - 2 * t));
       if (t < 1) requestAnimationFrame(back);
