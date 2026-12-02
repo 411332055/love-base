@@ -577,3 +577,7 @@
 - 原因：真的 Firestore 先給手機快取的照片（fromCache），雲端確認時照片沒變就只送一次「狀態變了」的通知，subPhotos 在 `!docChanges().length` 就 return 了，`phServer` 永遠沒設成 true → 背景讀照片一直在等。假 Firebase 每次都是 fromCache:false，所以測不到。
 - 修法：`phServer = true` 移到那個 return 前面。測試改成模擬「先快取、再雲端確認且沒變」：v350 讀不動（30 張），v351 讀完 61 張。
 - 還沒記過總數時大圖寫「1 / 30+」。
+
+### v352（2026-12-02）照片整個重讀一天最多一次、假 Firebase 改得跟真的一樣
+- v350 的背景讀照片每次打開都把全部照片讀一次，照片多了會吃掉 Firestore 免費額度（一天 5 萬次讀取）。現在 `bgLoadPhotos()` 20 小時內讀過就不讀（`PH_FULL_EVERY`）；張數用 `phCountNow(f)`＝上次記下的張數＋之後新傳的（`love-base-ph-count` 多記 `at`、`newest`）。成就的照片張數也用它（取較大的）。
+- `tools/test/fake-firebase.js` 的 onSnapshot 改成跟真的 Firestore 一樣：先給 fromCache:true，120ms 後再給一次 fromCache:false、`docChanges()` 是空的（v351 那種只在真手機出現的問題以後測得到）。整套測試在這個模式下全部通過。

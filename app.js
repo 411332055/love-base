@@ -1943,7 +1943,7 @@ function badgeStats() {
   }
   return {
     diary: entries.length,
-    photos: calAllPhotos().filter((p) => !p.trashed).length,
+    photos: Math.max(calAllPhotos().filter((p) => !p.trashed).length, photoHasMore ? phCountNow("all") : 0),
     streak: best,
     rounds: store.rounds.filter((r) => pairOf(r.id).length >= need()).length,
     wishes: store.wishes.filter((w) => w.done).length,
@@ -3165,15 +3165,22 @@ function savePhCounts() {
   const c = {};
   ["all", "me", "them", "cap", "fav"].forEach((f) => (c[f] = photos.filter((p) => phPass(p, f)).length));
   c.who = myName();
+  c.at = Date.now();
+  c.newest = photos.reduce((m, p) => (String(p.at || "") > m ? String(p.at) : m), "");
   try {
     localStorage.setItem(PH_COUNT_KEY, JSON.stringify(c));
   } catch (e) {}
 }
+// 某個篩選現在大概有幾張：上次全部讀完時記下的張數，加上之後新傳的（最新 30 張一定都在手機裡）
+function phCountNow(f) {
+  const c = phCounts();
+  if (c.who !== myName() || typeof c[f] !== "number") return 0;
+  return c[f] + photos.filter((p) => String(p.at || "") > (c.newest || "") && phPass(p, f)).length;
+}
 function lbTotal() {
   const n = lbList.length;
   if (!lbFrom || lbFrom.id !== "wall" || !photoHasMore) return n;
-  const c = phCounts();
-  return c.who === myName() ? Math.max(n, c[phFilter] || 0) : n;
+  return Math.max(n, phCountNow(phFilter));
 }
 function lbCountText() {
   const i = lbList.indexOf(lbId);
@@ -3185,9 +3192,14 @@ function lbCountText() {
 // 打開網站後在背景慢慢把更早的照片全部讀進來（一次 30 張、中間休息一下），照片牆、大圖、月曆、成就的張數就是完整的
 let bgPhStarted = false,
   phServer = false; // 照片清單已經拿到雲端的版本（不是手機裡的舊快取），才知道還有沒有更早的
+// 每次讀完全部照片都算 Firestore 的讀取次數（免費額度一天 5 萬次），照片越多越貴：一天最多整個讀一次，
+// 其他時候用記下來的張數＋之後新傳的；要看更早的照片時照片牆、大圖還是會一批一批載
+const PH_FULL_EVERY = 20 * 3600 * 1000;
 function bgLoadPhotos() {
   if (bgPhStarted || !db) return;
   bgPhStarted = true;
+  const c = phCounts();
+  if (c.who === myName() && c.at && Date.now() - c.at < PH_FULL_EVERY) return;
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
   const step = () => {
     if (!phServer) return setTimeout(step, 2000);

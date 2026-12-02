@@ -43,7 +43,13 @@
         const fn = typeof a === "function" ? a : b;
         const g = () => fn(run());
         (subs[path] = subs[path] || []).push(g);
-        setTimeout(g, 0);
+        // 跟真的 Firestore 一樣：先給手機快取裡的（fromCache），一下子之後雲端確認「一樣、沒變」只送一次狀態通知（沒有任何變動）
+        // （v351 修的問題就是只在真手機上才會出現：雲端確認時沒變動，程式提早 return 就沒記到「已經跟雲端確認過」）
+        setTimeout(() => {
+          const r = run();
+          fn({ ...r, metadata: { fromCache: true, hasPendingWrites: false } });
+          setTimeout(() => fn({ ...r, metadata: { fromCache: false, hasPendingWrites: false }, docChanges: () => [] }), 120);
+        }, 0);
         return () => {};
       },
     };
