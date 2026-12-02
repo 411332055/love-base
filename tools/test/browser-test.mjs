@@ -1159,6 +1159,93 @@ for (const [theme, width] of [
   await ctx.close();
 }
 
+// 13. v333 新功能：珍藏日記與照片、時光膠囊附照片、小角色即時狀態、約會日互動
+{
+  const today = keyOf(new Date()),
+    tmr = keyOf(new Date(Date.now() + 864e5)),
+    now = new Date().toISOString();
+  const extra = (s) => {
+    const R = `rooms/${ROOM}/`;
+    // 今天的約會（測約會日互動）
+    s[R + "done"]["x~dates~dToday"] = {
+      date: today,
+      title: "一起去咖啡廳",
+      stops: [{ id: "s1", t: "14:00", text: "喝拿鐵" }],
+      done: false,
+      by: "寒冰",
+      at: now,
+    };
+    // 一顆還沒到期但附照片的膠囊（確認照片不會漏到照片牆）＋一顆已到期附照片的膠囊
+    s[R + "done"]["x~capsules~cSealPh"] = { text: "還沒到期的秘密", openDate: tmr, by: "夏夏", at: now, hasPh: 1 };
+    s[R + "photos"]["cap_seal_1"] = { date: today, by: "夏夏", th: JPG, cap: "", at: now, entry: "cap_cSealPh" };
+    s[R + "done"]["x~capsules~cOpenPh"] = { text: "打開看照片", openDate: today, by: "夏夏", at: now, hasPh: 1 };
+    s[R + "photos"]["cap_open_1"] = { date: today, by: "夏夏", th: JPG, cap: "", at: now, entry: "cap_cOpenPh" };
+    s[R + "pics"]["cap_open_1"] = { img: JPG, date: today, by: "夏夏" };
+    return s;
+  };
+  const { ctx, page, errors } = await phone({ extra });
+  await page.goto(BASE + "#today");
+  await page.waitForTimeout(1500);
+  // 約會日互動
+  const hasDatePals = await page.evaluate(() => !!document.querySelector("#dateToday .date-pals"));
+  if (hasDatePals) await page.tap("#dateToday .date-pals");
+  const hopped = await page.evaluate(() => !!document.querySelector("#dateToday .date-pals.hop"));
+  hasDatePals && hopped ? ok("約會日小角色互動正常") : fail("約會日小角色互動沒出現或點擊沒反應");
+
+  // 小角色即時狀態
+  await page.tap("[data-stpick]");
+  await page.waitForSelector("#statePop.show");
+  await page.tap('#stGrid [data-stopt="eat"]');
+  await page.waitForTimeout(300);
+  const stShown = await page.evaluate(() => document.querySelector("[data-stpick]")?.textContent?.trim() === "吃好料");
+  stShown ? ok("小角色即時狀態切換與顯示正常") : fail("小角色即時狀態沒有更新");
+
+  // 珍藏日記與篩選
+  await go(page, "calendar");
+  await page.evaluate(() => {
+    const dm = document.getElementById("diaryMore");
+    dm.open = true;
+    const m = dm.querySelector("#entries details.month");
+    if (m) m.open = true;
+  });
+  await page.waitForTimeout(300);
+  await page.locator("#entries .fav-btn").first().tap();
+  await page.waitForTimeout(250);
+  await page.tap('#filter [data-w="fav"]');
+  await page.waitForTimeout(250);
+  const favDiaryN = await page.evaluate(() => document.querySelectorAll("#entries article.entry").length);
+  favDiaryN === 1 ? ok("珍藏日記與篩選正常") : fail(`珍藏日記篩選筆數不對（${favDiaryN}）`);
+
+  // 照片牆：未到期膠囊照片不應出現；珍藏照片與篩選正常
+  await go(page, "photos");
+  await page.waitForTimeout(300);
+  const leaked = await page.evaluate(() => !!document.querySelector('#wall [data-open="cap_seal_1"]'));
+  await page.tap("#wall [data-open]");
+  await page.waitForSelector("#lightbox:not([hidden])");
+  await page.tap("#lbFav");
+  await page.waitForTimeout(250);
+  await page.tap("#lbClose");
+  await page.waitForTimeout(250);
+  await page.tap('#phFilter [data-pf="fav"]');
+  await page.waitForTimeout(250);
+  const favPhN = await page.evaluate(() => document.querySelectorAll("#wall [data-open]").length);
+  !leaked && favPhN === 1
+    ? ok("珍藏照片正常，且時光膠囊照片不會漏到照片牆")
+    : fail(`照片牆檢查失敗（膠囊照片外洩：${leaked}、珍藏數：${favPhN}）`);
+
+  // 時光膠囊打開看附的照片
+  await page.evaluate(() => openCapsule());
+  await page.waitForSelector("#capPop.show");
+  await page.tap('#capNew [data-unwrap="cOpenPh"]');
+  await page.waitForTimeout(900);
+  const capPhShown = await page.evaluate(() => !!document.querySelector('#capNew .cap-photos [data-open="cap_open_1"]'));
+  capPhShown ? ok("時光膠囊拆開後顯示附的照片") : fail("時光膠囊拆開後沒有顯示照片");
+  await page.evaluate(() => closePop());
+
+  if (errors.length) fail("v333 新功能測試有程式錯誤：" + errors.join(" | "));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failed) {

@@ -281,7 +281,54 @@ const store = {
   prefs: [], // 每個人的設定（id＝名字）：eve 晚上提醒時間 off/21/22/23（tools/remind.mjs 會讀）
   gifts: [], // 禮物點子（只顯示自己寫的）：text、by、at、done（送過了）
   dates: [], // 約會計畫：{date, title, stops:[{id, t, text, wish}], by, at, done}
+  favs: [], // 珍藏（日記與照片）：id＝d_日記id 或 p_照片id，{kind, target, by, at}
 };
+function isFav(kind, id) {
+  return !!id && store.favs.some((f) => f.id === kind + "_" + id);
+}
+function syncLbFav() {
+  const b = $("lbFav");
+  if (!b || !lbId) return;
+  const on = isFav("p", lbId);
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", String(on));
+  b.innerHTML = ico("star") + (on ? "已珍藏" : "珍藏");
+}
+async function toggleFav(kind, id, el) {
+  if (!id) return;
+  const fid = kind + "_" + id,
+    old = store.favs.find((f) => f.id === fid);
+  haptic(18);
+  if (old) {
+    store.favs = store.favs.filter((f) => f.id !== fid);
+    syncLbFav();
+    renderAll();
+    try {
+      db ? await commit(xRef("favs", fid).delete()) : saveLocal();
+      toast("已取消珍藏");
+    } catch (e) {
+      if (!store.favs.some((f) => f.id === fid)) store.favs.push(old);
+      syncLbFav();
+      renderAll();
+      toast(NOSAVE);
+    }
+  } else {
+    const item = { id: fid, kind, target: id, by: myName(), at: nowIso() };
+    store.favs = store.favs.concat([item]);
+    if (el) popFloat(el, "⭐");
+    syncLbFav();
+    renderAll();
+    try {
+      db ? await commit(xRef("favs", fid).set({ kind, target: id, by: item.by, at: item.at })) : saveLocal();
+      toast("已加入珍藏");
+    } catch (e) {
+      store.favs = store.favs.filter((f) => f.id !== fid);
+      syncLbFav();
+      renderAll();
+      toast(NOSAVE);
+    }
+  }
+}
 // 刪除時在原本的資料上標記 trashed，30 天後才真的清掉
 const trash = { diary: [], photos: [], wishes: [], capsules: [], custom: [], dates: [] };
 let db = null;
@@ -911,16 +958,27 @@ function renderStreak() {
     return `<i class="stk-d${full ? " on" : half ? " half" : ""}${k === tk ? " now" : ""}${k > tk ? " later" : ""}" title="${md(day)}"><b></b><small>${"日一二三四五六"[day.getDay()]}</small></i>`;
   });
   // 31：內容沒變就不重畫（不然收到新資料時，正在播的慶祝動畫、彩帶會被洗掉）
+  const me = myName(),
+    hasDateToday = datesOn(tk).some((d) => !d.done);
+  const palsHtml = NAMES.map((nm) => {
+    const ok = todayWho.has(nm),
+      love = nm !== me && store.hugs.some((h) => h.by === nm && !h.backAt),
+      st = palStateOf(nm),
+      dm = diaryMood(nm),
+      mood = love ? "love" : st?.mood || dm || (hasDateToday ? "excited" : ok ? "happy" : "sleepy"),
+      stTag =
+        nm === me
+          ? `<button type="button" class="pal-st${st ? " on" : ""}" data-stpick aria-label="${st ? "修改現在的狀態：" + esc(st.label) : "設定現在的狀態"}">${st ? esc(st.label) : "＋狀態"}</button>`
+          : st
+            ? `<span class="pal-st on">${esc(st.label)}</span>`
+            : "";
+    return `<span class="pal${ok ? " ok" : ""}">${face(nm, { mood, deco: avDeco(nm) })}<b>${nm}</b>${ok ? ico("check") : "<small>還沒</small>"}${stTag}</span>`;
+  }).join(hasDateToday ? `<span class="date-mid" aria-hidden="true">${ico("heart")}</span>` : "");
   const stkHtml =
     `<div class="stk-top"><div class="stk-n${n ? "" : " zero"}">${ico("flame")}<span>連續</span><b class="num">${n}</b><span>天</span></div>` +
     `<div class="stk-week" aria-label="這週的簽到">${week.join("")}</div></div>` +
     `<div class="stk-sub"><span>再 ${STREAK_STEP - (n % STREAK_STEP)} 天 +${STREAK_BONUS} XP</span><span>${ico("ticket")}補簽卡 ${Math.max(0, cards)} 張</span>` +
-    `<span class="stk-who">今天：${NAMES.map((nm) => {
-      const ok = todayWho.has(nm),
-        love = nm !== myName() && store.hugs.some((h) => h.by === nm && !h.backAt),
-        dm = diaryMood(nm);
-      return `<span class="pal${ok ? " ok" : ""}">${face(nm, { mood: love ? "love" : dm || (ok ? "happy" : "sleepy"), deco: avDeco(nm) })}<b>${nm}</b>${ok ? ico("check") : "<small>還沒</small>"}</span>`;
-    }).join("")}</span></div>` +
+    `<span class="stk-who${hasDateToday ? " date-day" : ""}">今天：${palsHtml}</span></div>` +
     `${repair ? `<button class="btn" type="button" id="fixBtn">補上 ${gap.length > 1 ? `${md(gap[gap.length - 1])}～${md(gap[0])}（用 ${gap.length} 張）` : md(c)}</button>` : ""}`;
   if (renderStreak.html !== stkHtml) {
     renderStreak.html = stkHtml;
@@ -2084,9 +2142,10 @@ function photoBtn(p, cls, editable = false, eager = false) {
   const editBadge = editable
     ? `<span class="ph-edit" role="button" tabindex="0" data-capedit="${esc(p.id)}" aria-label="${p.cap ? "修改這張照片的一句話" : "幫這張照片寫一句話"}" title="${p.cap ? "改這句話" : "寫一句話"}">${p.cap ? "💬" : "✏️"}</span>`
     : "";
+  const favBadge = isFav("p", p.id) ? `<span class="ph-fav" aria-label="已珍藏">${ico("star")}</span>` : "";
   return (
     `<button type="button" class="${cls}" data-open="${esc(p.id)}" aria-label="${esc(p.by)} 的照片${p.cap ? "：" + esc(p.cap) : ""}"><img src="${p.th}` +
-    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async">${photoReplies(p.id) ? `<span class="ph-rc">${ico("message")}${photoReplies(p.id)}</span>` : ""}<span class="nm">${NAMES.includes(p.by) ? face(p.by, { mood: "happy", deco: "" }) : ""}${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>` // esc-ok: face() 只在名字是 NAMES 其中之一時才畫，裡面的名字已轉義
+    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async">${favBadge}${photoReplies(p.id) ? `<span class="ph-rc">${ico("message")}${photoReplies(p.id)}</span>` : ""}<span class="nm">${NAMES.includes(p.by) ? face(p.by, { mood: "happy", deco: "" }) : ""}${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>` // esc-ok: face() 只在名字是 NAMES 其中之一時才畫，裡面的名字已轉義
   );
 }
 // 今天的照片是大圖，縮圖（420 像素）放大會糊：先顯示縮圖，背景載網站上的清楚版本（pics，最長邊 1280）換上。
@@ -2432,13 +2491,21 @@ function renderWall() {
     $("wallMore").hidden = true;
     return;
   }
-  // 照片牆篩選：全部／我的／對方的／有寫一句話的
+  // 照片牆篩選：全部／我的／對方的／有寫一句話的／珍藏
   const me = myName(),
     shown = photos.filter((p) =>
-      phFilter === "me" ? p.by === me : phFilter === "them" ? p.by && p.by !== me : phFilter === "cap" ? !!p.cap : true,
+      phFilter === "me"
+        ? p.by === me
+        : phFilter === "them"
+          ? p.by && p.by !== me
+          : phFilter === "cap"
+            ? !!p.cap
+            : phFilter === "fav"
+              ? isFav("p", p.id)
+              : true,
     );
   if (!shown.length) {
-    w.innerHTML = `<div class="empty">${phFilter === "cap" ? "還沒有寫了一句話的照片。" : phFilter === "me" ? "你還沒傳過照片。" : "對方還沒傳過照片。"}</div>`;
+    w.innerHTML = `<div class="empty">${phFilter === "fav" ? "還沒有珍藏的照片，點開照片按星星就能珍藏。" : phFilter === "cap" ? "還沒有寫了一句話的照片。" : phFilter === "me" ? "你還沒傳過照片。" : "對方還沒傳過照片。"}</div>`;
     wallHtml = "";
     $("wallMore").hidden = !photoHasMore;
     return;
@@ -2744,8 +2811,12 @@ async function savePhoto(file, date, opt = {}) {
   phSharp.set(id, img);
   const item = { id, ...meta };
   Object.defineProperty(item, "_file", { value: file }); // 上傳失敗時「再試一次」用同一個檔案，不用重新選
-  photos = photos.filter((p) => p.id !== id).concat([item]);
-  calPhotos = calPhotos.filter((p) => p.id !== id).concat([item]);
+  if (isCapPhoto(item)) {
+    putCapPhotos([item]);
+  } else {
+    photos = photos.filter((p) => p.id !== id).concat([item]);
+    calPhotos = calPhotos.filter((p) => p.id !== id).concat([item]);
+  }
   const writeP = Promise.all([pPic, pMeta]);
   // 照片已經在畫面上了，不等伺服器回覆；呼叫的地方用 _commit 在背景確認有沒有存到
   item._writeP = writeP;
@@ -2769,6 +2840,7 @@ function settlePhotos(items, errMsg, retry) {
       const ids = new Set(bad.map((r) => r.it.id));
       photos = photos.filter((p) => !ids.has(p.id));
       calPhotos = calPhotos.filter((p) => !ids.has(p.id));
+      capPhotos = capPhotos.filter((p) => !ids.has(p.id));
       ids.forEach(dropPicCache);
       const files = bad.map((r) => r.it._file).filter(Boolean),
         denied = bad.some((r) => r.e && r.e.code === "permission-denied");
@@ -3027,14 +3099,14 @@ function loadLbFull(id) {
 }
 // list：同一組照片的 id，可以左右切換
 function openPhoto(id, list) {
-  const p = calAllPhotos().find((x) => x.id === id);
+  const p = findPhoto(id);
   if (!p) return;
   clearTimeout(lbSlowTimer);
   lbId = id;
   scheduleOrigPrefetch(p);
   const cached = picCache.get(id) || "";
   lbFull = cached;
-  if (list) lbList = list.filter((i) => calAllPhotos().some((x) => x.id === i));
+  if (list) lbList = list.filter((i) => !!findPhoto(i));
   if (!lbList.includes(id)) lbList = [id];
   const i = lbList.indexOf(id),
     many = lbList.length > 1;
@@ -3053,12 +3125,13 @@ function openPhoto(id, list) {
   $("lbCapEdit").hidden = !mine;
   $("lbCapEdit").innerHTML = ico("pencil") + (p.cap ? "改這句話" : "寫一句話");
   const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""));
-  $("lbDay").hidden = !hasDate || (view === "calendar" && calDay === p.date);
+  $("lbDay").hidden = !hasDate || isCapPhoto(p) || (view === "calendar" && calDay === p.date);
   const del = $("lbDel");
   del.hidden = !mine;
   delete del.dataset.confirm;
   del.textContent = "刪除";
   $("lbShare").hidden = !canShareFiles();
+  syncLbFav();
   renderLbTalk();
   if ($("lightbox").hidden) history.pushState({ lb: 1 }, "", location.hash);
   $("lightbox").hidden = false;
@@ -3105,7 +3178,7 @@ function renderLbTalk() {
     ev.preventDefault();
     const inp = box.querySelector("input"),
       text = inp.value.trim(),
-      p = calAllPhotos().find((x) => x.id === id);
+      p = findPhoto(id);
     if (!text) return;
     inp.value = "";
     try {
@@ -3124,6 +3197,9 @@ function renderLbTalk() {
 }
 $("lbRetry").onclick = () => {
   if (lbId && !lbFull) loadLbFull(lbId);
+};
+$("lbFav").onclick = () => {
+  if (lbId) toggleFav("p", lbId, $("lbFav"));
 };
 function lbStep(n) {
   const i = lbList.indexOf(lbId) + n;
@@ -3176,7 +3252,7 @@ let lbResetZoom = () => {};
     if (dir === peekDir) return;
     peekDir = dir;
     const nid = dir ? lbList[lbList.indexOf(lbId) + dir] : null,
-      p = nid && calAllPhotos().find((x) => x.id === nid);
+      p = nid && findPhoto(nid);
     if (!p) {
       peek.hidden = true;
       return;
@@ -3458,7 +3534,7 @@ let lbResetZoom = () => {};
 })();
 // 幫自己的照片寫一句話（每日照片和日記照片都可以）
 $("lbCapEdit").onclick = () => {
-  const p = calAllPhotos().find((x) => x.id === lbId);
+  const p = findPhoto(lbId);
   if (!p) return;
   $("lbCapForm").hidden = false;
   $("lbCapEdit").hidden = true;
@@ -3467,7 +3543,7 @@ $("lbCapEdit").onclick = () => {
   t.focus();
 };
 $("lbDay").onclick = () => {
-  const p = calAllPhotos().find((x) => x.id === lbId);
+  const p = findPhoto(lbId);
   if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""))) return;
   const d = p.date;
   // 照片大圖關掉時會退一步瀏覽紀錄：等退完再打開那一天，免得那一筆被退掉
@@ -3484,11 +3560,11 @@ $("lbCapForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const id = lbId,
     cap = $("lbCapText").value.trim(),
-    p = calAllPhotos().find((x) => x.id === id);
+    p = findPhoto(id);
   if (!p) return;
   try {
     await commit(db.collection("photos").doc(id).update({ cap }));
-    [photos, calPhotos].forEach((l) => {
+    [photos, calPhotos, capPhotos].forEach((l) => {
       const x = l.find((y) => y.id === id);
       if (x) x.cap = cap;
     });
@@ -3549,7 +3625,7 @@ function photoFile(id, quiet) {
 }
 // 拿一張照片的原圖檔（大圖已經載好就直接用，不然去伺服器抓；抓不到就用縮圖）
 async function loadPhotoFile(id, quiet) {
-  const p = calAllPhotos().find((x) => x.id === id);
+  const p = findPhoto(id);
   if (!p) return null;
   // 有存原圖就拿原圖（Google 雲端），拿不到再用網站上壓小的版本
   if (p.orig && origUrl()) {
@@ -3760,7 +3836,9 @@ $("phPlay").onclick = () => {
             ? p.by && p.by !== me
             : phFilter === "cap"
               ? !!p.cap
-              : true,
+              : phFilter === "fav"
+                ? isFav("p", p.id)
+                : true,
       )
       .slice()
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.at).localeCompare(String(b.at)));
@@ -3866,13 +3944,14 @@ $("lbDel").onclick = async () => {
   const b = $("lbDel"),
     id = lbId;
   if (!id || !confirmTap(b, "再按一次", "刪除")) return;
-  const item = calAllPhotos().find((p) => p.id === id),
+  const item = findPhoto(id),
     mark = trashMark();
   try {
     await commit(db.collection("photos").doc(id).update({ trashed: mark }));
     if (item && !trash.photos.some((x) => x.id === id)) trash.photos.push({ ...item, trashed: mark });
     photos = photos.filter((p) => p.id !== id);
     calPhotos = calPhotos.filter((p) => p.id !== id);
+    capPhotos = capPhotos.filter((p) => p.id !== id);
     dropPicCache(id);
     closePhotoByUser();
     renderAll();
@@ -3881,13 +3960,43 @@ $("lbDel").onclick = async () => {
     toast("刪除失敗，請再試一次");
   }
 };
+const isCapPhoto = (p) => String(p?.entry || "").startsWith("cap_");
+let capPhotos = [];
+const capPhLoaded = new Set();
+function putCapPhotos(list) {
+  const m = new Map(capPhotos.map((p) => [p.id, p]));
+  list.forEach((p) => {
+    if (!p.trashed && isCapPhoto(p)) m.set(p.id, p);
+  });
+  capPhotos = [...m.values()];
+}
+function findPhoto(id) {
+  return calAllPhotos().find((x) => x.id === id) || capPhotos.find((x) => x.id === id);
+}
+function loadCapPhotos(capId) {
+  if (!db || !capId || capPhLoaded.has(capId)) return;
+  capPhLoaded.add(capId);
+  db.collection("photos")
+    .where("entry", "==", "cap_" + capId)
+    .get()
+    .then((s) => {
+      const got = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !p.trashed);
+      if (got.length) {
+        putCapPhotos(got);
+        renderCapsules();
+      }
+    })
+    .catch(() => capPhLoaded.delete(capId));
+}
 let photoLive = [],
   photoOlder = [],
   photoCursor = null,
   photoHasMore = false;
 function mergePhotos() {
-  const liveIds = new Set(photoLive.map((p) => p.id));
-  photos = [...photoLive, ...photoOlder.filter((p) => !liveIds.has(p.id) && !p.trashed)];
+  const liveIds = new Set(photoLive.map((p) => p.id)),
+    all = [...photoLive, ...photoOlder.filter((p) => !liveIds.has(p.id) && !p.trashed)];
+  putCapPhotos(all.filter(isCapPhoto));
+  photos = all.filter((p) => !isCapPhoto(p));
 }
 function subPhotos() {
   if (!db) return;
@@ -4517,7 +4626,7 @@ document.addEventListener(
   "click",
   (ev) => {
     const a = ev.target.closest(".av[data-av]");
-    if (!a || a.closest(".splash")) return;
+    if (!a || a.closest(".splash,.st-opt,.date-pals")) return;
     ev.stopPropagation();
     haptic(15);
     const now = Date.now();
@@ -4542,22 +4651,101 @@ document.addEventListener(
   },
   true,
 );
-// 今天頁點小角色：冒出對話泡泡，說那個人今天日記寫的（想對你說＞心情）；還沒寫就說還沒寫
+// 小角色即時狀態（存在 prefs 的 st／stAt，隔天自動失效）
+const PAL_STATES = [
+  ["happy", "心情好", "happy"],
+  ["busy", "忙忙的", "normal"],
+  ["sleepy", "好想睡", "sleepy"],
+  ["eat", "吃好料", "excited"],
+  ["charge", "充電中", "tired"],
+  ["miss", "好想你", "love"],
+];
+function palStateOf(nm) {
+  const p = store.prefs.find((x) => x.id === nm);
+  if (!p || !p.st || dayOf(p.stAt) !== key(today())) return null;
+  const hit = PAL_STATES.find((s) => s[0] === p.st);
+  if (hit) return { id: hit[0], label: hit[1], mood: hit[2] };
+  const t = String(p.st);
+  const mood = /累|睏|睡/.test(t)
+    ? "sleepy"
+    : /忙|充|疲/.test(t)
+      ? "tired"
+      : /想你|愛|幸福/.test(t)
+        ? "love"
+        : /吃|玩|嗨|約/.test(t)
+          ? "excited"
+          : "happy";
+  return { id: "", label: t, mood };
+}
+async function savePalState(v) {
+  const me = myName();
+  if (!me) return;
+  const old = store.prefs.find((x) => x.id === me),
+    before = old ? { ...old } : null,
+    at = v ? nowIso() : "";
+  haptic(18);
+  if (old) {
+    old.st = v;
+    old.stAt = at;
+  } else {
+    store.prefs.push({ id: me, st: v, stAt: at });
+  }
+  renderStreak.html = "";
+  safeRun(renderStreak);
+  closePop("statePop");
+  try {
+    if (db) await commit(xRef("prefs", me).set({ st: v, stAt: at, by: me, at: nowIso() }, { merge: true }));
+    else saveLocal();
+    toast(v ? "狀態更新好了" : "狀態清掉了");
+  } catch (e) {
+    store.prefs = store.prefs.filter((x) => x.id !== me);
+    if (before) store.prefs.push(before);
+    renderStreak.html = "";
+    safeRun(renderStreak);
+    toast(NOSAVE);
+  }
+}
+function openStatePop() {
+  const me = myName(),
+    cur = palStateOf(me);
+  $("stGrid").innerHTML = PAL_STATES.map(
+    ([id, label, mood]) =>
+      `<button type="button" class="st-opt${cur?.id === id ? " on" : ""}" data-stopt="${id}" aria-pressed="${cur?.id === id}">${face(me, { mood, deco: avDeco(me) })}<span>${label}</span></button>`,
+  ).join("");
+  $("stText").value = cur && !cur.id ? cur.label : "";
+  $("stClear").hidden = !cur;
+  openPop("statePop");
+}
+$("stGrid").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-stopt]");
+  if (!b) return;
+  const cur = palStateOf(myName());
+  savePalState(cur?.id === b.dataset.stopt ? "" : b.dataset.stopt);
+});
+$("stForm").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const v = $("stText").value.trim().slice(0, 16);
+  if (!v) return;
+  savePalState(v);
+});
+$("stClear").onclick = () => savePalState("");
+// 今天頁點小角色：冒出對話泡泡，說那個人現在的狀態或今天日記寫的（想對你說＞心情）；還沒寫就說還沒寫
 let sayEl = null,
   sayT = 0;
 function avSay(a) {
   const n = a.dataset.av,
+    st = palStateOf(n),
     e = entries
       .filter((x) => x.by === n && x.date === key(today()))
       .sort((x, y) => String(y.at || "").localeCompare(String(x.at || "")))[0],
     raw = e ? e.say || e.mood || bookSay(e) : "",
     txt = raw
-      ? String(raw).length > 40
-        ? String(raw).slice(0, 39) + "…"
-        : String(raw)
-      : n === myName()
-        ? "今天還沒寫日記喔"
-        : "我今天還沒寫日記～";
+      ? (st ? `【${st.label}】` : "") + (String(raw).length > 36 ? String(raw).slice(0, 35) + "…" : String(raw))
+      : st
+        ? `現在：${st.label}`
+        : n === myName()
+          ? "今天還沒寫日記喔"
+          : "我今天還沒寫日記～";
   if (!sayEl) {
     sayEl = document.createElement("div");
     sayEl.setAttribute("role", "status");
@@ -5037,13 +5225,15 @@ function diaryCard(e, where, n) {
       (justIn && !justIn.popped && justIn.id === e.id && where === "today" ? " just-in" : ""),
     star = e.happy ? `${ico("star")}${esc(e.happy)}/10` : "";
   // 編輯、刪除收在右上角的「⋯」裡（跟約會卡一樣），按了才在標題下面展開
-  const more = `<button type="button" class="dc-more" data-emore aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button>`,
+  const faved = isFav("d", e.id),
+    favBtn = `<button type="button" class="fav-btn${faved ? " on" : ""}" data-fav="d" data-favid="${esc(e.id)}" aria-pressed="${faved}" aria-label="${faved ? "取消珍藏這篇日記" : "珍藏這篇日記"}">${ico("star")}</button>`,
+    more = `<button type="button" class="dc-more" data-emore aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button>`,
     menu =
       `<div class="dc-menu entry-menu" hidden>${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">${ico("pencil")}編輯</button>` : ""}` +
       `<button class="btn ghost del" type="button" data-id="${esc(e.id)}">刪除</button></div>`;
   const head = n
-    ? `<header><b>我們的第 ${n} 篇日記</b><span class="eh-r">${esc(shortDate(e.date))}${star ? " · " + star : ""}${more}</span></header><div>${byChip(e.by)}</div>`
-    : `<header><div>${byChip(e.by)}</div><span class="eh-r">${star}${more}</span></header>`;
+    ? `<header><b>我們的第 ${n} 篇日記</b><span class="eh-r">${esc(shortDate(e.date))}${star ? " · " + star : ""}${favBtn}${more}</span></header><div>${byChip(e.by)}</div>`
+    : `<header><div>${byChip(e.by)}</div><span class="eh-r">${star}${favBtn}${more}</span></header>`;
   const cloud =
     e.by === me && diaryPending.includes(e.id)
       ? `<div class="dc-pending">${ico("cloud")}還沒上傳，有網路就會自動傳上去（${esc(nameOf(NAMES.find((x) => x !== me) || "對方"))}還看不到）</div>`
@@ -5092,10 +5282,12 @@ function renderEntries() {
   const shown = sorted
     .slice()
     .reverse()
-    .filter((e) => (who === "all" || (who === "me" ? e.by === me : e.by !== me)) && hit(e));
+    .filter(
+      (e) => (who === "all" || (who === "fav" ? isFav("d", e.id) : who === "me" ? e.by === me : e.by !== me)) && hit(e),
+    );
   $("dSearchN").textContent = q && shown.length ? `找到 ${shown.length} 篇` : ""; // 0 篇時下面已經有「找不到」的卡片
   if (!shown.length) {
-    box.innerHTML = `<div class="empty">${q ? `找不到「${esc(q)}」的日記。` : who === "me" ? "你還沒寫過日記。" : "對方還沒寫過日記。"}</div>`;
+    box.innerHTML = `<div class="empty">${q ? `找不到「${esc(q)}」的日記。` : who === "fav" ? "還沒有珍藏的日記，點日記右上角的星星就能珍藏。" : who === "me" ? "你還沒寫過日記。" : "對方還沒寫過日記。"}</div>`;
     return;
   }
   const groups = new Map();
@@ -6857,20 +7049,36 @@ function addToCalendar(d) {
   }
   window.open(gUrl, "_blank", "noopener");
 }
-// 今天頁：今天有約會就把行程放在最上面
+// 今天頁：今天有約會就把行程放在最上面（附兩個小角色的約會日互動）
 function renderDateToday() {
   const box = $("dateToday"),
     ds = datesOn(key(today())).filter((d) => !d.done);
   box.hidden = !ds.length;
   if (!ds.length) return (box.innerHTML = "");
-  box.innerHTML = ds
-    .map(
-      (d) =>
-        `<div class="date-today-h"><b>今天要約會${d.title ? "：" + esc(d.title) : ""}</b>` +
-        `<span class="row">${routeBtn(d)}<a class="btn ghost small" href="#wishes" data-gotodate="${esc(d.id)}">看行程${ico("chevR")}</a></span></div>` +
-        (stopsHtml(d) || `<div class="sub">行程還沒排，一起排一下吧</div>`),
-    )
-    .join("");
+  const pals =
+    `<button type="button" class="date-pals" aria-label="今天一起約會！點一下互動">` +
+    `${face(NAMES[0], { mood: "excited", deco: avDeco(NAMES[0]) })}` +
+    `<span class="dp-mid">${ico("heart")}<small>今天一起出門</small></span>` +
+    `${face(NAMES[1], { mood: "excited", deco: avDeco(NAMES[1]) })}</button>`;
+  box.innerHTML =
+    pals +
+    ds
+      .map(
+        (d) =>
+          `<div class="date-today-h"><b>今天要約會${d.title ? "：" + esc(d.title) : ""}</b>` +
+          `<span class="row">${routeBtn(d)}<a class="btn ghost small" href="#wishes" data-gotodate="${esc(d.id)}">看行程${ico("chevR")}</a></span></div>` +
+          (stopsHtml(d) || `<div class="sub">行程還沒排，一起排一下吧</div>`),
+      )
+      .join("");
+  const dp = box.querySelector(".date-pals");
+  if (dp)
+    dp.onclick = () => {
+      dp.classList.remove("hop");
+      void dp.offsetWidth;
+      dp.classList.add("hop");
+      popFloat(dp, "💞");
+      haptic(20);
+    };
   box.querySelectorAll("[data-gotodate]").forEach(
     (a) =>
       (a.onclick = (ev) => {
@@ -6970,16 +7178,29 @@ function renderCapsules() {
       .filter((c) => c.openDate <= tk && (!unwrapped.has(c.id) || capJustOpen.has(c.id)))
       .sort((a, b) => b.openDate.localeCompare(a.openDate)),
     freshIds = new Set(fresh.map((c) => c.id));
-  const letter = (c) =>
-    `<article class="cap-letter${capJustOpen.has(c.id) ? " just-open" : ""}" data-cap="${esc(c.id)}"><header><span>${ymd(c.openDate)} 打開</span>${del(c)}</header>` +
-    `<p class="letter">${esc(c.text)}</p><footer>— ${esc(nameOf(c.by))}，寫於 ${esc(ymd(dayOf(c.at)))}</footer></article>`;
+  const letter = (c) => {
+    if (c.hasPh && !capPhLoaded.has(c.id)) loadCapPhotos(c.id);
+    const cps = capPhotos.filter((p) => p.entry === "cap_" + c.id).sort(byAt),
+      phHtml = cps.length
+        ? `<div class="cap-photos">${cps
+            .map(
+              (p) =>
+                `<button type="button" class="cap-ph" data-open="${esc(p.id)}" data-caplist="${esc(c.id)}" aria-label="${esc(p.by)} 的照片"><img src="${p.th}" alt="" loading="lazy" decoding="async"></button>`,
+            )
+            .join("")}</div>`
+        : "";
+    return (
+      `<article class="cap-letter${capJustOpen.has(c.id) ? " just-open" : ""}" data-cap="${esc(c.id)}"><header><span>${ymd(c.openDate)} 打開</span>${del(c)}</header>` +
+      `<p class="letter">${esc(c.text)}</p>${phHtml}<footer>— ${esc(nameOf(c.by))}，寫於 ${esc(ymd(dayOf(c.at)))}</footer></article>`
+    );
+  };
   $("capNew").innerHTML = fresh
     .map((c) =>
       unwrapped.has(c.id)
         ? letter(c)
         : `<button type="button" class="cap-env" data-unwrap="${esc(c.id)}" aria-label="拆開${esc(nameOf(c.by))}的膠囊">` +
           `<span class="env-back"></span><span class="env-flap"></span><span class="env-seal">${ico("heart")}</span>` +
-          `<span class="env-txt"><b>${esc(nameOf(c.by))}寫給你們的信到了</b><small>${ymd(c.openDate)} · 點一下拆開</small></span></button>`,
+          `<span class="env-txt"><b>${esc(nameOf(c.by))}寫給你們的信到了</b><small>${ymd(c.openDate)}${c.hasPh ? ` · 附了 ${c.hasPh} 張照片` : ""} · 點一下拆開</small></span></button>`,
     )
     .join("");
   $("capNew")
@@ -7015,13 +7236,26 @@ function renderCapsules() {
         const left = Math.round((fromKey(c.openDate) - today()) / 864e5);
         return (
           `<article class="cap-sealed"><i class="set-ic" style="--ic:#30b0c7">${ico("lock")}</i>` +
-          `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開</small><small>${esc(nameOf(c.by))}寫於 ${esc(ymd(dayOf(c.at)))}</small></div>${del(c)}</article>`
+          `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開${c.hasPh ? ` · 附 ${c.hasPh} 張照片` : ""}</small><small>${esc(nameOf(c.by))}寫於 ${esc(ymd(dayOf(c.at)))}</small></div>${del(c)}</article>`
         );
       })
       .join("") +
     (opened.length ? `<h4 class="rv-month">已經打開 · ${opened.length} 顆</h4>` : "") +
     opened.map(letter).join("");
   armDelete(box, "capsules");
+  [$("capNew"), box].forEach((wrap) =>
+    wrap.querySelectorAll("[data-caplist]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const cid = b.dataset.caplist,
+            ids = capPhotos
+              .filter((p) => p.entry === "cap_" + cid)
+              .sort(byAt)
+              .map((p) => p.id);
+          openPhoto(b.dataset.open, ids);
+        }),
+    ),
+  );
 }
 // 打開日期的快速選項：一個月後、半年後、一年後、下次週年；跟選到的日期一樣的那顆會亮起來
 function capPreset(v) {
@@ -7069,28 +7303,103 @@ $("capDate").addEventListener("change", () => {
   saveCapDraft();
   syncCapChips();
 });
-bindForm(
-  "capForm",
-  "capSave",
-  () => {
-    const text = $("capText").value.trim(),
-      openDate = $("capDate").value;
-    if (!text || !openDate) return null;
-    if (openDate <= key(today())) {
-      $("capMsg").textContent = "打開的日期要選明天以後";
-      return null;
+// 時光膠囊附照片（最多 3 張）
+let capPendingFiles = [];
+function renderCapPending() {
+  const pre = $("capPhPre"),
+    btn = $("capPhBtn");
+  pre.querySelectorAll("img").forEach((im) => {
+    if (im.dataset.u) URL.revokeObjectURL(im.dataset.u);
+  });
+  if (!capPendingFiles.length) {
+    pre.hidden = true;
+    pre.innerHTML = "";
+    btn.hidden = false;
+    return;
+  }
+  pre.hidden = false;
+  btn.hidden = capPendingFiles.length >= 3;
+  pre.innerHTML = capPendingFiles
+    .map((f, i) => {
+      const u = URL.createObjectURL(f);
+      return `<span class="cap-pre-i"><img src="${u}" data-u="1" alt=""><button type="button" class="cap-pre-x" data-caprm="${i}" aria-label="移除這張照片">${ico("x")}</button></span>`;
+    })
+    .join("");
+  pre.querySelectorAll("[data-caprm]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        capPendingFiles.splice(+b.dataset.caprm, 1);
+        renderCapPending();
+      }),
+  );
+}
+$("capPhBtn").onclick = () => {
+  if (!db) return toast("連上伺服器才能附照片");
+  $("capPhFile").value = "";
+  $("capPhFile").click();
+};
+$("capPhFile").onchange = (ev) => {
+  const fs = [...(ev.target.files || [])].filter((f) => f.type.startsWith("image/"));
+  if (!fs.length) return;
+  const room = 3 - capPendingFiles.length;
+  if (fs.length > room) toast("一顆膠囊最多附 3 張照片");
+  capPendingFiles = capPendingFiles.concat(fs.slice(0, room));
+  renderCapPending();
+};
+$("capForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const text = $("capText").value.trim(),
+    openDate = $("capDate").value,
+    btn = $("capSave");
+  if (!text || !openDate) return;
+  if (openDate <= key(today())) {
+    $("capMsg").textContent = "打開的日期要選明天以後";
+    return;
+  }
+  $("capMsg").textContent = "";
+  const files = db ? capPendingFiles.slice(0, 3) : [];
+  const doc = { text, openDate, by: myName(), at: nowIso() };
+  if (files.length) doc.hasPh = files.length;
+  const capId = db ? db.collection("done").doc().id : "l" + Date.now() + Math.random().toString(36).slice(2, 6);
+  btn.disabled = true;
+  if (!store.capsules.find((x) => x.id === capId)) store.capsules.push({ id: capId, ...doc });
+  if (!db) saveLocal();
+  renderAll();
+  try {
+    let synced = true;
+    if (db) synced = await commit(xRef("capsules", capId).set(doc));
+    if (files.length && db) {
+      $("capMsg").textContent = "正在封存照片…";
+      const tk = key(today()),
+        items = [];
+      for (const f of files) {
+        items.push(await savePhoto(f, tk, { entry: "cap_" + capId }));
+      }
+      settlePhotos(items, "膠囊裡有照片沒傳上去");
+      $("capMsg").textContent = "";
     }
-    $("capMsg").textContent = "";
-    return { c: "capsules", doc: { text, openDate, by: myName(), at: nowIso() } };
-  },
-  () => {
     lsDel(CAP_DRAFT_KEY);
     $("capText").value = "";
     grow($("capText"));
-    saveToast("封存好了 ⏳");
-    notifyPartner("⏳ 時光膠囊", `${myName()}封存了一顆寫給未來的時光膠囊`, "#capsule", "cap-new");
-  },
-);
+    capPendingFiles = [];
+    renderCapPending();
+    saveToast(files.length ? `封存好了（含 ${files.length} 張照片） ⏳` : "封存好了 ⏳", synced);
+    notifyPartner(
+      "⏳ 時光膠囊",
+      `${myName()}封存了一顆寫給未來的時光膠囊${files.length ? `（附了 ${files.length} 張照片）` : ""}`,
+      "#capsule",
+      "cap-new",
+    );
+  } catch (e) {
+    const i = store.capsules.findIndex((x) => x.id === capId);
+    if (i >= 0) store.capsules.splice(i, 1);
+    renderAll();
+    $("capMsg").textContent = "";
+    toast(NOSAVE);
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 // 回憶：一週前、一個月前、歷年的今天（主頁顯示小按鈕，點了跳到「回憶 → 回顧」）
 function onThisDayHits() {
@@ -7783,10 +8092,10 @@ function loadCalPhotos(m) {
     .where("date", "<=", m + "-31")
     .get()
     .then((s) => {
-      const ids = new Set(s.docs.map((d) => d.id));
-      calPhotos = calPhotos
-        .filter((p) => !ids.has(p.id))
-        .concat(s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !p.trashed));
+      const got = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !p.trashed),
+        ids = new Set(s.docs.map((d) => d.id));
+      putCapPhotos(got.filter(isCapPhoto));
+      calPhotos = calPhotos.filter((p) => !ids.has(p.id)).concat(got.filter((p) => !isCapPhoto(p)));
       _entryMeta = null;
       renderVer++;
       renderOpen();
@@ -10484,6 +10793,16 @@ async function dropReply(id) {
   }
 }
 document.addEventListener("click", (ev) => {
+  const stp = ev.target.closest("[data-stpick]");
+  if (stp) {
+    openStatePop();
+    return;
+  }
+  const fv = ev.target.closest("[data-fav]");
+  if (fv) {
+    toggleFav(fv.dataset.fav, fv.dataset.favid, fv);
+    return;
+  }
   const em = ev.target.closest("[data-emore]");
   if (em) {
     const m = em.closest(".entry")?.querySelector(".entry-menu");
