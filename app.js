@@ -3270,6 +3270,7 @@ function openPhoto(id, list) {
   // 自己寫過的那句要改：點照片下面那句話
   const capMode = mine && !p.cap;
   $("lbCapEdit").hidden = false;
+  $("lbCapEdit").classList.remove("on");
   $("lbCapEdit").dataset.mode = capMode ? "cap" : "reply";
   $("lbCapEdit").innerHTML = capMode ? ico("pencil") + "寫一句話" : ico("message") + "回一句話";
   $("lbCap").classList.toggle("can-edit", mine && !!p.cap);
@@ -3726,11 +3727,13 @@ function lbOpenText(mode) {
   t.setAttribute("aria-label", mode === "cap" ? "照片說明" : "回應這張照片");
   f.querySelector("[type=submit]").textContent = mode === "cap" ? "存" : "送出";
   f.hidden = false;
-  $("lbCapEdit").hidden = true;
+  $("lbCapEdit").classList.add("on"); // 按鈕留在原位、亮起來（不消失，旁邊的按鈕才不會跟著移）
   t.value = mode === "cap" ? p.cap || "" : "";
   t.focus();
 }
-$("lbCapEdit").onclick = () => lbOpenText($("lbCapEdit").dataset.mode || "cap");
+// 再按一次同一個按鈕就收起來
+$("lbCapEdit").onclick = () =>
+  $("lbCapForm").hidden ? lbOpenText($("lbCapEdit").dataset.mode || "cap") : lbCloseText();
 // 自己寫過的那句話：點它就可以改
 $("lbCap").onclick = () => {
   if ($("lbCap").classList.contains("can-edit") && $("lbCapForm").hidden) lbOpenText("cap");
@@ -3746,10 +3749,11 @@ $("lbDay").onclick = () => {
   lbNoZoom = true; // 下面要打開那一天的卡片，不用縮回縮圖
   closePhotoByUser();
 };
-$("lbCapClose").onclick = () => {
+function lbCloseText() {
   $("lbCapForm").hidden = true;
-  $("lbCapEdit").hidden = false;
-};
+  $("lbCapEdit").classList.remove("on");
+}
+$("lbCapClose").onclick = lbCloseText;
 $("lbCapForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const id = lbId,
@@ -3759,8 +3763,7 @@ $("lbCapForm").addEventListener("submit", async (ev) => {
   if ($("lbCapForm").dataset.mode === "reply") {
     if (!cap) return;
     $("lbCapText").value = "";
-    $("lbCapForm").hidden = true;
-    $("lbCapEdit").hidden = false;
+    lbCloseText();
     try {
       await sendLbReply(id, cap);
     } catch (e) {

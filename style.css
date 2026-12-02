@@ -2006,7 +2006,9 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .lightbox .lb-act #lbCapEdit{order:0}.lightbox .lb-act #lbFav{order:1}.lightbox .lb-act #lbDay{order:2}
 .lightbox .lb-act #lbSave{order:3}.lightbox .lb-act #lbShare{order:4}.lightbox .lb-act #lbDel{order:5}.lightbox .lb-act #lbRetry{order:6}
 .lightbox .lb-act :is(#lbCapEdit,#lbDel,#lbDay){transition:opacity .2s ease}
-.lightbox .lb-act :is(#lbCapEdit,#lbDel,#lbDay)[hidden]{display:flex!important;visibility:hidden;opacity:0}
+/* 「看這一天」在中間：藏起來時留空位，旁邊的按鈕才不會移；「刪除」在最右邊，對方的照片沒有就直接拿掉，剩下的平均排開 */
+.lightbox .lb-act #lbDay[hidden]{display:flex!important;visibility:hidden;opacity:0}
+.lightbox .lb-act #lbCapEdit.on{color:#ff8fb3;background:rgba(255,92,147,.16)!important}
 /* 手機（可以左右滑）不用左右箭頭：它們會蓋住照片兩邊；電腦照樣有 */
 @media (hover:none) and (pointer:coarse){.lightbox .nav{display:none!important}}
 /* 看大圖：照片區固定高度、從上面排下來（原本整排置中，下面字多字少會把照片推上推下，左右滑時照片一直上下跳）；
