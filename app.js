@@ -4591,40 +4591,59 @@ function bindPull() {
     el = document.createElement("div");
   el.className = "ptr2";
   el.setAttribute("aria-hidden", "true");
+  // 三種表情先畫好、拉的時候只切換（不在拉的途中重畫角色）；繩子是會被拉長的虛線（只用 transform，不重畫）
+  const moods = (n) =>
+    ["normal", "excited", "love"]
+      .map((m) => `<span class="pm pm-${m}">${face(n, { mood: m, deco: "" })}</span>`)
+      .join("");
   el.innerHTML =
-    `<svg class="ptr-rope"><path class="r1"/><path class="r2"/></svg>` +
-    `<div class="ptr-p p1"></div><div class="ptr-p p2"></div>` +
-    `<div class="ptr-h"><svg viewBox="0 0 24 24"><defs><clipPath id="ptrFill"><rect x="0" y="24" width="24" height="24"/></clipPath></defs>` +
-    `<path class="hb" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/>` +
-    `<path class="hf" clip-path="url(#ptrFill)" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></div>`;
+    `<i class="ptr-r r1"></i><i class="ptr-r r2"></i>` +
+    `<div class="ptr-p p1">${moods(NAMES[0])}</div><div class="ptr-p p2">${moods(NAMES[1])}</div>` +
+    `<div class="ptr-h"><svg viewBox="0 0 24 24"><path class="hb" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>` +
+    `<svg class="hfill" viewBox="0 0 24 24"><path class="hf" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></div>`; // esc-ok: 自己畫的角色和固定圖形
   document.body.append(el);
   const p1 = el.querySelector(".p1"),
     p2 = el.querySelector(".p2"),
     r1 = el.querySelector(".r1"),
     r2 = el.querySelector(".r2"),
     heart = el.querySelector(".ptr-h"),
-    fill = el.querySelector("#ptrFill rect");
+    fill = el.querySelector(".hfill");
   let sy = null,
     sx = 0,
     d = 0,
     sway = 0,
     stage = "",
     raf = 0,
-    busy = false;
+    busy = false,
+    W = innerWidth,
+    last = {}; // 上一格設過的值：一樣就不再設，少做一點事
   const setStage = (st) => {
     if (st === stage) return;
     const was = stage;
     stage = st;
-    const mood = st === "full" ? "love" : st === "half" ? "excited" : "normal";
-    p1.innerHTML = face(NAMES[0], { mood, deco: "" });
-    p2.innerHTML = face(NAMES[1], { mood, deco: "" });
+    el.dataset.st = st;
     el.classList.toggle("full", st === "full");
     if (st === "full" && was && !busy) haptic(18);
   };
   // 把現在的長度 d、左右晃 sway 畫出來
+  const set = (k, node, prop, v) => {
+    if (last[k] === v) return;
+    last[k] = v;
+    node.style[prop] = v;
+  };
+  // 繩子：從頂端的釘子 (ax,0) 拉到頭頂 (bx,by)；虛線一起被拉長，看起來像彈力繩
+  const rope = (k, node, ax, bx, by) => {
+    const len = Math.max(0, Math.hypot(bx - ax, by)),
+      ang = (Math.atan2(-(bx - ax), by) * 180) / Math.PI;
+    set(
+      k,
+      node,
+      "transform",
+      `translate3d(${ax.toFixed(1)}px,-4px,0) rotate(${ang.toFixed(2)}deg) scaleY(${(len / 200).toFixed(4)})`,
+    );
+  };
   const draw = () => {
-    const W = innerWidth,
-      cx = W / 2,
+    const cx = W / 2,
       gap = 34,
       p = Math.max(0, Math.min(1, d / FULL)),
       hp = Math.max(0, (p - 0.3) / 0.7),
@@ -4634,16 +4653,14 @@ function bindPull() {
       x2 = cx + gap + sway;
     p1.style.transform = `translate3d(${x1}px,${y}px,0) translate(-50%,0) rotate(${(sway * 0.35 + lean).toFixed(1)}deg)`;
     p2.style.transform = `translate3d(${x2}px,${y}px,0) translate(-50%,0) rotate(${(sway * 0.35 - lean).toFixed(1)}deg)`;
-    // 繩子：從頂端拉到頭頂；拉越長越直，一開始有點鬆鬆的弧度
-    const bow = Math.max(0, 14 - d * 0.12) + sway * 0.25;
-    r1.setAttribute("d", `M${cx - gap} -4 Q${cx - gap + sway * 0.5 - bow} ${y / 2} ${x1} ${y + 13}`);
-    r2.setAttribute("d", `M${cx + gap} -4 Q${cx + gap + sway * 0.5 + bow} ${y / 2} ${x2} ${y + 13}`);
+    rope("r1", r1, cx - gap, x1, y + 15);
+    rope("r2", r2, cx + gap, x2, y + 15);
     heart.style.transform = `translate3d(${cx + sway}px,${y + 6}px,0) translate(-50%,0) scale(${(0.35 + 0.65 * hp).toFixed(3)})`;
-    heart.style.opacity = p > 0.3 ? 1 : 0;
-    fill.setAttribute("y", String(24 - 24 * hp));
+    set("ho", heart, "opacity", p > 0.3 ? "1" : "0");
+    set("hf", fill, "clipPath", `inset(${(100 - 100 * hp).toFixed(1)}% 0 0 0)`);
     // 直接改 .wrap 本身（改根元素的變數會讓整頁每一格都重算樣式，很卡）
-    wrap.style.transform = d > 0.5 ? `translate3d(0,${d.toFixed(1)}px,0)` : "";
-    el.style.opacity = d > 4 ? 1 : 0;
+    set("w", wrap, "transform", d > 0.5 ? `translate3d(0,${d.toFixed(1)}px,0)` : "");
+    set("o", el, "opacity", d > 4 ? "1" : "0");
     setStage(p >= 1 ? "full" : p > 0.45 ? "half" : "start");
   };
   // 放開後：用彈簧算位置，一格一格畫（上下彈幾下再縮回去）
@@ -4665,7 +4682,7 @@ function bindPull() {
         sway = 0;
         draw();
         raf = 0;
-        if (!busy) R.classList.remove("ptr-ready");
+        if (!busy) wrap.classList.remove("ptr-go");
         return done && done();
       }
       raf = requestAnimationFrame(step);
@@ -4711,6 +4728,7 @@ function bindPull() {
     "touchstart",
     (ev) => {
       sy = ev.touches.length === 1 && can(ev.target) ? ev.touches[0].clientY : null;
+      W = innerWidth;
       sx = sy == null ? 0 : ev.touches[0].clientX;
       if (sy != null) (cancelAnimationFrame(raf), (raf = 0));
     },
@@ -4726,13 +4744,13 @@ function bindPull() {
       if (dy <= 0 || scrollY > 0) {
         (cancelAnimationFrame(raf), (raf = 0));
         if (d > 0) spring(0);
-        else R.classList.remove("ptr-ready");
+        else wrap.classList.remove("ptr-go");
         sy = null;
         return;
       }
       // 越拉越緊：手指拉越遠，繩子長得越慢；一個畫面只畫一次（觸控事件比畫面更新還密）
       d = MAX * (1 - Math.exp(-dy / 170));
-      R.classList.add("ptr-ready");
+      wrap.classList.add("ptr-go");
       sway = Math.max(-40, Math.min(40, dx * 0.35));
       if (!raf) raf = requestAnimationFrame(() => ((raf = 0), draw()));
     },
@@ -4742,7 +4760,7 @@ function bindPull() {
     if (sy == null) return;
     sy = null;
     (cancelAnimationFrame(raf), (raf = 0));
-    if (d < 0.5) return R.classList.remove("ptr-ready");
+    if (d < 0.5) return wrap.classList.remove("ptr-go");
     if (d >= FULL) {
       busy = true;
       haptic(25);
@@ -4754,7 +4772,7 @@ function bindPull() {
         d = 0;
         draw();
         el.classList.remove("fly");
-        R.classList.remove("ptr-ready");
+        wrap.classList.remove("ptr-go");
         renderVer++;
         renderAll();
         prerenderIdle(); // 其他分頁也趁空檔先畫好，切過去才不會卡

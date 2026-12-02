@@ -412,3 +412,9 @@
 ## v322 日期改 iPhone 日曆圖示風＋下載後步驟彈窗
 - dayBlock：上「週六」粉紅、中大日期（--fg）、下「12 月」灰；拿掉色帶和小孔。已完成的星期變灰。
 - Android 下載 .ics 後開 #calPop：三步驟（下載好了／滑下通知列點檔案／選三星日曆）＋「改存到 Google 日曆」。網頁沒辦法自動打開下載的檔案（瀏覽器規定）。
+
+## v323 下拉再順一點
+- 繩子改成 200px 虛線 div 用 transform（rotate+scaleY）拉長，不再每格改 SVG path；虛線跟著被拉長像鬆緊帶。角色旋轉中心 transform-origin:50% 15px＝繩子接點，斜了也接得住。
+- 三種表情先畫好用 data-st 切換（不在拉的途中重畫角色）；愛心填滿改 clip-path inset；同樣的值不重設（set 快取）；innerWidth 只在 touchstart 讀。
+- 拉的時候 .wrap.ptr-go：will-change＋只暫停真的在動的（svg、g、.has::after、.title-ic::after）。原本把 class 加在 :root 又配 * 選擇器，一開始拉會整頁 859 個元素重算一次（4 倍降速約 30ms）→ 沒了。
+- 4 倍降速主執行緒：約 1660 → 1350ms；JS 250 → 103ms。
