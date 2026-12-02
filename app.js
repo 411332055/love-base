@@ -3177,7 +3177,10 @@ function lbTotal() {
 }
 function lbCountText() {
   const i = lbList.indexOf(lbId);
-  return lbList.length > 1 || lbTotal() > 1 ? `${i + 1} / ${lbTotal()}` : "";
+  // 還在背景讀、手機也還沒記過總數：先寫「30+」，讓人知道後面還有
+  const t = lbTotal(),
+    more = lbFrom && lbFrom.id === "wall" && photoHasMore && t === lbList.length;
+  return lbList.length > 1 || t > 1 ? `${i + 1} / ${t}${more ? "+" : ""}` : "";
 }
 // 打開網站後在背景慢慢把更早的照片全部讀進來（一次 30 張、中間休息一下），照片牆、大圖、月曆、成就的張數就是完整的
 let bgPhStarted = false,
@@ -4277,6 +4280,8 @@ function subPhotos() {
         syncBroken.photos = false;
         pendingSync.photos = !!s.metadata?.hasPendingWrites;
         updateSyncStatus();
+        // 雲端確認過了（手機快取的照片跟雲端一樣時，這一次只有狀態變、沒有照片變，下面會直接跳過）
+        if (!s.metadata?.fromCache) phServer = true;
         if (photoLive.length && typeof s.docChanges === "function" && !s.docChanges().length) return;
         const prev = new Map(photoLive.map((p) => [p.id, p]));
         const next = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !p.trashed);
@@ -4289,7 +4294,6 @@ function subPhotos() {
           if (old && (old.at !== p.at || old.th !== p.th)) dropPicCache(p.id);
         });
         photoLive = next;
-        if (!s.metadata?.fromCache) phServer = true;
         if (!photoOlder.length) {
           photoCursor = s.docs[s.docs.length - 1] || null;
           photoHasMore = s.docs.length >= photoLimit;

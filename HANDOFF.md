@@ -572,3 +572,8 @@
 - `bgLoadPhotos()`：資料好了以後在背景一次 30 張慢慢讀完所有更早的照片（`phServer` 確認拿到雲端版本才開始；沒網路／省數據就等；看大圖時暫停）。讀完把各篩選的張數記在 localStorage `love-base-ph-count`，下次一打開，大圖右上角就用完整總數（`lbTotal()`、`lbCountText()`）。
 - `phPass(p, f)`：照片牆篩選條件抽出來共用。`loadMorePhotos(quiet)` 改看 `photoHasMore`（照片頁沒打開過也能在背景讀）。
 - 順帶：成就的照片張數、月曆以前只算載入的照片，現在會是完整的。
+
+### v351（2026-12-02）背景讀照片在真手機上沒啟動
+- 原因：真的 Firestore 先給手機快取的照片（fromCache），雲端確認時照片沒變就只送一次「狀態變了」的通知，subPhotos 在 `!docChanges().length` 就 return 了，`phServer` 永遠沒設成 true → 背景讀照片一直在等。假 Firebase 每次都是 fromCache:false，所以測不到。
+- 修法：`phServer = true` 移到那個 return 前面。測試改成模擬「先快取、再雲端確認且沒變」：v350 讀不動（30 張），v351 讀完 61 張。
+- 還沒記過總數時大圖寫「1 / 30+」。
