@@ -544,6 +544,8 @@ function nextParty() {
 }
 function haptic(ms = 22) {
   if (!hapticOn) return;
+  // 打開網站還沒碰過畫面（開場、慶祝、收到抱抱的愛心雨）：瀏覽器不准震，叫了只會在背景報錯，直接略過
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
   const now = Date.now();
   if (now - lastHaptic < 40) return;
   lastHaptic = now;
