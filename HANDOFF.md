@@ -5,13 +5,33 @@
 
 **暗號不在這份文件裡，也不可以寫進這個 repo 的任何檔案。** 這個 repo 是公開的，暗號是資料唯一的門鎖。
 
+## 零、目前狀態（2026-12-02，v330；接手先看這段）
+
+**一句話**：兩個人（寒冰 Android、夏夏 iPhone）都把網站加到主畫面當 App 用，每天寫日記、傳照片、抽題、排約會、互相「想你」；資料在 Firestore，網站在 GitHub Pages。最近幾十版都在磨「美術」和「流暢度」。
+
+**最近建好、還在用的大系統（細節在最後面各版本的段落）**：
+
+| 系統 | 在哪裡 | 重點 |
+|---|---|---|
+| 往下拉重新整理＋更新動畫 | `bindPull()`（裡面的 `startHold`／`flyAway`／`run`／`updateNow`）、`syncNow()`、`showUpdateBar()` | 只在加到主畫面時有（`isStandalone()`，測試用 `window.__ptrForce=1`）。兩個小角色吊在虛線彈力繩上，整個 `.wrap` 跟著往下；拉滿放開→吊著晃（＝更新中，真的跟雲端重新連線、等雲端回話，0.7～8 秒）→愛心炸開、彈上去、`renderAll`。有新版本時上面吊一塊牌子（`#updateBar`），按「更新」或下拉都走同一段動畫：吊著→`sessionStorage love-base-upd`→重新載入→新頁面一打開就是吊著的位置（`index.html` 開頭加 `ptr-resume`）→等 `dataReady` 才彈上去。v316～v330 |
+| 效能架構 | `style.css` 的 `html::before`、`.wrap>section:not(.current)`、`prerenderIdle()`、`shownNow()` | 背景光暈在 `html::before` 自己一層；沒在看的分頁用 `content-visibility:hidden` 藏著並在空檔先排版；判斷「在畫面上」用 `shownNow`。v317、v329 |
+| 加到行事曆 | `addToCalendar()`、`#calPop` | 手機一律下載 `.ics`（含前 2 小時提醒），再從底部滑出步驟說明（三星／iPhone 各自的步驟），可改存 Google 日曆；電腦開 Google 日曆網頁。v320～v329 |
+| 約會日期圖示 | `dayBlock()`、`.dc-day` | iPhone 日曆圖示風：上面星期（週末粉紅）、中間大日期、下面月份。v322 |
+| 小角色 | `face(名字, {mood, deco, wear})` | 表情 normal／happy／sleepy／love／tired／sad／grumpy／excited；節日裝扮 deco；換裝間配件 wear（逗號隔開，`WEAR_SLOT` 分部位）。到處都用它 |
+| 按壓回饋 | `haptic()`→`pressPop()` | 會震動的地方，剛按的按鈕會縮一下再彈（iPhone 舊機、關震動也看得到）；導覽列等滑塊不彈。v329 |
+| 上傳中 | `upHtml(prog)`、`.carry` | 兩個小角色扛著照片走路＋進度。v329 |
+
+**使用者正在用的設定**：寒冰的手機加到主畫面（Samsung Chrome），夏夏 iPhone 加到主畫面。三個 Apps Script 專案（見第二節）。GitHub Actions：`check.yml`（每次推送）、`remind.yml`（由 Apps Script 準時呼叫）。
+
 ## 一、使用者
 
 - 使用者是「寒冰」，和女朋友「夏夏」一起用這個網站。兩個人都不是工程師。
-- 用繁體中文、白話說明。一次改一件事，先說打算怎麼改，等他同意再動手。
+- 用繁體中文、白話說明（做事過程中的說明也要中文）。他會問「還有什麼可以優化」，回答用**編號清單**讓他挑（他回「1 3」「全部」「都要」），挑了就直接做；做完**詳細回報**改了什麼、怎麼測、手機要等哪一版。看得到的改動要附截圖（深色、淺色）。
+- 他最在意**美術**（自己畫的線條圖示、兩個小角色、活潑的動畫）和**流暢度**（手機上不能卡）。回報問題常附截圖或螢幕錄影，要先看清楚。
+- 做不到的（瀏覽器限制）要老實說、給替代做法。
 - 寒冰用 **Android（Samsung）的 Chrome**，網站有加到主畫面當 App 用。夏夏用 **iPhone（iOS）**，iPhone Safari 和 Android Chrome 都要能用。電腦是 Windows。
-- 使用者在電腦的 `C:\Users\icebo\love-base` 有一份 repo，用 Antigravity CLI（指令 `agy`）修改。
-- 另一個 AI 助手（Claude）也會直接推送到 GitHub，所以**每次開始前都要先 `git pull`**，推送前也要再 pull 一次。
+- 使用者在電腦的 `C:\Users\icebo\love-base` 有一份 repo，用 Antigravity 修改（2026-12 起主要用它；之前很多版是 Claude 改的）。
+- 另一個 AI 助手（Claude）也可能直接推送到 GitHub，所以**每次開始前都要先 `git pull`**，推送前也要再 pull 一次。
 
 ## 二、放在哪裡
 
@@ -21,6 +41,10 @@
 | 網站 | GitHub Pages：https://411332055.github.io/love-base/ ，推送到 `main` 後約 1～2 分鐘上線 |
 | 資料 | Firebase 專案 `love-base-eec24` 的 Firestore，免費的 Spark 方案 |
 | 規則 | `firestore.rules`。改了之後使用者要自己到 Firebase 主控台貼上並發布 |
+| Apps Script「戀愛基地 通知」 | 使用者的 Google 帳號。`tools/gas/midnight.gs`＋推播郵差：每天 00:00、09:00、21～23 點呼叫 `remind.yml`，也轉發手機推播 |
+| Apps Script「Google 雲端每月自動備份」 | `tools/gas/backup.gs` 的 `runMonthlyBackup`；專案裡有一行 `ROOM_CODE`（暗號），更新程式時保留那一行、不要讀出來 |
+| Apps Script「戀愛基地 原圖」 | 存照片原圖到雲端硬碟「戀愛基地原圖」 |
+| GitHub Secrets | `GH_TOKEN` 等，使用者自己管理，不要動 |
 
 沒有登入系統，沒有後端程式。兩個人輸入同一組暗號，資料路徑就是 `rooms/{暗號}/...`，規則只檢查暗號長度至少 8、集合名稱在允許清單內、一份文件最多 12 個欄位。
 
@@ -95,7 +119,7 @@
 | 日記回應與表情貼圖 | `entryExtras`、`bindEntryActs`、`attachReply`、`popFloat`（每種表情飄法不同，`FLOAT_KIND`）；表情資料照舊存表情符號（`replies` 的 `text`），畫面用 `REACT_IC` 換成線條圖示（愛心、笑哭、哭哭，按了變那個表情的顏色），`REACT_ALIAS` 把舊表情併到相近的（🥺→哭哭）；`REACTS` 主要三個（愛心、笑哭、哭哭）、`MORE_REACTS` 在「＋」裡（好喜歡、抱抱、拍手、好棒、滿分，圖示是 `r-love` 等）；按過的按鈕：有人按＝`.has`、自己按＝`.on` |
 | 抽題 | `monthBank`、`turnOf`、`todayRound`、`shownRound`、`drawQ`、`renderDraw`、`renderLog` |
 | 約會（「互動」→「約會」，section id 還是 `wishes`） | `renderDates`、`dateMemory`（變成回憶：排進去的想做的事自動完成，`doneBy`＝約會 id；按「還沒結束」會改回去）、`insertStop`（有時間的照時間插、沒時間的留原位）、`openStop`（點一站才展開改時間／上移／下移／刪除）、`showDateNew`（「＋ 新約會」展開表單）、`migrateWishPlans`（舊的約定日期搬進約會）、`renderDateToday`（今天頁的行程）、`renderPlanNudge`（明天要約會、過期沒變成回憶的提醒）、`datesOn`、`upcomingDates`；內容沒變就不重畫（`datesSig`），重畫時保留正在打的下一站 |
-| 加到行事曆 | `addToCalendar`：Android 開 Google 日曆新增畫面（網址帶 `ctz=Asia/Taipei`），iPhone（`isIOS`）下載 .ics 讓 Safari 直接加入行事曆（提前 2 小時提醒）；`calTimes` 有填時間就從第一站到最後一站多 1 小時，都沒填就是整天 |
+| 加到行事曆 | `addToCalendar`：手機（Android、iPhone）下載 .ics（提前 2 小時提醒），接著 `openPop("calPop")` 顯示步驟（`#calPopTitle`、`#calSteps`，三星／iPhone 各自的步驟）和「改存到 Google 日曆」（`#calGoogle`）；電腦直接開 Google 日曆新增畫面（網址帶 `ctz=Asia/Taipei`）。`calTimes` 有填時間就從第一站到最後一站多 1 小時，都沒填就是整天。試過 Android intent 直接開三星日曆，Chrome 不准，已放棄 |
 | Google 地圖 | `mapOf`（每站 📍：文字裡有 Google 地圖分享連結就用它，否則用站名搜尋）、`routeOf`（整天路線 `maps/dir/?api=1`，最多 10 站）、`stopName`（顯示時藏起地圖連結只留店名）；不用 API 金鑰 |
 | 想一起做的事 | `renderWishes`、分類 `WCAT`／`catOf`／`catIco`、`renderWCatPick`（清單上方的分類篩選）、`catOpen`（點左邊圖示展開分類選擇 `.cat-pick`）、`wishDates`（排進了哪幾次約會）、`openDatePicker`（「＋ 排進約會」）；不能直接打勾，只能靠約會「變成回憶」完成 |
 | 月曆、回顧、回憶書 | `renderCalendar`、`renderCalDetail`（月曆下面那一天，內容由 `dayDetailHtml` 畫）、`renderMemories`（回顧頁只剩 `renderChart` 幸福指數曲線〔7 天／30 天／90 天／全部，超過 60 天改每週平均〕和 `renderMonth` 月度回顧）、`renderBook`、`renderBookShell` |
@@ -114,7 +138,8 @@
 | 手機推播通知 | `renderPush`、`notifyPartner`、`sendPush`、`ensurePushCfg`、`vapidAuth`、`encryptPushBody`（瀏覽器端用 Web Crypto API 簽署 VAPID 與 `aes128gcm` 加密，透過 Google Apps Script 轉發） |
 | 登入畫面、連線、資料同步 | `showGate`，以及檔案最後面的啟動程式（`onSnapshot` 都在那裡） |
 | 月曆特別日子、明天提醒 | `specialOf`（不論是否到了）、`calSpecial`（月曆用，未來的日子不顯示）、`isQixi`、`renderRemind`、`renderIosNudge` |
-| 長按日記表情、下拉重新整理 | 搜尋「長按日記卡片」「下拉重新整理」，常數 `MORE_REACTS` |
+| 長按日記表情 | 搜尋「長按日記卡片」，常數 `MORE_REACTS` |
+| 下拉重新整理、新版本提示 | `bindPull()`（只在加到主畫面時；`.ptr2`、`.ptr-r` 繩子、`.ptr-p` 角色、`.ptr-h` 愛心）、`syncNow()`、`showUpdateBar()`、`#updateBar`；看「零、目前狀態」和 v316～v330 |
 | 重畫畫面 | `renderAll`（下一個畫面格才重畫，只畫打開的區塊） |
 | 存資料 | `addDoc`、`updDoc`、`delDoc`、`bindForm`、`commit`、`saveToast`；刪除後的「復原」提示 `trashedToast`（呼叫 `restoreItem`） |
 | 共用小工具 | `lsGet`、`lsSet`、`lsDel`（localStorage）、`downloadBlob`（下載檔案）、`esc`（轉義）、`escLink`（轉義並把網址變成連結）、`toast(文字, 毫秒, {label, fn})`（可帶一個按鈕，文字裡的表情符號會自動換成線條圖示） |
@@ -129,7 +154,7 @@
 - **抽題每天輪流、每月換主題**：隔天輪流是用日期算的（`turnOf`），不存資料。題庫在 `questions.json`，寫到 2028 年 10 月，每月題數不少於當月天數。
 - **照片存成 Firestore 文件裡的 data URL**：這樣不用另外開通和設定 Firebase Storage。代價是一份文件最多 1 MB，所以上傳前一定壓縮。
 - **換照片不直接蓋掉**：舊的複製到垃圾桶（`archivePhoto`），復原時跟現在那張對調。
-- **程式拆成 `index.html`、`style.css`、`app.js` 三個檔**，`app.js` 用 Prettier（寬度 120）排版。不要再拆，也不要引入建置工具。
+- **程式拆成 `index.html`、`style.css`、`app.js` 三個檔（＋回憶冊 `book.js`）**，`app.js` 用 Prettier（寬度 120）排版。不要再拆。唯一的建置是 `tools/build.mjs` 用 esbuild 壓縮成 `app.min.js`、`style.min.css`（網站載入的是壓縮版），不要再加其他建置工具或框架。
 - **Gemini CLI 已經不能用個人帳號登入**，所以改用 Antigravity CLI。
 - **震動**：網頁只能控制震多久，不能控制力道，所以「強度」是震動長短。Samsung 在**靜音模式**下會擋掉所有震動，網站沒辦法繞過；使用者說沒震動時，先請他按設定裡的「測試震動」看診斷文字。iPhone 的 Safari 不支援 `navigator.vibrate`，只能用 iOS 18 的開關元件，而且只在點擊或手指放開的當下有效。
 - **寫日記的表單不放照片欄位**（使用者要求精簡），照片是寫完後在那篇日記按「加照片」。
@@ -146,6 +171,9 @@
 - `diary` 和 `done` 每次都整包載入。靠 Firestore 的離線快取所以不慢（用兩年份的假資料測過，切換頁面仍很順），更多年之後可能要分批。
 - 照片存在 Firestore 文件裡，免費方案總共 1 GB，估計 2029 年左右用滿；每月 1 號會自動檢查並在超過 700 MB 時推播。
 - 名字 `寒冰`、`夏夏` 是寫死的（`NAMES`），不支援第三個人。
+- **網頁做不到的（使用者問過）**：自動打開下載的檔案（行事曆 .ics 要自己點）、從網頁直接開三星日曆的新增畫面、iPhone 的 `navigator.vibrate`（只能用 iOS 18 開關元件的小震動）、桌面小工具（要做真的 App，試做過，使用者覺得太麻煩取消）。
+- 下拉重新整理只在「加到主畫面」打開時有；一般瀏覽器分頁裡用瀏覽器自己的下拉。
+- 第一次切到「日記」「更多」仍會有一點點排版成本（4 倍降速約 60～75ms，v329 已經從 180ms 降下來）。
 
 ## 七、自動化（GitHub Actions）
 
@@ -182,7 +210,9 @@
 - 直接用瀏覽器打開 `index.html`，**用測試暗號**（例如 `test-only-123`），不要用真的暗號。
 - 自動手機測試在本機跑：`npm i --no-save playwright && npx playwright install chromium && node tools/test/browser-test.mjs`。
 - 改到資料讀寫時，可以在 `fake-firebase.js` 的 `set` 裡加延遲或丟出錯誤，模擬網路慢和伺服器拒絕，確認畫面先更新、失敗時會還原。
-- 推送前至少確認：`node --check app.js`、`node tools/check.js` 全部通過。
+- 推送前至少確認：`node tools/build.mjs`、`node tools/check.js`、`node tools/test/browser-test.mjs` 全部通過。
+- 測下拉／滑動這種手勢：Playwright 開 CDP session，`Input.dispatchTouchEvent`（touchStart → 多個 touchMove → touchEnd）模擬手指，每一步之間等 16ms；手指要一直往同一個方向移動，倒回去頁面會捲動、下拉會被取消。下拉要先 `window.__ptrForce=1`（不然只在加到主畫面時才有）；新版本提示可以呼叫 `window.__showUpdate()`，`window.__noReload=1` 讓它不要真的重新載入。
+- 卡頓要量「每格間隔」：在頁面裡用 `requestAnimationFrame` 記每格時間，數超過 34ms 的格數；CPU 降速 4 倍。量不出原因時用 CDP `Tracing`（`devtools.timeline`）看是 `RasterTask`（重畫）、`UpdateLayoutTree`（樣式）還是 `Layout` 變多，再一個一個關掉嫌疑犯比較（v317 就是這樣找到背景光暈）。數字每次會飄，要跑兩三次比平均。
 - 效能：用 Playwright 開 CDP 的 `Emulation.setCPUThrottlingRate`（4 倍，模擬中階手機）量切分頁和打開網站；閒置耗電用 `browser.startTracing` 錄 3 秒，數 `Paint` 次數，每一頁閒置時應該是 0（v238 量過：切分頁都在 60ms 內、閒置 0 次重畫、來回切頁和開關浮動卡片 28 輪記憶體不會增加）。
 - 自己寫的亂點測試會回報「被擋住點不到」：如果按鈕在收起來的 `<details>` 裡，或是清單往左滑才出現的按鈕（`.swipe` 後面），那是正常的；回憶書的「列印」會開系統列印畫面，測試環境看不到反應也是正常的。
 - 每月回顧、一週前的今天、扭蛋機、時光膠囊、禮物點子都在功能表（`#menuBtn`）裡，測試要先開功能表再點 `#monthRecapBtn`／`#otdBtn`／`#gachaBtn`／`#capBtn`／`#giftBtn`；「想你」是今天頁右下角的 `#missBtn`（按住 0.5 秒才打開 `#hugPop`）；照片燈箱要從照片牆點進去才有左右切換（直接呼叫 `openPhoto(id)` 沒給清單時只有一張）。
