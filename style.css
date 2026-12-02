@@ -739,7 +739,8 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 .ph-note:empty{display:none}
 .wall{display:flex;flex-direction:column;gap:16px}
 .wall-day h3{font-size:14px;color:var(--muted);font-weight:700;margin:0 0 6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3;width:max-content;padding:1px 12px;border-radius:99px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim)}
-.wall-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.wall-grid>button{min-width:0}
 .wall-grid button{padding:0;border:0;aspect-ratio:1;max-width:100%;border-radius:13px;overflow:hidden;background:var(--sunk);position:relative;box-shadow:0 6px 16px -4px rgba(155,40,85,.18)}
 .wall-grid .nm{left:4px;bottom:4px;font-size:12px;padding:1px 7px}
 @keyframes lbBg{from{opacity:0}to{opacity:1}}
@@ -2051,4 +2052,3 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .idea-cat::before{content:"";position:absolute;inset:-4px}
 #hRange button{min-height:36px}
 #calGrid{touch-action:pan-y;will-change:auto}
-@media (max-width:350px){#wall .wall-grid button:nth-child(5n+4)::before{right:-4px}}
