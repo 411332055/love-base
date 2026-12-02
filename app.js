@@ -6623,7 +6623,7 @@ function renderDates() {
   );
   armDelete(box, "dates");
 }
-// 加到手機行事曆：Android（Samsung）開 Google 日曆的新增畫面，iPhone 下載 .ics（Safari 會直接問要不要加入行事曆）
+// 加到手機行事曆：Android 直接開手機的日曆 App（三星日曆）新增畫面，iPhone 下載 .ics（Safari 會直接問要不要加入行事曆），電腦開 Google 日曆網頁
 // 有填時間就從第一站到最後一站（最後一站多算 1 小時），都沒填就是整天
 function calTimes(d) {
   const ts = (d.stops || [])
@@ -6682,7 +6682,32 @@ function addToCalendar(d) {
     details,
     ctz: "Asia/Taipei",
   });
-  window.open("https://calendar.google.com/calendar/render?" + u.toString(), "_blank", "noopener");
+  const gUrl = "https://calendar.google.com/calendar/render?" + u.toString();
+  // Android：用系統的「新增行程」指令，直接打開手機預設的日曆 App（三星日曆、Google 日曆都吃），標題、時間都先填好；
+  // 打不開（沒有日曆 App）才退回 Google 日曆網頁
+  if (/Android/i.test(navigator.userAgent)) {
+    const ms = (ymd, hm) => {
+      const y = +ymd.slice(0, 4),
+        m = +ymd.slice(4, 6) - 1,
+        dd = +ymd.slice(6, 8);
+      // 整天的行程照 Android 規定用 UTC 半夜；有時間的用手機當地時間
+      return hm ? new Date(y, m, dd, +hm.slice(0, 2), +hm.slice(2, 4)).getTime() : Date.UTC(y, m, dd);
+    };
+    const [sd, sh] = t.start.split("T"),
+      [ed, eh] = t.end.split("T"),
+      enc = encodeURIComponent,
+      it =
+        "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;" +
+        `S.title=${enc(title)};` +
+        (details ? `S.description=${enc(details)};` : "") +
+        `l.beginTime=${ms(sd, sh)};l.endTime=${ms(ed, eh)};` +
+        (t.allDay ? "B.allDay=true;" : "") +
+        `S.browser_fallback_url=${enc(gUrl)};end`;
+    if (window.__calHook) return window.__calHook(it);
+    location.href = it;
+    return;
+  }
+  window.open(gUrl, "_blank", "noopener");
 }
 // 今天頁：今天有約會就把行程放在最上面
 function renderDateToday() {

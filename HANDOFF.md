@@ -397,3 +397,7 @@
 - 效能盤點（CPU 4 倍降速，>34ms 卡幀）：換分頁只有第一次進「日記」「更多」各卡一次（瀏覽器第一次排版，之後 0）；彈窗 2、燈箱 2、左滑刪除 0、下拉 0。
 - 常駐無限動畫全部只動 transform/opacity，沒有一直重畫 filter/陰影的；飄愛心是一次性（4.8 秒移除），不用改。只有特殊日的 dayGlow／稱號 tiGlow 會動 filter，面積小先不動。
 - 量測腳本：/home/claude/work/perfall.cjs（ONLY=tab,pop,lb,swipe,pull）。
+
+## v319 加到行事曆（Android → 三星日曆）
+- Android 改用 intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event（S.title / S.description / l.beginTime / l.endTime / B.allDay），打開手機預設日曆 App（三星日曆）新增畫面；S.browser_fallback_url 退回 Google 日曆網頁。整天行程用 UTC 半夜（Android 規定），有時間用手機當地時間。
+- iPhone 照舊 .ics；電腦照舊 Google 日曆網頁。測試用 window.__calHook 攔截。
