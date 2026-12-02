@@ -144,6 +144,10 @@ export async function phone({
       localStorage.setItem("love-base-room", room);
       localStorage.setItem("love-base-name", n);
       localStorage.setItem("love-base-seen", "9999");
+      // 特別日子（第 30 天、生日…）的慶祝卡片也當作看過，不然那天跑測試會被擋住
+      const d = new Date(),
+        p2 = (v) => String(v).padStart(2, "0");
+      localStorage.setItem("love-base-party-day", `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`);
       localStorage.setItem(
         "love-base-badges",
         '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]',

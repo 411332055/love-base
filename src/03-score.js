@@ -246,7 +246,7 @@ function renderAnniv() {
     (isDay
       ? `${ico("sparkles")}今天是我們的 ${t.getFullYear() - LOVE_START.getFullYear()} 週年！`
       : isMile
-        ? `${ico("sparkles")}今天是在一起第<span class="num">${n}</span>天紀念日！`
+        ? `在一起第<span class="num">${n}</span>天<span class="anniv-tag">${ico("sparkles")}紀念日</span>`
         : `在一起第<span class="num">${n}</span>天`) + "";
 }
 

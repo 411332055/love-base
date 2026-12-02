@@ -264,6 +264,8 @@ form.diary.editing{border:1.5px solid var(--pink)}
 /* anniversary, wishes, streak, shared draw, capsules, memories */
 .anniv{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:20px;font-weight:800;letter-spacing:.02em}
 .anniv .num{font-size:40px;font-weight:600;line-height:1;margin-inline:4px}
+.anniv-tag{align-self:center;display:inline-flex;align-items:center;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;color:var(--pink);background:var(--pink-soft);border:.5px solid color-mix(in srgb,var(--pink) 28%,var(--line));white-space:nowrap}
+.anniv-tag svg.ic{width:14px;height:14px}
 .ph-slot-ic{display:block;margin-bottom:6px}
 .ph-slot-ic svg.ic{width:34px;height:34px;margin:0;stroke-width:var(--sw-l)}
 .ideas h3 .idea-ic{color:var(--plan)}

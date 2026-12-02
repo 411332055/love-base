@@ -100,7 +100,37 @@ document.addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-recap]");
   if (b) openRecap(+b.dataset.recap, +b.dataset.recapm || 0);
 });
-$("phPlay").onclick = () => {
+// 輪播要從最早的照片開始播：雲端還有更早的照片沒讀進來，就先全部讀完再開始（按鈕先轉圈圈）
+let playLoading = false;
+async function loadAllPhotos() {
+  for (let w = 0; !phServer && w < 25; w++) await new Promise((r) => setTimeout(r, 200)); // 等雲端版本，才知道還有沒有更早的
+  for (let guard = 0; photoHasMore && guard < 200; guard++) {
+    if (wallLoading) {
+      await new Promise((r) => setTimeout(r, 250));
+      continue;
+    }
+    const before = photoCursor;
+    await loadMorePhotos(true);
+    if (photoCursor === before && photoHasMore) break; // 沒讀到（離線、失敗）：就播已經有的
+  }
+}
+$("phPlay").onclick = async () => {
+  if (playLoading) return;
+  if (photoHasMore && db) {
+    const b = $("phPlay"),
+      ic = b.innerHTML;
+    playLoading = true;
+    b.classList.add("busy");
+    b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
+    try {
+      await loadAllPhotos();
+    } finally {
+      playLoading = false;
+      b.classList.remove("busy");
+      b.innerHTML = ic;
+    }
+    if (!shownNow($("phPlay"))) return; // 讀的時候已經離開照片頁：不要突然開始播
+  }
   // 篩選用手指滑動切換時，畫面上的選項會先亮、真正切換晚一點才生效：照畫面上亮的那一個來播
   const on = $("phFilter").querySelector('[aria-pressed="true"]');
   if (on && on.dataset.pf !== phFilter) {

@@ -1032,6 +1032,21 @@ for (const [theme, width] of [
     ? ok("照片牆最近 30 張有刪除時，「看更早的照片」按鈕仍正常顯示")
     : fail("照片牆有刪除時「看更早的照片」按鈕消失了");
 
+  // v362：照片輪播要從最早的開始播，按下去會先把雲端更早的照片全部讀完
+  await page.click("#phPlay");
+  await page
+    .waitForFunction(() => !document.getElementById("slideshow").hidden, null, { timeout: 15000 })
+    .catch(() => {});
+  const play = await page.evaluate(() => ({
+    open: !document.getElementById("slideshow").hidden,
+    allLoaded: document.getElementById("wallMore").hidden,
+  }));
+  play.open && play.allLoaded
+    ? ok("照片輪播會先讀完全部照片再從最早的開始播")
+    : fail(`照片輪播沒有讀完全部照片（${JSON.stringify(play)}）`);
+  await page.click("#showClose");
+  await page.waitForTimeout(300);
+
   await go(page, "quests");
   await page.click('#todayPhotos [data-who="mine"]');
   await page.waitForTimeout(500);
@@ -1087,6 +1102,9 @@ for (const [theme, width] of [
         '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]',
       ); // 徽章都算看過，不跳慶祝卡片擋住按鈕
       localStorage.setItem("love-base-splash", new Date().toDateString());
+      const d = new Date(),
+        p2 = (v) => String(v).padStart(2, "0");
+      localStorage.setItem("love-base-party-day", `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`);
     },
     [seed(), ROOM],
   );
