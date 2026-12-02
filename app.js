@@ -3206,8 +3206,14 @@ function bgLoadPhotos() {
     if (!photoHasMore) return savePhCounts();
     const c = navigator.connection;
     if (!navigator.onLine || (c && c.saveData)) return setTimeout(step, 15000);
-    if (wallLoading || !$("lightbox").hidden) return setTimeout(step, 1500); // 正在看大圖時大圖自己會載
-    idle(() => loadMorePhotos(true).finally(() => setTimeout(step, 1200)), { timeout: 3000 });
+    if (wallLoading) return setTimeout(step, 1500);
+    idle(
+      () =>
+        loadMorePhotos(true)
+          .then(() => requestAnimationFrame(() => requestAnimationFrame(lbSyncList))) // 正在看大圖：張數跟著變完整
+          .finally(() => setTimeout(step, 1200)),
+      { timeout: 3000 },
+    );
   };
   setTimeout(step, 2500);
 }
@@ -3215,6 +3221,18 @@ function bgLoadPhotos() {
 let lbSrcBox = null, // 剛點的那張縮圖在哪一區（點縮圖時設，openPhoto 拿走）
   lbFrom = null, // 這次大圖是從哪一區打開的
   lbExtending = false;
+// 照片牆多載了照片（大圖自己載的、或背景讀的）：大圖的清單和右上角張數馬上跟著更新
+function lbSyncList() {
+  if (!lbFrom || lbFrom.id !== "wall" || $("lightbox").hidden) return;
+  const ids = [...lbFrom.querySelectorAll("[data-open]")].map((x) => x.dataset.open).filter((i) => findPhoto(i));
+  if (ids.includes(lbId) && ids.length > lbList.length) {
+    lbList = ids;
+    $("lbNext").hidden = lbList.indexOf(lbId) === lbList.length - 1;
+    preloadAdjPics(lbId);
+  }
+  lbBaseCount = lbCountText();
+  $("lbCount").textContent = lbBaseCount;
+}
 function lbExtend() {
   if (lbExtending || !lbFrom || lbFrom.id !== "wall" || !photoHasMore || $("lightbox").hidden) return;
   if (lbList.indexOf(lbId) < lbList.length - 5) return;
@@ -3224,15 +3242,7 @@ function lbExtend() {
     .then(() => {
       lbExtending = false;
       if ($("lightbox").hidden) return;
-      const ids = [...lbFrom.querySelectorAll("[data-open]")].map((x) => x.dataset.open).filter((i) => findPhoto(i));
-      if (ids.includes(lbId) && ids.length > lbList.length) {
-        lbList = ids;
-        const i = lbList.indexOf(lbId);
-        lbBaseCount = lbCountText();
-        $("lbCount").textContent = lbBaseCount;
-        $("lbNext").hidden = i === lbList.length - 1;
-        preloadAdjPics(lbId);
-      }
+      lbSyncList();
       lbExtend(); // 這批剛好沒有符合篩選的（例如只看我的）：再載下一批
     })
     .catch(() => (lbExtending = false));
@@ -3266,14 +3276,22 @@ function openPhoto(id, list) {
     mine = p.by === myName();
   $("lbCap").textContent = `${sd ? sd + " · " : ""}${p.by}${mine ? "（我）" : ""}${p.cap ? "\n「" + p.cap + "」" : ""}`;
   $("lbCapForm").hidden = true;
-  // 同一個按鈕：自己的照片還沒寫字 →「寫一句話」；其他（對方的照片、自己已經寫過的）→「回一句話」
-  // 自己寫過的那句要改：點照片下面那句話
-  const capMode = mine && !p.cap;
+  // 同一個按鈕：自己的照片還沒寫字、對方也還沒留言 →「寫一句話」；其他 →「回一句話」
+  // 自己的照片的那句話（寫過的要改、還沒寫的要寫）：點照片下面的字
+  const theyTalked = store.replies.some((r) => r.entry === id && r.kind === "text" && r.by !== myName()),
+    capMode = mine && !p.cap && !theyTalked;
   $("lbCapEdit").hidden = false;
   $("lbCapEdit").classList.remove("on");
   $("lbCapEdit").dataset.mode = capMode ? "cap" : "reply";
   $("lbCapEdit").innerHTML = capMode ? ico("pencil") + "寫一句話" : ico("message") + "回一句話";
-  $("lbCap").classList.toggle("can-edit", mine && !!p.cap);
+  $("lbCap").classList.toggle("can-edit", mine && (!!p.cap || !capMode));
+  if (mine && !p.cap && !capMode) {
+    // 按鈕拿去回話了：下面多一行「寫一句話」可以點
+    const add = document.createElement("small");
+    add.className = "cap-add";
+    add.textContent = "✏️ 點這裡幫照片寫一句話";
+    $("lbCap").append("\n", add);
+  }
   const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""));
   $("lbDay").hidden = !hasDate || isCapPhoto(p) || (view === "calendar" && calDay === p.date);
   const del = $("lbDel");
