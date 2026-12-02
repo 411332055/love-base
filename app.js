@@ -5005,6 +5005,7 @@ function bindPull() {
     ub = null, // 有新版的牌子時：牌子兩條繩子的位置（小人改吊在這兩條繩子上，繩子接得起來）
     m = 0, // 1 = 吊在牌子的繩子上，0 = 一般的樣子（中間兩條）；換版本前會慢慢變回 0
     calm = 0, // 換版本前讓搖晃慢慢停下來（新頁面從不晃的樣子接著開始）
+    scroll0 = 0, // 開始拉的時候頁面捲到哪
     ubLive = false, // 牌子正在收起來：每一格重新量牌子在哪，繩子跟著它（不會穿過牌子）
     lowK = 1, // 下段繩子（小人到牌子）還剩多少：牌子收起來時一起往上收
     loading = false, // 放開後正在更新：吊在半空中晃、愛心當讀取中
@@ -5044,7 +5045,7 @@ function bindPull() {
       st = parseFloat(getComputedStyle(r1).top) || 0,
       iw = r.width - 2,
       top = r.top + 1 - st - (last.wd || 0); // 頁面往下移之前的位置
-    return { x1: r.left + 2 + 0.22 * iw, x2: r.right - 2 - 0.22 * iw, top, ay: top - 90, st };
+    return { x1: r.left + 2 + 0.22 * iw, x2: r.right - 2 - 0.22 * iw, top, ay: top - 90, st, sy0: scrollY };
   };
   const draw = () => {
     const cx = W / 2,
@@ -5052,8 +5053,14 @@ function bindPull() {
       p = Math.max(0, Math.min(1, d / FULL)),
       hp = loading ? 1 : Math.max(0, (p - 0.3) / 0.7),
       lean = p > 0.45 ? (p - 0.45) * 40 : 0, // 拉過一半兩個人轉向對方
-      y = d - 58, // 角色吊在被拉開的空隙裡（頁面整個往下移 d）
       g = ub && m > 0 ? ub : null;
+    if (g && ubLive) {
+      const bar = $("updateBar");
+      if (bar && !bar.hidden) g.top = bar.getBoundingClientRect().top + 1 - g.st - (last.wd || 0) + scrollY - g.sy0;
+    }
+    // 拉到一半改成往上滑、頁面捲動了：牌子和空隙跟著頁面往上跑，小人和繩子也要跟著（不然會留在原地穿過牌子）
+    const sc = busy ? 0 : scrollY - (g ? g.sy0 : scroll0),
+      y = d - 58 - sc; // 角色吊在被拉開的空隙裡（頁面整個往下移 d）
     // 一般：繩子從頂端吊到小人頭上。有牌子：繩子從牌子繩子的頂端一路接到牌子上，小人抓在繩子中間
     let a1 = cx - gap,
       a2 = cx + gap,
@@ -5061,14 +5068,10 @@ function bindPull() {
       ey = y + 15,
       ex = sway,
       px = sway;
-    if (g && ubLive) {
-      const bar = $("updateBar");
-      if (bar && !bar.hidden) g.top = bar.getBoundingClientRect().top + 1 - g.st - (last.wd || 0);
-    }
     if (g) {
       a1 = mix(a1, g.x1, m);
       a2 = mix(a2, g.x2, m);
-      ay = mix(ay, g.ay, m);
+      ay = mix(ay, g.ay - sc, m);
       ey = mix(ey, y + 15, m); // 上段：吊到小人頭上
       ex = sway * (1 - m); // 牌子不會左右晃，繩子下端固定在牌子上
       px = sway * mix(1, 0.15, m);
@@ -5080,7 +5083,7 @@ function bindPull() {
     rope("r1", r1, a1, ay, a1 + ex, ey);
     rope("r2", r2, a2, ay, a2 + ex, ey);
     // 下段：小人腳下 → 牌子上緣（牌子跟著頁面往下移 d）；沒有牌子、或小人已經在牌子下面就收起來
-    const sy = g ? g.top + d : 0,
+    const sy = g ? g.top + d - sc : 0,
       fy = y + 46,
       low = g && sy > fy + 1 ? m * lowK : 0;
     rope("r3", r3, x1, fy, x1 + (a1 - x1) * low, fy + (sy - fy) * low);
@@ -5281,6 +5284,8 @@ function bindPull() {
     });
   };
   window.__ptrRun = run;
+  // 小人吊在牌子繩子上時頁面一捲動就重畫一次（繩子跟著牌子，不會慢一格）
+  addEventListener("scroll", () => ub && m > 0 && !busy && draw(), { passive: true });
   // 剛換好新版本：一打開就是「吊著」的樣子，接著彈上去
   try {
     if (sessionStorage.getItem("love-base-upd")) {
@@ -5326,6 +5331,7 @@ function bindPull() {
       sy = ev.touches.length === 1 && can(ev.target) ? ev.touches[0].clientY : null;
       W = innerWidth;
       sx = sy == null ? 0 : ev.touches[0].clientX;
+      if (sy != null && !busy) scroll0 = scrollY;
       if (sy != null) (cancelAnimationFrame(raf), (raf = 0));
     },
     { passive: true },
