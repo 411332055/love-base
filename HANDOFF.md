@@ -441,3 +441,7 @@
 - 上傳中：upHtml(prog) 兩個小人扛照片走路（.carry），今天照片大格子裡放大。
 - 空白頁插圖：原本 18 個 .empty 早就有 --ill 插圖，不另外加（試做後移除）。
 - 加到行事曆：iPhone 也跳 #calPop 步驟（標題 #calPopTitle）。
+
+## v330 更新動畫同步
+- 下拉或按「更新」時，新版牌子加 .ub-pull（自己的兩條繩子淡掉，畫面只留小人的兩條）；要換版本時 .ub-out 慢慢縮掉再 hidden。
+- index.html 開頭的小腳本：sessionStorage 有 love-base-upd 就先加 ptr-resume（.wrap 先往下 74px），換版本前後位置接得上；新頁面等 dataReady 才彈上去（最多 6 秒）。

@@ -4758,6 +4758,10 @@ function bindPull() {
   };
   // ===== 放開之後（也給「馬上更新」用）=====
   // 1. 吊在半空中（頁面留一點空隙），兩個人輕輕左右盪、愛心一直跳 → 這段就是「更新中」
+  const ubPull = (on) => {
+    const bar = $("updateBar");
+    if (bar) bar.classList.toggle("ub-pull", on);
+  };
   const HOLD = 74;
   const startHold = () => {
     busy = true;
@@ -4780,6 +4784,7 @@ function bindPull() {
     raf = requestAnimationFrame(hold);
   };
   const finish = (ok) => {
+    ubPull(false);
     d = 0;
     force = "";
     draw();
@@ -4805,7 +4810,12 @@ function bindPull() {
   };
   // 有新版本：吊著晃一下就重新載入；新頁面一打開會接著從「吊著」開始，然後彈上去（換版本也是同一段動畫）
   const updateNow = () => {
-    $("updateBar").hidden = true; // 真的要換版本了才把牌子收起來
+    // 真的要換版本了才把牌子收起來：慢慢縮掉（不是一下子不見，頁面才不會跳）
+    const bar = $("updateBar");
+    if (!bar.hidden) {
+      bar.classList.add("ub-out");
+      setTimeout(() => ((bar.hidden = true), bar.classList.remove("ub-out", "ub-pull")), 320);
+    }
     try {
       sessionStorage.setItem("love-base-upd", "1");
     } catch (e) {}
@@ -4814,6 +4824,7 @@ function bindPull() {
   const run = () => {
     if (busy) return;
     haptic(25);
+    ubPull(true);
     startHold();
     if (window.__updReady && !busyOps && !hasActiveUpload()) return updateNow();
     // 真的去更新；最少給 0.7 秒（太快會像閃一下），雲端回話了才收尾
@@ -4848,9 +4859,14 @@ function bindPull() {
       sessionStorage.removeItem("love-base-upd");
       d = HOLD;
       startHold();
-      // 等網頁真的載完、畫面出來了再多吊一下才彈上去，不然還沒看到就飛走了
-      const go = () => setTimeout(() => flyAway(() => toast("更新好了，現在是新版")), 700);
-      document.readyState === "complete" ? go() : addEventListener("load", go, { once: true });
+      R.classList.remove("ptr-resume"); // 開頁前已經先把頁面往下移了（index.html），現在交給動畫接手
+      // 等資料真的載好（畫面不再是讀取中的樣子）再彈上去：換版本前後是同一段動畫，中間不會重來一次
+      const t0 = Date.now();
+      const wait = () =>
+        (typeof dataReady !== "undefined" && dataReady) || Date.now() - t0 > 6000
+          ? setTimeout(() => flyAway(() => toast("更新好了，現在是新版")), 350)
+          : setTimeout(wait, 120);
+      wait();
     }
   } catch (e) {}
   const can = (t) =>
@@ -4884,14 +4900,15 @@ function bindPull() {
         dx = t.clientX - sx;
       if (dy <= 0 || scrollY > 0) {
         (cancelAnimationFrame(raf), (raf = 0));
-        if (d > 0) spring(0);
-        else wrap.classList.remove("ptr-go");
+        if (d > 0) spring(0, () => ubPull(false));
+        else (wrap.classList.remove("ptr-go"), ubPull(false));
         sy = null;
         return;
       }
       // 越拉越緊：手指拉越遠，繩子長得越慢；一個畫面只畫一次（觸控事件比畫面更新還密）
       d = MAX * (1 - Math.exp(-dy / 170));
       wrap.classList.add("ptr-go");
+      ubPull(true); // 新版的牌子：繩子先收起來，畫面上只留兩個小人的兩條繩子
       sway = Math.max(-40, Math.min(40, dx * 0.35));
       if (!raf) raf = requestAnimationFrame(() => ((raf = 0), draw()));
     },
@@ -4903,7 +4920,7 @@ function bindPull() {
     (cancelAnimationFrame(raf), (raf = 0));
     if (d < 0.5) return wrap.classList.remove("ptr-go");
     if (d >= FULL) return run();
-    spring(0);
+    spring(0, () => ubPull(false));
   };
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", end, { passive: true });
