@@ -478,7 +478,10 @@ for (const [theme, width] of [
       : fail("加到行事曆的網址不對：" + calUrl.slice(0, 160));
     // Android：下載 .ics（三星日曆點開就能加入）
     const calIcs = await page.evaluate(async (c) => {
-      Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Linux; Android 14; SM-S918B)", configurable: true });
+      Object.defineProperty(navigator, "userAgent", {
+        value: "Mozilla/5.0 (Linux; Android 14; SM-S918B)",
+        configurable: true,
+      });
       let blob = null;
       const oc = URL.createObjectURL;
       URL.createObjectURL = (b) => ((blob = b), "blob:x");
@@ -1238,11 +1241,92 @@ for (const [theme, width] of [
   await page.waitForSelector("#capPop.show");
   await page.tap('#capNew [data-unwrap="cOpenPh"]');
   await page.waitForTimeout(900);
-  const capPhShown = await page.evaluate(() => !!document.querySelector('#capNew .cap-photos [data-open="cap_open_1"]'));
+  const capPhShown = await page.evaluate(
+    () => !!document.querySelector('#capNew .cap-photos [data-open="cap_open_1"]'),
+  );
   capPhShown ? ok("時光膠囊拆開後顯示附的照片") : fail("時光膠囊拆開後沒有顯示照片");
   await page.evaluate(() => closePop());
 
   if (errors.length) fail("v333 新功能測試有程式錯誤：" + errors.join(" | "));
+  await ctx.close();
+}
+
+// ===== v353：大圖下面的按鈕排列（兩種瀏覽器核心都量），有設 SHOTS 就把畫面存成圖（GitHub 上會打包成「截圖」下載） =====
+{
+  const { ctx, page, errors } = await phone();
+  const SHOTS = process.env.SHOTS || "";
+  const shot = async (n) => {
+    if (!SHOTS) return;
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: join(SHOTS, `${ENGINE}-${n}.png`) });
+  };
+  await page.goto(BASE + "#photos");
+  await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+  await go(page, "photos");
+  await page.waitForTimeout(600);
+  await shot("1-照片牆");
+  await page.tap("#wall [data-open]");
+  await page.waitForTimeout(700);
+  const row = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll(".lb-act .btn")]
+        .filter((b) => getComputedStyle(b).display !== "none" && getComputedStyle(b).visibility !== "hidden")
+        .map((b) => {
+          const r = b.getBoundingClientRect();
+          return { t: b.textContent.trim(), x: r.left + r.width / 2, y: r.top };
+        })
+        .sort((a, b) => a.x - b.x),
+    );
+  const even = (bs) => {
+    if (bs.length < 2) return true;
+    const gaps = bs.slice(1).map((b, i) => b.x - bs[i].x),
+      mid = (bs[0].x + bs[bs.length - 1].x) / 2;
+    return (
+      Math.max(...gaps) - Math.min(...gaps) < 4 &&
+      Math.abs(mid - innerW) < 6 &&
+      bs.every((b) => Math.abs(b.y - bs[0].y) < 2)
+    );
+  };
+  const innerW = await page.evaluate(() => innerWidth / 2);
+  for (const [who, pick] of [
+    ["自己", "findPhoto(id).by === myName()"],
+    ["對方", "findPhoto(id).by !== myName()"],
+  ]) {
+    await page.evaluate((f) => {
+      const id = lbList.find((id) => eval(f));
+      if (id) openPhoto(id);
+    }, pick);
+    await page.waitForTimeout(400);
+    const bs = await row();
+    even(bs)
+      ? ok(`大圖${who}的照片：按鈕 ${bs.length} 個平均排開、置中`)
+      : fail(`大圖${who}的照片按鈕沒有排整齊：${JSON.stringify(bs.map((b) => [b.t, Math.round(b.x)]))}`);
+    await shot(`2-大圖${who}的照片`);
+  }
+  const before = await row();
+  await page.tap("#lbCapEdit");
+  await page.waitForTimeout(300);
+  const after = await row(),
+    formOn = await page.isVisible("#lbCapForm");
+  formOn && JSON.stringify(before) === JSON.stringify(after)
+    ? ok("按「回一句話」打字框出現、按鈕都不移位")
+    : fail(
+        `按「回一句話」後：打字框 ${formOn}，按鈕位置 ${JSON.stringify(before.map((b) => Math.round(b.x)))} → ${JSON.stringify(after.map((b) => Math.round(b.x)))}`,
+      );
+  await shot("3-按了回一句話");
+  await page.tap("#lbCapEdit");
+  await page.waitForTimeout(300);
+  (await page.isVisible("#lbCapForm"))
+    ? fail("再按一次「回一句話」打字框沒收起來")
+    : ok("再按一次「回一句話」打字框收起來");
+  await page.evaluate(() => closePhotoNow());
+  for (const sec of ["today", "quests", "draw", "calendar", "ladder"]) {
+    await go(page, sec);
+    await page.waitForTimeout(500);
+    await shot(`4-${sec}`);
+  }
+  if (errors.length) fail("v353 按鈕排列測試有程式錯誤：" + errors.join(" | "));
   await ctx.close();
 }
 
