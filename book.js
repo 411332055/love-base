@@ -357,7 +357,7 @@ function memoryBook(data, o) {
   const css =
     ":root{--bg:#fff5f8;--card:#fff;--fg:#2c1422;--mu:#78526a;--line:#f0d5e1;--pk:#bd2659;--a:#0b8fcc;--b:#138a40;--sa:#e6f4fb;--sb:#e8f6ec}" +
     "@media (prefers-color-scheme:dark){:root{--bg:#0d0811;--card:#1f1220;--fg:#fdf2f7;--mu:#d3bacb;--line:#3a2234;--pk:#ff6b9e;--a:#8fdcff;--b:#7ee29b;--sa:#132532;--sb:#12271a}}" +
-    "*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 'Huninn',ui-rounded,'SF Pro Rounded',-apple-system,'PingFang TC','Noto Sans CJK TC',system-ui,sans-serif;-webkit-font-smoothing:antialiased}" +
+    ":root{color-scheme:light dark}*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 'Huninn',ui-rounded,'SF Pro Rounded',-apple-system,'PingFang TC','Noto Sans CJK TC',system-ui,sans-serif;-webkit-font-smoothing:antialiased}" +
     "main{max-width:720px;margin:0 auto;padding:18px 14px 60px}.ic{width:18px;height:18px;flex:none;vertical-align:-3px}" +
     ".cover{position:relative;border-radius:28px;overflow:hidden;color:#fff;background:linear-gradient(145deg,#ff8db4,#e83f7a 55%,#ff9a62);box-shadow:0 18px 40px -18px rgba(200,40,100,.6);margin-bottom:18px}" +
     ".cover>img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.cover .t{position:relative;padding:22px 22px 20px;text-align:center}" +
@@ -390,7 +390,7 @@ function memoryBook(data, o) {
     ".cover .cl{display:grid;grid-template-columns:1fr 1fr;gap:2px}.cover .cl img{display:block;width:100%;aspect-ratio:1;object-fit:cover}.cover>.cl+.t{position:absolute;left:0;right:0;bottom:0;padding-top:70px;background:linear-gradient(transparent,rgba(30,8,20,.72))}" +
     // 列印／存成 PDF：一律用淺色、每一天不要被切成兩半、背景色照印
     "@media print{:root{--bg:#fff;--card:#fff;--fg:#2c1422;--mu:#78526a;--line:#f0d5e1;--pk:#bd2659;--a:#0b6f9e;--b:#138a40;--sa:#e6f4fb;--sb:#e8f6ec}" +
-    "body{background:#fff}main{max-width:none;padding:0}.mh{position:static;break-after:avoid}.day,.st,.best,.e,figure{break-inside:avoid}.day{box-shadow:none}" +
+    "html,body{background:#fff}main{max-width:none;padding:0}.mh{position:static;break-after:avoid}.day,.st,.best,.e,figure{break-inside:avoid}.day{box-shadow:none}" +
     ".cover,.e,.q,.best,.st,.re,.date,.qa,.cap{-webkit-print-color-adjust:exact;print-color-adjust:exact}.toc{display:none}}" +
     ".foot{margin-top:28px;padding:14px 16px;border-radius:18px;border:1px dashed var(--line);color:var(--mu);font-size:14px;text-align:center}";
   const head =

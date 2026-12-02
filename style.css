@@ -1910,3 +1910,5 @@ html::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 .idea-cat{position:relative;z-index:2}
 .idea-cat::before{content:"";position:absolute;inset:-8px}
 .ans-react .react-btn{position:relative;z-index:2}
+/* 回憶冊關起來時：裡面的頁面先藏起來，卡片用自己的深色背景滑下去（手機來不及重畫 iframe 時會閃白） */
+#bookPop.closing #bookFrame{visibility:hidden}
