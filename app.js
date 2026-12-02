@@ -3520,9 +3520,23 @@ let lbResetZoom = () => {};
           peek.style.transition = ease;
           peek.style.transform = "translate3d(0,0,0)";
           setTimeout(() => {
+            // 換成下一張時，大圖會移回中間、換新圖片；新圖還沒畫好的那一格會露出上一張（看起來閃一下）
+            // → 先藏著，等新圖解碼好再跟蓋在上面的那張同一格交換
+            im.style.visibility = "hidden";
             lbResetZoom();
             lbStep(dir);
-            hidePeek();
+            let shown = false;
+            const swap = () => {
+              if (shown) return;
+              shown = true;
+              lbFit();
+              requestAnimationFrame(() => {
+                im.style.visibility = "";
+                hidePeek();
+              });
+            };
+            (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(swap);
+            setTimeout(swap, 500); // 保險：解碼太久也不會一直藏著
           }, 240);
         } else {
           hidePeek();
@@ -5311,9 +5325,7 @@ function bindPull() {
           ? setTimeout(
               () => (
                 show(),
-                flyAway(() =>
-                  whatsNew().then((t) => toast(t ? `更新好了：${t}` : "更新好了，現在是新版", t ? 4200 : undefined)),
-                )
+                flyAway(() => whatsNew().then((t) => (t ? showUpdatedBar(t) : toast("更新好了，現在是新版"))))
               ),
               200,
             )
@@ -12902,6 +12914,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 if ($("updateNow")) {
   $("updateNow").onclick = () => {
+    if ($("updateBar").dataset.done) return hideUpdatedBar();
     if (busyOps > 0 || (navigator.onLine && hasActiveUpload())) {
       toast("正在上傳資料，等上方顯示「兩人同步中」再更新喔");
       return;
@@ -12917,10 +12930,54 @@ function whatsNew() {
     .then((j) => (j && typeof j.text === "string" ? j.text.trim().slice(0, 30) : ""))
     .catch(() => "");
 }
+// 換好新版：同一塊吊牌再掉下來一次，寫「更新好了」和這版改了什麼；6 秒後自己收起來，按「好」也會收
+let ubDoneTimer = 0;
+function ubText(title, small, btn) {
+  const t = $("updateBar").querySelector(".ub-t"),
+    sm = document.createElement("small");
+  t.textContent = title;
+  sm.textContent = small;
+  t.append(sm);
+  $("updateNow").textContent = btn;
+}
+function showUpdatedBar(text) {
+  const bar = $("updateBar");
+  if (!bar || window.__updReady) return toast("更新好了：" + text, 4200);
+  bar.dataset.done = "1";
+  bar.classList.remove("ub-out", "ub-pull");
+  const pals = bar.querySelector(".ub-pals");
+  if (pals) pals.innerHTML = face(NAMES[0], { mood: "love" }) + face(NAMES[1], { mood: "love" }); // esc-ok: 自己畫的角色
+  ubText("更新好了", "新：" + text, "好");
+  bar.hidden = false;
+  clearTimeout(ubDoneTimer);
+  ubDoneTimer = setTimeout(hideUpdatedBar, 6000);
+}
+function ubReset() {
+  delete $("updateBar").dataset.done;
+  ubText("基地有新版了", "點一下或往下拉", "更新");
+}
+function hideUpdatedBar() {
+  const bar = $("updateBar");
+  clearTimeout(ubDoneTimer);
+  if (!bar || !bar.dataset.done || bar.hidden) return;
+  bar.classList.add("ub-out");
+  setTimeout(() => {
+    if (!bar.dataset.done) return;
+    bar.hidden = true;
+    bar.classList.remove("ub-out", "ub-pull");
+    ubReset();
+  }, 320);
+}
 // 有新版本：上面掉下一塊用兩條繩子吊著的牌子，兩個小人在上面很興奮；小字寫新版改了什麼
 function showUpdateBar() {
   window.__updReady = true;
   const bar = $("updateBar");
+  if (bar && bar.dataset.done) {
+    // 「更新好了」的牌子還掛著又來了新版：換回「有新版」
+    clearTimeout(ubDoneTimer);
+    ubReset();
+    bar.hidden = true;
+  }
   if (!bar || !bar.hidden) return;
   whatsNew().then((t) => {
     const sm = bar.querySelector(".ub-t small");
