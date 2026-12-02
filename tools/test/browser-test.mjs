@@ -1260,6 +1260,11 @@ for (const [theme, width] of [
     const { mkdirSync } = await import("node:fs");
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, `${ENGINE}-${n}.png`) });
+    // 截圖也印進記錄（壓成小 JPEG 的 base64）：Claude 那邊下載不了 GitHub 的附件，只看得到記錄
+    if (process.env.SHOTS_LOG) {
+      const b64 = (await page.screenshot({ type: "jpeg", quality: 55 })).toString("base64");
+      for (let i = 0; i < b64.length; i += 8000) console.log(`SHOT|${ENGINE}-${n}|${i}|${b64.slice(i, i + 8000)}`);
+    }
   };
   await page.goto(BASE + "#photos");
   await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });

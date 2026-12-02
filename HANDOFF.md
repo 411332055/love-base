@@ -588,4 +588,4 @@
 
 ### 測試：大圖按鈕排列＋兩種系統的截圖（2026-12-02，網站本身沒改，不用換版本號）
 - browser-test.mjs 最後加一段：量大圖下面按鈕（自己／對方的照片）是不是平均排開、置中，按「回一句話」後按鈕不移位、再按一次收起來。Android（Chromium）和 iPhone（WebKit）兩套都會跑。
-- 有設環境變數 `SHOTS=資料夾` 就把照片牆、大圖、今天、日記、互動、月曆、成就存成圖。GitHub 自動檢查會打包成「截圖-android」「截圖-iphone」，在那次檢查頁面最下面 Artifacts 下載（留 7 天）。Claude：`gh run download <id> -n 截圖-iphone`。
+- 有設環境變數 `SHOTS=資料夾` 就把照片牆、大圖、今天、日記、互動、月曆、成就存成圖。GitHub 自動檢查會打包成「截圖-android」「截圖-iphone」，在那次檢查頁面最下面 Artifacts 下載（留 7 天）。Claude 的環境下載不了附件：設了 `SHOTS_LOG=1` 截圖會以 `SHOT|名字|位置|base64` 印在記錄裡，用 `gh run view <id> --log` 拼回來。
