@@ -2801,6 +2801,7 @@ document.addEventListener("click", (ev) => {
   if (o) {
     lbOriginEl = o; // 大圖從這張縮圖的位置長出來
     const box = o.closest("#wall") || o.closest(".wall-grid,.ph-big") || o.parentElement;
+    lbSrcBox = box;
     openPhoto(
       o.dataset.open,
       [...box.querySelectorAll("[data-open]")].map((x) => x.dataset.open),
@@ -3151,6 +3152,32 @@ function lbFit() {
 }
 $("lbImg").addEventListener("load", lbFit);
 addEventListener("resize", () => requestAnimationFrame(lbFit));
+// 從照片牆打開的大圖：滑到剩最後幾張、雲端還有更早的照片，就自動載入下一批接在後面（不用退出去滑照片牆）
+let lbSrcBox = null, // 剛點的那張縮圖在哪一區（點縮圖時設，openPhoto 拿走）
+  lbFrom = null, // 這次大圖是從哪一區打開的
+  lbExtending = false;
+function lbExtend() {
+  if (lbExtending || !lbFrom || lbFrom.id !== "wall" || !photoHasMore || $("lightbox").hidden) return;
+  if (lbList.indexOf(lbId) < lbList.length - 5) return;
+  lbExtending = true;
+  loadMorePhotos()
+    .then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    .then(() => {
+      lbExtending = false;
+      if ($("lightbox").hidden) return;
+      const ids = [...lbFrom.querySelectorAll("[data-open]")].map((x) => x.dataset.open).filter((i) => findPhoto(i));
+      if (ids.includes(lbId) && ids.length > lbList.length) {
+        lbList = ids;
+        const i = lbList.indexOf(lbId);
+        lbBaseCount = `${i + 1} / ${lbList.length}`;
+        $("lbCount").textContent = lbBaseCount;
+        $("lbNext").hidden = i === lbList.length - 1;
+        preloadAdjPics(lbId);
+      }
+      lbExtend(); // 這批剛好沒有符合篩選的（例如只看我的）：再載下一批
+    })
+    .catch(() => (lbExtending = false));
+}
 // list：同一組照片的 id，可以左右切換
 function openPhoto(id, list) {
   const p = findPhoto(id);
@@ -3195,6 +3222,11 @@ function openPhoto(id, list) {
   if (wasHidden && lbOriginEl) lbZoomIn(lbOriginEl);
   lbOriginEl = null;
   if (!cached) loadLbFull(id);
+  if (list) {
+    lbFrom = lbSrcBox;
+    lbSrcBox = null;
+  }
+  lbExtend();
   // 32：左右兩張的原圖馬上在背景一起抓（不用等這張抓完），滑過去時就是清楚的
   setTimeout(() => preloadAdjPics(id), cached ? 0 : 250);
 }
@@ -5192,6 +5224,10 @@ function bindPull() {
   // 1. 吊在半空中（頁面留一點空隙），兩個人輕輕左右盪、愛心一直跳 → 這段就是「更新中」
   const ubPull = (on) => {
     const bar = $("updateBar");
+    if (on && bar && bar.dataset.done) {
+      hideUpdatedBar();
+      return;
+    }
     if (on && !ub) {
       lowK = 1;
       ubLive = false;
@@ -12994,7 +13030,7 @@ function hideUpdatedBar() {
     ubReset();
   }, 320);
 }
-// 有新版本：上面掉下一塊用兩條繩子吊著的牌子，兩個小人在上面很興奮；小字寫新版改了什麼
+// 有新版本：上面掉下一塊用兩條繩子吊著的牌子，兩個小人在上面很興奮（改了什麼等更新好才說，只講一次）
 function showUpdateBar() {
   window.__updReady = true;
   const bar = $("updateBar");
@@ -13005,10 +13041,6 @@ function showUpdateBar() {
     bar.hidden = true;
   }
   if (!bar || !bar.hidden) return;
-  whatsNew().then((t) => {
-    const sm = bar.querySelector(".ub-t small");
-    if (t && sm) sm.textContent = "新：" + t;
-  });
   const pals = bar.querySelector(".ub-pals");
   if (pals) pals.innerHTML = face(NAMES[0], { mood: "excited" }) + face(NAMES[1], { mood: "excited" }); // esc-ok: 自己畫的角色
   bar.hidden = false;
