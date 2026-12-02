@@ -1,5 +1,5 @@
 // 讓網站沒網路也打得開：帶版本號的程式和樣式直接用快取秒開，網頁本體優先拿新版、超過 1 秒改用快取
-const CACHE = "love-base-v356";
+const CACHE = "love-base-v357";
 const VER = CACHE.split("-").pop().slice(1);
 // 字型（Google Fonts）另外放一個不跟版本號走的快取：中文圓體比較大，更新網站時不用重新下載
 const FONT_CACHE = "love-base-fonts-1";
