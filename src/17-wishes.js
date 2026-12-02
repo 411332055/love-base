@@ -53,8 +53,8 @@ function renderWCatPick() {
       }),
   );
 }
-// 地圖鈕要搜什麼：想去的搜地點；想吃的搜吃的（「吃鬆餅」→「鬆餅」，Google 地圖會找附近的店）。想做的不顯示
-// 回傳 [要搜的字, 當成哪一類]（按鈕顏色跟著那一類）
+// 地圖鈕要搜什麼（每一件都有，做什麼都需要一個地方）：想去的搜地點；想吃的搜吃的（「吃鬆餅」→「鬆餅」）；
+// 想做的搜要做的事（「一起拼拼圖」→「拼拼圖」，Google 地圖會找附近能做的店）。回傳 [要搜的字, 當成哪一類]（按鈕顏色跟著那一類）
 function mapQuery(w) {
   const t = String(w.text || "")
     .replace(/https?:\/\/\S+/g, "")
@@ -62,9 +62,9 @@ function mapQuery(w) {
   const eat = /^(一起)?(去)?(吃|喝)/;
   // 還沒分類的也看字猜：「吃…」「喝…」當想吃，「去…」當想去
   const cat = WCAT[w.cat] ? w.cat : eat.test(t) ? "eat" : /^(一起)?去/.test(t) ? "go" : "";
-  if (cat === "go") return [t, cat];
   if (cat === "eat") return [t.replace(/^(一起)?(去)?(吃|喝)(個|一下|一頓)?/, "").trim() || t, cat];
-  return ["", ""];
+  if (cat === "do") return [t.replace(/^(一起)?(去)?/, "").trim() || t, cat];
+  return [t, cat];
 }
 // 想一起做的事（以前叫願望，資料還是 x~wishes~）：很簡單的一張清單，排約會時從這裡挑；
 // 約會「變成回憶」時排進去的那幾件會自動標成去過了
@@ -178,12 +178,15 @@ function renderWishes() {
     if (b) fillDatePicker(b);
     else wishDateOpen = null; // 那一件已經刪掉或做過了
   }
-  // 標題右邊的小按鈕「挑一件」：還沒排的有兩件以上才出現
+  // 右下角的圓鈕「挑一件」（.pick-fab，在 index.html）：還沒排的有兩件以上才出現
   const wp = $("wPick");
   wp.hidden = free.length < 2 || !!q;
   wp.onclick = () => {
     const w = free[Math.floor(Math.random() * free.length)];
     haptic(20);
+    wp.classList.remove("roll");
+    void wp.offsetWidth; // 連按也要重新轉一次
+    wp.classList.add("roll");
     wishDateOpen = wishPicked = w.id;
     catOpen = null;
     renderWishes();

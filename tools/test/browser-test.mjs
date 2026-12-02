@@ -484,6 +484,9 @@ for (const [theme, width] of [
         const row = document.querySelector('#wishList [data-cat="w1"]')?.closest(".wish");
         return {
           map: row?.querySelector(".w-map")?.href.includes("google.com/maps") || false,
+          // 想做的也有地圖鈕（做什麼都要一個地方）
+          doMap: mapQuery({ text: "一起拼拼圖", cat: "do" }).join() === "拼拼圖,do",
+          fab: getComputedStyle(document.getElementById("wPick")).position === "fixed",
           av: !!row?.querySelector(".w-sub .av"),
           // 想吃的也有地圖鈕：「吃鬆餅」搜「鬆餅」
           eat: decodeURIComponent(
@@ -501,9 +504,11 @@ for (const [theme, width] of [
         return { ok: !!row?.querySelector(".date-choose"), id: row?.querySelector("[data-todate]")?.dataset.todate };
       });
       if (picked.id) await page.click(`#wishList [data-todate="${picked.id}"]`); // 再按一次收起來
-      look.map && look.av && look.eat === "鬆餅" && picked.ok
-        ? ok("想一起做的事：一行一件有小頭像、想去和想吃都有地圖鈕，「幫我們挑一件」會挑一件並問要排進哪次約會")
-        : fail(`想一起做的事新排版不對（地圖 ${look.map}，頭像 ${look.av}，想吃搜 ${look.eat}，挑一件 ${picked.ok}）`);
+      look.map && look.doMap && look.fab && look.av && look.eat === "鬆餅" && picked.ok
+        ? ok("想一起做的事：一行一件有小頭像、每一件都有地圖鈕，右下角圓鈕「幫我們挑一件」會挑一件並問要排進哪次約會")
+        : fail(
+            `想一起做的事新排版不對（地圖 ${look.map}，想做地圖 ${look.doMap}，圓鈕 ${look.fab}，頭像 ${look.av}，想吃搜 ${look.eat}，挑一件 ${picked.ok}）`,
+          );
       await page.click(`[data-todate="${wid}"]`);
       await page.click(`.date-choose [data-did="${did}"]`);
       await page.waitForTimeout(400);

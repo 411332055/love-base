@@ -361,7 +361,8 @@ function setView(id) {
   view = id;
   const c = CATS.find((x) => x.secs.includes(id));
   lastSub[c.id] = id;
-  document.documentElement.dataset.view = c.id;
+  document.documentElement.dataset.view = c.id; // 大分頁（底部導覽列那五個）
+  document.documentElement.dataset.sec = id; // 大分頁裡的哪一頁（例如互動裡的約會 wishes）
   document.querySelectorAll(".wrap>section").forEach((x) => {
     const on = x.id === id;
     if (on && !x.classList.contains("current")) x.classList.remove("settled");

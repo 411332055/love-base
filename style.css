@@ -302,6 +302,7 @@ form.wishform{display:flex;gap:8px}
 .w-act svg.ic{width:19px;height:19px;margin:0}
 .wish a.w-map[target]{--plan:var(--cat-go);color:var(--plan);font-weight:400;border-bottom:0} /* 蓋過外部連結的粉紅底線 */
 .wish a.w-map[data-wc="eat"]{--plan:var(--cat-eat)}
+.wish a.w-map[data-wc="do"]{--plan:var(--cat-do)}
 .wish.picked{animation:wPicked 1.2s ease}
 @keyframes wPicked{0%,100%{box-shadow:var(--card-shadow)}30%,60%{box-shadow:0 0 0 3px color-mix(in srgb,var(--plan) 60%,transparent),var(--card-shadow)}}
 @media (prefers-reduced-motion:reduce){.wish.picked{animation:none;outline:3px solid var(--plan)}}
@@ -816,11 +817,7 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 .wish-del svg.ic{margin:0;width:16px;height:16px}
 @media (hover:hover) and (pointer:fine){.wish-del{display:inline-flex;opacity:0;transition:opacity .15s}.wish:hover .wish-del,.wish-del:focus-visible{opacity:1}.swipe-del{display:none}}
 .ideas{display:flex;flex-direction:column;gap:10px;margin-top:10px}
-.ideas h3{margin:0;font-size:16px;display:flex;align-items:center;gap:4px}
-/* 標題右邊的小按鈕：不知道做什麼就挑一件 */
-.w-pick{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 12px;border-radius:99px;border:1px solid color-mix(in srgb,var(--plan) 35%,var(--line));background:color-mix(in srgb,var(--plan) 10%,transparent);color:var(--plan);font-size:13px;font-weight:700;cursor:pointer;position:relative}
-.w-pick::before{content:"";position:absolute;inset:-6px -2px}
-.w-pick svg.ic{width:16px;height:16px;margin:0}
+.ideas h3{margin:0;font-size:16px}
 .ideas>.sub{margin:-6px 0 0}
 .plan-pill{position:relative;display:inline-flex;align-items:center;gap:4px;border:1px dashed color-mix(in srgb,var(--plan) 55%,var(--line));color:var(--plan);background:transparent;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .plan-pill.on{border-style:solid;background:color-mix(in srgb,var(--plan) 14%,transparent)}
@@ -1358,18 +1355,26 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 /* 「每次打開」從背景回來：離開時先蓋上開場畫面（暫停），回來才從頭播 */
 .splash.sp-wait,.splash.sp-wait *,.splash.sp-wait::before{animation-play-state:paused!important}
 /* 今天頁右下角的「想你」圓按鈕：按一下就送出、愛心跳一下；按住多寫一句；已經說了、等對方抱回來時外面有一圈光 */
-.miss-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 78px);z-index:13;width:54px;height:54px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 50%),linear-gradient(145deg,#ff8db4,#e83f7a);box-shadow:0 10px 22px -8px rgba(232,63,122,.75),inset 0 1px 1px rgba(255,255,255,.5);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.34,1.56,.64,1),opacity .2s ease}
-.miss-fab:active{transform:scale(.9)}
-.miss-fab svg.ic{width:26px;height:26px;margin:0;fill:rgba(255,255,255,.28)}
+/* 右下角的圓形浮動按鈕（今天頁的想你愛心 .miss-fab、互動頁的挑一件 .pick-fab）共用 */
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 78px);z-index:13;width:54px;height:54px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#fff;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.34,1.56,.64,1),opacity .2s ease}
+.fab:active{transform:scale(.9)}
+.fab svg.ic{width:26px;height:26px;margin:0}
+.miss-fab{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 50%),linear-gradient(145deg,#ff8db4,#e83f7a);box-shadow:0 10px 22px -8px rgba(232,63,122,.75),inset 0 1px 1px rgba(255,255,255,.5)}
+.miss-fab svg.ic{fill:rgba(255,255,255,.28)}
 .miss-fab b{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#fff;color:#e83f7a;font-size:12px;line-height:20px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .miss-fab b:empty{display:none}
 .miss-fab.waiting::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid color-mix(in srgb,#ff6b9e 70%,transparent);animation:missRing 2.2s ease-out infinite;pointer-events:none}
 .miss-fab.beat svg.ic{animation:heartBeatBtn .6s cubic-bezier(.34,1.56,.64,1)}
 @keyframes missRing{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
-/* 只在今天頁；鍵盤打開、開場動畫時不出現；電腦（側邊欄版面）沒有底部導覽列，放低一點 */
-:root[data-view]:not([data-view="today"]) .miss-fab,:root.kb-up .miss-fab,:root.boot-in .miss-fab,.miss-fab[hidden]{display:none}
-@media (min-width:860px){.miss-fab{bottom:28px;right:28px}}
-@media (prefers-reduced-motion:reduce){.miss-fab.waiting::after{animation:none}}
+/* 想你只在今天頁、挑一件只在約會那頁；鍵盤打開、開場動畫時不出現；電腦（側邊欄版面）沒有底部導覽列，放低一點 */
+:root[data-view]:not([data-view="today"]) .miss-fab,:root:not([data-sec="wishes"]) .pick-fab,:root.kb-up .fab,:root.boot-in .fab,.fab[hidden]{display:none}
+@media (min-width:860px){.fab{bottom:28px;right:28px}}
+.pick-fab{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 50%),linear-gradient(145deg,#b39bff,#6d4fd6);box-shadow:0 10px 22px -8px rgba(109,79,214,.75),inset 0 1px 1px rgba(255,255,255,.5)}
+.pick-fab.roll svg.ic{animation:diceRoll .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes diceRoll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.15)}100%{transform:rotate(360deg) scale(1)}}
+/* 清單最下面那件不要被挑一件的圓鈕蓋住 */
+:root[data-sec="wishes"]:has(#wPick:not([hidden])) .ideas{padding-bottom:64px}
+@media (prefers-reduced-motion:reduce){.miss-fab.waiting::after,.pick-fab.roll svg.ic{animation:none}}
 @keyframes heartBeatBtn{0%{transform:scale(1)}30%{transform:scale(1.45)}55%{transform:scale(.9)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
 /* 徽章牆 */
 .badges-card{display:flex;flex-direction:column;gap:12px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--card-shadow)}
