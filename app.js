@@ -4714,6 +4714,103 @@ function bindPull() {
       ).onfinish = () => h.remove();
     }
   };
+  // ===== 放開之後（也給「馬上更新」用）=====
+  // 1. 吊在半空中（頁面留一點空隙），兩個人輕輕左右盪、愛心一直跳 → 這段就是「更新中」
+  const HOLD = 74;
+  const startHold = () => {
+    busy = true;
+    loading = true;
+    wrap.classList.add("ptr-go");
+    el.classList.add("loading");
+    cancelAnimationFrame(raf);
+    const t0 = performance.now();
+    let v = 0,
+      lastT = t0;
+    const hold = (now) => {
+      const dt = Math.min(32, now - lastT) / 1000;
+      lastT = now;
+      v += (-(d - HOLD) * 170 - v * 12) * dt;
+      d += v * dt;
+      sway = 9 * Math.sin((now - t0) / 280) * Math.min(1, (now - t0) / 500);
+      draw();
+      raf = requestAnimationFrame(hold);
+    };
+    raf = requestAnimationFrame(hold);
+  };
+  const finish = (ok) => {
+    d = 0;
+    force = "";
+    draw();
+    el.classList.remove("fly");
+    wrap.classList.remove("ptr-go");
+    busy = false;
+    window.__ptrDone = ok;
+  };
+  // 2. 收尾：愛心炸開、變愛心眼、被彈上去；動畫跑完才做 after（重畫畫面、說一聲）
+  const flyAway = (after) => {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    loading = false;
+    el.classList.remove("loading");
+    force = "full";
+    haptic(18);
+    burst();
+    el.classList.add("fly");
+    spring(-140, () => {
+      finish(1);
+      after && after();
+    });
+  };
+  // 有新版本：吊著晃一下就重新載入；新頁面一打開會接著從「吊著」開始，然後彈上去（換版本也是同一段動畫）
+  const updateNow = () => {
+    try {
+      sessionStorage.setItem("love-base-upd", "1");
+    } catch (e) {}
+    setTimeout(() => (window.__noReload ? (window.__reloaded = 1) : location.reload()), 900);
+  };
+  const run = () => {
+    if (busy) return;
+    haptic(25);
+    startHold();
+    $("updateBar").hidden = true;
+    if (window.__updReady && !busyOps && !hasActiveUpload()) return updateNow();
+    // 真的去更新；最少給 0.7 秒（太快會像閃一下），雲端回話了才收尾
+    const minWait = new Promise((r) => setTimeout(r, navigator.onLine ? 700 : 0)); // 沒網路就不用假裝在等
+    try {
+      swReg && swReg.update(); // 有新版本的話會跳出新版的牌子
+    } catch (e) {}
+    Promise.all([syncNow(), minWait]).then(([ok]) => {
+      if (window.__updReady && !busyOps && !hasActiveUpload()) return updateNow(); // 等的時候剛好抓到新版本：直接換
+      if (!ok) {
+        // 沒網路：難過臉，慢慢縮回去
+        cancelAnimationFrame(raf);
+        loading = false;
+        el.classList.remove("loading");
+        force = "sad";
+        draw();
+        toast("沒有網路，等等再拉一次");
+        return setTimeout(() => spring(0, () => finish(-1)), 450);
+      }
+      flyAway(() => {
+        renderVer++;
+        renderAll();
+        prerenderIdle(); // 其他分頁也趁空檔先畫好，切過去才不會卡
+        toast("都是最新的了");
+      });
+    });
+  };
+  window.__ptrRun = run;
+  // 剛換好新版本：一打開就是「吊著」的樣子，接著彈上去
+  try {
+    if (sessionStorage.getItem("love-base-upd")) {
+      sessionStorage.removeItem("love-base-upd");
+      d = HOLD;
+      startHold();
+      // 等網頁真的載完、畫面出來了再多吊一下才彈上去，不然還沒看到就飛走了
+      const go = () => setTimeout(() => flyAway(() => toast("更新好了，現在是新版")), 700);
+      document.readyState === "complete" ? go() : addEventListener("load", go, { once: true });
+    }
+  } catch (e) {}
   const can = (t) =>
     (isStandalone() || window.__ptrForce) &&
     !busy &&
@@ -4763,68 +4860,7 @@ function bindPull() {
     sy = null;
     (cancelAnimationFrame(raf), (raf = 0));
     if (d < 0.5) return wrap.classList.remove("ptr-go");
-    if (d >= FULL) {
-      busy = true;
-      loading = true;
-      haptic(25);
-      el.classList.add("loading");
-      // 1. 停在半空中（頁面留一點空隙），兩個人輕輕左右盪、愛心一直跳 → 這段就是「更新中」
-      cancelAnimationFrame(raf);
-      const t0 = performance.now(),
-        HOLD = 74;
-      let v = 0,
-        lastT = t0;
-      const hold = (now) => {
-        const dt = Math.min(32, now - lastT) / 1000;
-        lastT = now;
-        v += (-(d - HOLD) * 170 - v * 12) * dt;
-        d += v * dt;
-        sway = 9 * Math.sin((now - t0) / 280) * Math.min(1, (now - t0) / 500);
-        draw();
-        raf = requestAnimationFrame(hold);
-      };
-      raf = requestAnimationFrame(hold);
-      // 2. 真的去更新；最少給 0.7 秒（太快會像閃一下），雲端回話了才收尾
-      const minWait = new Promise((r) => setTimeout(r, navigator.onLine ? 700 : 0)); // 沒網路就不用假裝在等
-      try {
-        swReg && swReg.update(); // 有新版本的話，上方會出現「更新」提示
-      } catch (e) {}
-      Promise.all([syncNow(), minWait]).then(([ok]) => {
-        cancelAnimationFrame(raf);
-        raf = 0;
-        loading = false;
-        el.classList.remove("loading");
-        const finish = () => {
-          d = 0;
-          force = "";
-          draw();
-          el.classList.remove("fly");
-          wrap.classList.remove("ptr-go");
-          busy = false;
-          window.__ptrDone = ok ? 1 : -1;
-        };
-        if (!ok) {
-          // 沒網路：難過臉，慢慢縮回去
-          force = "sad";
-          draw();
-          toast("沒有網路，等等再拉一次");
-          return setTimeout(() => spring(0, finish), 450);
-        }
-        // 3. 更新完成：愛心炸開、變愛心眼、被彈上去；動畫跑完才把畫面重畫一次
-        force = "full";
-        haptic(18);
-        burst();
-        el.classList.add("fly");
-        spring(-140, () => {
-          finish();
-          renderVer++;
-          renderAll();
-          prerenderIdle(); // 其他分頁也趁空檔先畫好，切過去才不會卡
-          toast("都是最新的了");
-        });
-      });
-      return;
-    }
+    if (d >= FULL) return run();
     spring(0);
   };
   document.addEventListener("touchend", end, { passive: true });
@@ -12055,8 +12091,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     .catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController) return;
-    const bar = $("updateBar");
-    if (bar) bar.hidden = false;
+    showUpdateBar();
   });
 }
 if ($("updateNow")) {
@@ -12065,9 +12100,20 @@ if ($("updateNow")) {
       toast("正在上傳資料，等上方顯示「兩人同步中」再更新喔");
       return;
     }
-    location.reload();
+    // 跟下拉更新同一段動畫：吊著晃 → 換新版 → 彈上去
+    window.__ptrRun ? window.__ptrRun() : location.reload();
   };
 }
+// 有新版本：上面掉下一塊用兩條繩子吊著的牌子，兩個小人在上面很興奮
+function showUpdateBar() {
+  window.__updReady = true;
+  const bar = $("updateBar");
+  if (!bar || !bar.hidden) return;
+  const pals = bar.querySelector(".ub-pals");
+  if (pals) pals.innerHTML = face(NAMES[0], { mood: "excited" }) + face(NAMES[1], { mood: "excited" }); // esc-ok: 自己畫的角色
+  bar.hidden = false;
+}
+window.__showUpdate = showUpdateBar;
 let capEditing = "";
 // 想你（以前叫討抱抱）：功能表點了或按住首頁的「想你」跳出卡片；可以點常用的話，或自己寫一句；已經在等對方時改成顯示等待中、可以收回
 function renderHugPop() {

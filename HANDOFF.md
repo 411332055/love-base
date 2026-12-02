@@ -424,3 +424,7 @@
 - 同時 syncNow()：disableNetwork→enableNetwork→done 集合 limit(1).get({source:"server"}) 回來才算完成（再等 250ms 讓新資料畫上去），最多 8 秒；正在上傳就不斷線（等 0.6 秒）。也順便 swReg.update()。最少 0.7 秒。
 - 完成：愛心炸開、愛心眼、彈上去 → renderAll＋prerenderIdle＋「都是最新的了」。沒網路：難過臉縮回去＋「沒有網路，等等再拉一次」（不等 0.7 秒）。
 - 測試：__ptrDone 1＝成功、-1＝沒網路。
+
+## v325 新版本提示配合下拉動畫
+- #updateBar 改成兩條虛線繩子吊下來的牌子（ubDrop 掉下來彈兩下），左邊兩個興奮的小人、「基地有新版了／點一下或往下拉」、「更新」。showUpdateBar() 設 window.__updReady。
+- bindPull 拆成 startHold / flyAway / run，window.__ptrRun 給「更新」按鈕用。有新版（且沒在上傳）：吊著晃 0.9 秒 → sessionStorage love-base-upd → reload；新頁面 bindPull 看到旗子就從 HOLD 開始吊著，load 後 0.7 秒愛心炸開彈上去＋「更新好了，現在是新版」。下拉時剛好抓到新版也直接換。

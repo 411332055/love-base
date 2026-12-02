@@ -1858,3 +1858,15 @@ html::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 /* 只點名真的在動的那幾種（角色的 svg/g、兩個按鈕的光），開關時瀏覽器才不用把整頁重算一遍 */
 .wrap.ptr-go{will-change:transform}
 .wrap.ptr-go svg,.wrap.ptr-go g,.wrap.ptr-go .has::after,.wrap.ptr-go .title-ic::after{animation-play-state:paused}
+/* 新版本的牌子：兩條虛線繩子把它吊下來（跟下拉更新同一種繩子），掉下來時彈兩下 */
+.update-bar{position:relative;overflow:visible;padding:9px 10px 9px 12px;margin-top:26px;animation:ubDrop .7s cubic-bezier(.3,1.5,.5,1) both}
+.update-bar::before,.update-bar::after{content:"";position:absolute;bottom:100%;width:2px;height:90px;background:repeating-linear-gradient(to bottom,color-mix(in srgb,var(--pink) 85%,var(--fg)) 0 6px,transparent 6px 10px);pointer-events:none}
+.update-bar::before{left:22%}.update-bar::after{right:22%}
+.update-bar .ub-pals{display:flex;flex:none;margin-right:2px}
+.update-bar .ub-pals .av svg{width:30px;height:33px}
+.update-bar .ub-pals .av+.av{margin-left:-6px}
+.update-bar .ub-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.update-bar .ub-t small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.update-bar .btn{flex:none}
+@keyframes ubDrop{0%{transform:translateY(-140%)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.update-bar{animation:none}}
