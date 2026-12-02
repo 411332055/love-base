@@ -16,6 +16,35 @@ function mapOf(st) {
   const p = placeOf(st);
   return p ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p) : "";
 }
+// 從 Google 地圖「分享」或「複製連結」拿到的文字裡找出連結和店名
+// （Android 分享出來是「店名\n地址\n連結」，只複製連結就只有網址，店名就空著）
+function mapFromShare(raw) {
+  const s = String(raw || ""),
+    m = s.match(MAPS_RE);
+  if (!m) return null;
+  const name =
+    s
+      .split(/\n/)
+      .map((l) => l.replace(MAPS_RE, "").trim())
+      .find((l) => l && !/^[\d★☆·.,\s]+$/.test(l)) || "";
+  return { url: m[0], name: name.slice(0, 40) };
+}
+// 「貼上地圖」：讀剪貼簿裡的 Google 地圖連結（iPhone 會先跳一個「貼上」讓人按）；沒有就說怎麼做
+async function readMapClip() {
+  let raw = "";
+  try {
+    raw = await navigator.clipboard.readText();
+  } catch (e) {
+    toast("沒辦法讀剪貼簿：長按輸入框，選「貼上」也可以", 3500);
+    return null;
+  }
+  const r = mapFromShare(raw);
+  if (!r) toast("剪貼簿裡沒有地圖連結：在 Google 地圖按「分享」→「複製連結」再回來", 3500);
+  return r;
+}
+const CAN_PASTE = !!navigator.clipboard?.readText;
+const PASTE_MAP_IC =
+  '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 5h2a2 2 0 0 1 2 2v2"/><path d="M9 3m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M17 21.5l-2.8 -2.8a3.5 3.5 0 1 1 5.6 0z"/></svg>';
 function routeOf(stops) {
   const ss = (stops || []).filter(placeOf).slice(0, 10),
     ps = ss.map(placeOf);
@@ -173,9 +202,10 @@ function mutateStops(d, fn) {
     updDoc("dates", d.id, { stops: localNext });
   });
 }
-function addWishToDate(d, w) {
+// text：從地圖找到地方時是「想做的事｜店名 連結」，不給就是想做的事本身
+function addWishToDate(d, w, text) {
   if ((d.stops || []).some((st) => st.wish === w.id)) return toast("這個願望已經在行程裡了");
-  const item = { id: newStopId(), t: "", text: String(w.text || ""), wish: w.id };
+  const item = { id: newStopId(), t: "", text: text || String(w.text || ""), wish: w.id };
   mutateStops(d, (cur) => (cur.some((st) => st.wish === w.id) ? cur : insertStop(cur, item)));
   toast(`🗓️ 排進 ${mdw(d.date)} 的約會了`);
 }
@@ -197,7 +227,9 @@ function fillDatePicker(b) {
   const box = document.createElement("div");
   box.className = "date-choose";
   box.innerHTML =
-    (ds.length ? "<span>排進哪一次？</span>" : "") +
+    (ds.length
+      ? `<span>${wishMapPlace[w.id] ? `「${esc(placeOf({ text: wishMapPlace[w.id] }).slice(0, 24))}」` : ""}排進哪一次？</span>`
+      : "") +
     ds
       .map(
         (d) =>
@@ -210,9 +242,11 @@ function fillDatePicker(b) {
   box.querySelectorAll("[data-did]").forEach(
     (x) =>
       (x.onclick = () => {
-        const d = store.dates.find((y) => y.id === x.dataset.did);
+        const d = store.dates.find((y) => y.id === x.dataset.did),
+          text = wishMapPlace[w.id];
         wishDateOpen = null;
-        if (d) addWishToDate(d, w);
+        delete wishMapPlace[w.id];
+        if (d) addWishToDate(d, w, text);
       }),
   );
   box.querySelector("[data-new]").onclick = () => {
@@ -274,7 +308,8 @@ bindForm(
       return null;
     }
     const w = pendingWish && store.wishes.find((x) => x.id === pendingWish);
-    const stops = w ? [{ id: newStopId(), t: "", text: String(w.text || ""), wish: w.id }] : [];
+    const stops = w ? [{ id: newStopId(), t: "", text: wishMapPlace[w.id] || String(w.text || ""), wish: w.id }] : [];
+    if (w) delete wishMapPlace[w.id];
     return {
       c: "dates",
       doc: { date, title: $("dnTitle").value.trim(), stops, done: false, by: myName(), at: nowIso() },
@@ -435,7 +470,10 @@ function renderDates() {
         : `<p class="dc-empty">還沒有行程，從下面加第一站。可以打地點、要做的事，或貼 Google 地圖的分享連結。</p>`) +
       `<form class="stop-add" data-did="${esc(d.id)}" autocomplete="off">` +
       `<label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label>` +
-      `<input name="x" maxlength="80" required placeholder="加一站" aria-label="下一站（地點、要做的事，或 Google 地圖連結）">` +
+      `<input name="x" maxlength="120" required placeholder="加一站" aria-label="下一站（地點、要做的事，或 Google 地圖連結）">` +
+      (CAN_PASTE
+        ? `<button type="button" class="stop-paste" data-pastemap aria-label="貼上 Google 地圖連結">${PASTE_MAP_IC}</button>`
+        : "") +
       `<button class="btn small" type="submit">加入</button></form>` +
       `<div class="date-foot">${routeBtn(d)}<button type="button" class="btn ghost small" data-addcal>${ico("calendar")}加到行事曆</button>` +
       `${d.date <= tk ? `<button type="button" class="btn small" data-memo>${ico("heart")}變成回憶</button>` : ""}</div>` +
@@ -632,6 +670,18 @@ function renderDates() {
     f.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" && (ev.isComposing || ev.keyCode === 229)) ev.preventDefault();
     });
+    // 貼上地圖：店名＋連結放進輸入框（顯示時只看得到店名），已經打了字就接在後面，再按「加入」
+    const pb = f.querySelector("[data-pastemap]");
+    if (pb)
+      pb.onclick = async () => {
+        const r = await readMapClip();
+        if (!r) return;
+        const x = f.querySelector("[name=x]"),
+          typed = x.value.replace(MAPS_RE, "").trim();
+        x.value = `${typed || r.name} ${r.url}`.trim();
+        x.focus({ preventScroll: true });
+        haptic(10);
+      };
     f.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const d = dOf(f),

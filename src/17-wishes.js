@@ -28,6 +28,42 @@ let wFilter = ""; // 清單上方的分類篩選（空的＝全部）
 let catOpen = null; // 正在選分類的那一件
 let wishDateOpen = null; // 正在選要排進哪次約會的那一件（清單重畫時不會自己收起來）
 let wishPicked = null; // 「幫我們挑一件」剛挑到的那一件：閃一下框
+// 從某一件按地圖鈕出去找地方：記著是哪一件（30 分鐘內回來，那一件下面問「找到地方了嗎？」）
+const MAP_BACK_KEY = "love-base-map-wish",
+  MAP_BACK_MS = 30 * 60 * 1000;
+const wishMapPlace = {}; // 貼上的地點，還沒選要排進哪次約會：{ 想做的事 id: "想做的事｜店名 連結" }
+function mapBackId() {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(MAP_BACK_KEY) || "null");
+    return v && Date.now() - v.at < MAP_BACK_MS ? v.id : null;
+  } catch (e) {
+    return null;
+  }
+}
+function setMapBack(id) {
+  try {
+    if (id) sessionStorage.setItem(MAP_BACK_KEY, JSON.stringify({ id, at: Date.now() }));
+    else sessionStorage.removeItem(MAP_BACK_KEY);
+  } catch (e) {}
+}
+// 貼上地圖連結 → 變成「想做的事｜店名」：已經排進約會就直接改那一站，還沒排就問要排進哪一次
+async function wishPasteMap(w) {
+  const r = await readMapClip();
+  if (!r) return;
+  setMapBack(null);
+  const text = `${w.text}${r.name && r.name !== w.text ? "｜" + r.name : ""} ${r.url}`;
+  const d = wishDates(w.id)[0];
+  if (d) {
+    mutateStops(d, (cur) => cur.map((st) => (st.wish === w.id ? { ...st, text } : st)));
+    toast(`📍 ${mdw(d.date)} 那一站換成你找的地方了`);
+    renderWishes();
+    return;
+  }
+  wishMapPlace[w.id] = text;
+  wishDateOpen = w.id;
+  catOpen = null;
+  renderWishes();
+}
 function renderWCatPick() {
   const box = $("wCatPick"),
     open = store.wishes.filter((w) => !w.done);
@@ -109,6 +145,7 @@ function renderWishes() {
       : v;
   };
   // 一行一件：分類圖示｜內容（下面一小行：誰寫的、排進哪次約會／哪天做過）｜地圖｜排進約會
+  const back = CAN_PASTE ? mapBackId() : null;
   const item = (w) => {
     const pd = !w.done && wishDates(w.id)[0],
       [place, mapCat] = mapQuery(w);
@@ -124,7 +161,7 @@ function renderWishes() {
           : "") +
       `</span></span>` +
       (place && !w.done
-        ? `<a class="w-act w-map" data-wc="${mapCat}" href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(place))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖找「${esc(place)}」">${ico("pin")}</a>`
+        ? `<a class="w-act w-map" data-wc="${mapCat}" data-wmap="${esc(w.id)}" href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(place))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖找「${esc(place)}」">${ico("pin")}</a>`
         : "") +
       (w.done
         ? isDay(w.doneDate)
@@ -132,6 +169,11 @@ function renderWishes() {
           : ""
         : `<button type="button" class="w-act w-plan" data-todate="${esc(w.id)}" aria-label="排進約會"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 21h-6.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M16 19h6"/><path d="M19 16v6"/></svg></button>`) +
       `<div class="wish-extra">` +
+      (back === w.id && !w.done && catOpen !== w.id && wishDateOpen !== w.id
+        ? `<div class="map-back">${ico("pin")}<span>找到地方了嗎？在 Google 地圖按「分享」→「複製連結」</span>` +
+          `<button type="button" class="btn small" data-wpaste="${esc(w.id)}">貼上</button>` +
+          `<button type="button" class="btn ghost small" data-wnoback>不用了</button></div>`
+        : "") +
       (catOpen === w.id
         ? `<div class="idea-cats cat-pick">${Object.entries(WCAT)
             .map(
@@ -169,7 +211,28 @@ function renderWishes() {
     (b) =>
       (b.onclick = () => {
         wishDateOpen = wishDateOpen === b.dataset.todate ? null : b.dataset.todate;
+        if (!wishDateOpen) delete wishMapPlace[b.dataset.todate];
         catOpen = null;
+        renderWishes();
+      }),
+  );
+  box.querySelectorAll("[data-wmap]").forEach((a) =>
+    a.addEventListener("click", () => {
+      setMapBack(a.dataset.wmap);
+      setTimeout(renderWishes, 400); // 回來時那一件下面就有「貼上」
+    }),
+  );
+  box.querySelectorAll("[data-wpaste]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const w = store.wishes.find((x) => x.id === b.dataset.wpaste);
+        if (w) wishPasteMap(w);
+      }),
+  );
+  box.querySelectorAll("[data-wnoback]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        setMapBack(null);
         renderWishes();
       }),
   );

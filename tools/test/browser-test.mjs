@@ -258,7 +258,7 @@ for (const [theme, width] of [
     const addStop = async (x, t = "") => {
       await page.fill(`${card} .stop-add [name=x]`, x);
       if (t) await page.fill(`${card} .stop-add [name=t]`, t);
-      await page.click(`${card} .stop-add button`);
+      await page.click(`${card} .stop-add [type=submit]`);
       await page.waitForTimeout(300);
     };
     await addStop("看電影");
@@ -504,6 +504,34 @@ for (const [theme, width] of [
         return { ok: !!row?.querySelector(".date-choose"), id: row?.querySelector("[data-todate]")?.dataset.todate };
       });
       if (picked.id) await page.click(`#wishList [data-todate="${picked.id}"]`); // 再按一次收起來
+      // v366：按地圖鈕出去找地方 → 回來那一件下面問「找到地方了嗎？」→ 貼上 Google 地圖分享的文字 → 選約會 → 那一站是「想做的事｜店名」
+      const SHARE = "鬆餅屋 Pancake\n台北市大安區某某路 1 號\nhttps://maps.app.goo.gl/abc123";
+      await page.evaluate((t) => {
+        Object.defineProperty(navigator.clipboard, "readText", { value: async () => t, configurable: true });
+        const a = document.querySelector('#wishList [data-wmap="w1"]');
+        a.addEventListener("click", (e) => e.preventDefault(), { once: true }); // 測試不要真的開地圖
+        a.click();
+      }, SHARE);
+      await page.waitForTimeout(700);
+      const backBar = await page.evaluate(() => !!document.querySelector('#wishList [data-wpaste="w1"]'));
+      if (backBar) {
+        await page.click('#wishList [data-wpaste="w1"]');
+        await page.waitForTimeout(300);
+        await page.click(`#wishList .date-choose [data-did="${did}"]`);
+        await page.waitForTimeout(400);
+      }
+      de = await dEntry();
+      const w1Stop = (de?.[1].stops || []).find((st) => st.wish === "w1");
+      // 行程輸入框旁的「貼上地圖」
+      await page.click(`${card} [data-pastemap]`);
+      await page.waitForTimeout(200);
+      const pasted = await page.inputValue(`${card} .stop-add [name=x]`);
+      await page.fill(`${card} .stop-add [name=x]`, "");
+      backBar &&
+      w1Stop?.text === "一起去看日出｜鬆餅屋 Pancake https://maps.app.goo.gl/abc123" &&
+      pasted === "鬆餅屋 Pancake https://maps.app.goo.gl/abc123"
+        ? ok("地圖找到地方回來能一鍵貼上排進約會；行程也能貼上地圖連結")
+        : fail(`地圖貼上不對（回來的提示 ${backBar}，那一站 ${w1Stop?.text}，行程輸入框 ${pasted}）`);
       look.map && look.doMap && look.fab && look.av && look.eat === "鬆餅" && picked.ok
         ? ok("想一起做的事：一行一件有小頭像、每一件都有地圖鈕，右下角圓鈕「幫我們挑一件」會挑一件並問要排進哪次約會")
         : fail(

@@ -806,6 +806,10 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 .wish-extra:empty{display:none}
 .wish-extra .cat-pick,.wish-extra .date-choose{margin-top:8px}
 .wish .cat-pick .del{color:#ff6b8a}
+/* 從地圖鈕出去再回來：問「找到地方了嗎？」 */
+.map-back{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;margin-top:8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--cat-go) 10%,transparent);font-size:12.5px;color:var(--muted)}
+.map-back>svg.ic{width:16px;height:16px;margin:0;color:var(--cat-go)}
+.map-back span{flex:1;min-width:150px}
 /* 往左滑刪除：紅色刪除鈕藏在卡片後面右側 */
 .swipe{position:relative;border-radius:16px;overflow:hidden;isolation:isolate}
 .swipe>.wish{position:relative;z-index:1;transition:transform .28s cubic-bezier(.22,1,.36,1);touch-action:pan-y}
@@ -924,6 +928,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .stop-add{display:flex;gap:8px;align-items:center;padding-top:12px;border-top:.5px dashed var(--line)}
 .stop-add input[name=x]{flex:1;min-width:0}
 .stop-add .btn{flex:none}
+/* 貼上 Google 地圖連結（輸入框旁的小圓鈕） */
+.stop-paste{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:.5px solid var(--line);background:color-mix(in srgb,var(--cat-go) 10%,transparent);color:var(--cat-go);cursor:pointer}
+.stop-paste svg.ic{width:20px;height:20px;margin:0}
 /* 想做的事：一排小膠囊，點一下就排進來 */
 .date-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .date-foot [data-memo]{margin-left:auto}

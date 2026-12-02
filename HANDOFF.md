@@ -5,7 +5,7 @@
 
 **暗號不在這份文件裡，也不可以寫進這個 repo 的任何檔案。** 這個 repo 是公開的，暗號是資料唯一的門鎖。
 
-## 零、目前狀態（2026-12-03，v365；接手先看這段）
+## 零、目前狀態（2026-12-03，v366；接手先看這段）
 
 **一句話**：兩個人（寒冰 Android、夏夏 iPhone）都把網站加到主畫面當 App 用，每天寫日記、傳照片、抽題、排約會、互相「想你」；資料在 Firestore，網站在 GitHub Pages。最近幾十版都在磨「美術」和「流暢度」。
 
@@ -127,7 +127,7 @@
 | 約會（「互動」→「約會」，section id 還是 `wishes`） | `renderDates`、`dateMemory`（變成回憶：排進去的想做的事自動完成，`doneBy`＝約會 id；按「還沒結束」會改回去）、`insertStop`（有時間的照時間插、沒時間的留原位）、`openStop`（點一站才展開改時間／上移／下移／刪除）、`showDateNew`（「＋ 新約會」展開表單）、`migrateWishPlans`（舊的約定日期搬進約會）、`renderDateToday`（今天頁的行程）、`renderPlanNudge`（明天要約會、過期沒變成回憶的提醒）、`datesOn`、`upcomingDates`；內容沒變就不重畫（`datesSig`），重畫時保留正在打的下一站 |
 | 加到行事曆 | `addToCalendar`：手機（Android、iPhone）下載 .ics（提前 2 小時提醒），接著 `openPop("calPop")` 顯示步驟（`#calPopTitle`、`#calSteps`，三星／iPhone 各自的步驟）和「改存到 Google 日曆」（`#calGoogle`）；電腦直接開 Google 日曆新增畫面（網址帶 `ctz=Asia/Taipei`）。`calTimes` 有填時間就從第一站到最後一站多 1 小時，都沒填就是整天。試過 Android intent 直接開三星日曆，Chrome 不准，已放棄 |
 | Google 地圖 | `mapOf`（每站 📍：文字裡有 Google 地圖分享連結就用它，否則用站名搜尋）、`routeOf`（整天路線 `maps/dir/?api=1`，最多 10 站）、`stopName`（顯示時藏起地圖連結只留店名）；不用 API 金鑰 |
-| 想一起做的事 | `renderWishes`、分類 `WCAT`／`catOf`／`catIco`、`renderWCatPick`（清單上方的分類篩選）、`catOpen`（點左邊圖示展開分類選擇 `.cat-pick`）、`wishDates`（排進了哪幾次約會）、`wishDateOpen`＋`fillDatePicker`（右邊日曆鈕「排進約會」，清單重畫也不會收起來）、右下角紫色圓鈕「挑一件」`#wPick`（`.fab.pick-fab`，跟想你愛心共用 `.fab`，只在約會那頁出現）（從還沒排的隨機挑一件）、每一件都有 Google 地圖鈕 `.w-map`（搜什麼看 `mapQuery`：「吃鬆餅」搜「鬆餅」、「一起拼拼圖」搜「拼拼圖」）；一行一件，誰寫的用小頭像；改字、刪除在點分類圖示打開的那排；不能直接打勾，只能靠約會「變成回憶」完成 |
+| 想一起做的事 | `renderWishes`、分類 `WCAT`／`catOf`／`catIco`、`renderWCatPick`（清單上方的分類篩選）、`catOpen`（點左邊圖示展開分類選擇 `.cat-pick`）、`wishDates`（排進了哪幾次約會）、`wishDateOpen`＋`fillDatePicker`（右邊日曆鈕「排進約會」，清單重畫也不會收起來）、右下角紫色圓鈕「挑一件」`#wPick`（`.fab.pick-fab`，跟想你愛心共用 `.fab`，只在約會那頁出現）（從還沒排的隨機挑一件）、每一件都有 Google 地圖鈕 `.w-map`（按了記在 sessionStorage `love-base-map-wish`，30 分鐘內回來那一件下面問「找到地方了嗎？」，按「貼上」→ `wishPasteMap` → 選約會，那一站是「想做的事｜店名 連結」）（搜什麼看 `mapQuery`：「吃鬆餅」搜「鬆餅」、「一起拼拼圖」搜「拼拼圖」）；一行一件，誰寫的用小頭像；改字、刪除在點分類圖示打開的那排；不能直接打勾，只能靠約會「變成回憶」完成 |
 | 月曆、回顧、回憶書 | `renderCalendar`、`renderCalDetail`（月曆下面那一天，內容由 `dayDetailHtml` 畫）、`renderMemories`（回顧頁只剩 `renderChart` 幸福指數曲線〔7 天／30 天／90 天／全部，超過 60 天改每週平均〕和 `renderMonth` 月度回顧）、`renderBook`、`renderBookShell` |
 | 浮動卡片（今天頁功能表） | `openPop`／`closePop`（返回鍵只關卡片）、功能表 `#menuPop`；一週前的今天 `onThisDayHits`／`renderOnThisDay`／`renderTodayFlashback`；抽一個回憶 `drawGacha`；時光膠囊 `openCapsule`／`renderCapsules`／`renderCapNudge`；看這一天 `openDay`／`renderDayPop` |
 | 每週回顧（月曆頁） | `renderSundayReview`（星期日寫這週回顧，`#todayBox`）、`renderWeekRecap`（這週的你們）、`renderReviewsPast`（以前的回顧） |
