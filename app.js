@@ -2803,8 +2803,8 @@ let carryArt = "";
 function upHtml(prog) {
   if (!carryArt)
     carryArt =
-      `<span class="carry" aria-hidden="true"><span class="cr-p a">${face(NAMES[0], { mood: "excited", deco: "" })}</span>` +
-      `<span class="cr-ph">${ico("photo")}</span><span class="cr-p b">${face(NAMES[1], { mood: "excited", deco: "" })}</span></span>`;
+      `<span class="carry" aria-hidden="true"><span class="cr-p a">${face(NAMES[0], { mood: "excited" })}</span>` +
+      `<span class="cr-ph">${ico("photo")}</span><span class="cr-p b">${face(NAMES[1], { mood: "excited" })}</span></span>`;
   return carryArt + `<span>${prog ? `上傳中 ${esc(prog)}` : "上傳中"}…</span>`;
 }
 // 上傳一張照片（每日照片和日記照片共用）：壓縮後存原圖到 pics、縮圖和說明到 photos
@@ -4349,13 +4349,11 @@ function subPhotos() {
 
 const NAME_KEY = "love-base-name",
   NAMES = ["寒冰", "夏夏"];
-// 兩個人的小頭像：寒冰是有表情的小冰塊（冰藍色）、夏夏是頭上長小芽的小臉（綠色），線條風格跟其他圖示一樣
+// 兩個人的小頭像（日記署名、表情回應、回顧）：也是小角色，戴著換裝間選的配件和節日裝扮（不會動、點了也不會跳）
 const avatar = (n) =>
-  n === NAMES[1]
-    ? `<svg class="ic who who2" viewBox="0 0 24 24" aria-hidden="true">${useIco("av-leaf")}</svg>`
-    : n === NAMES[0]
-      ? `<svg class="ic who" viewBox="0 0 24 24" aria-hidden="true">${useIco("av-ice")}</svg>`
-      : "";
+  NAMES.includes(n)
+    ? face(n).replace('<span class="av ', '<span aria-hidden="true" class="av av-mini ').replace(' role="img"', "")
+    : "";
 function myName() {
   return lsGet(NAME_KEY);
 }
@@ -4366,7 +4364,8 @@ const AV_PINK = "#ff5c93";
 function face(n, o = {}) {
   const ice = n === NAMES[0],
     mood = o.mood || "normal",
-    deco = o.deco || "",
+    // 節日裝扮（12 月聖誕帽和圍巾、生日帽…）沒指定就自動戴上，整個網站的小角色都一樣
+    deco = o.deco === undefined ? avDeco(n) : o.deco || "",
     // 配件可以同時戴好幾件（帽子、髮飾、眼鏡、脖子各一件），存成用逗號隔開的字串
     wl = String(o.wear === undefined ? avWear(n) : o.wear || "")
       .split(",")
@@ -4674,7 +4673,7 @@ function renderWardrobe() {
     bName = (id) => (BADGES.find((b) => b[0] === id) || [, , ""])[2];
   const html =
     `<div class="row between"><h3>換裝間</h3><small class="sub">帽子、髮飾、眼鏡、脖子各可以戴一件</small></div>` +
-    `<div class="wd-stage"><div class="wd-me${wdDebut ? " debut" : ""}">${face(me, { mood: "happy", deco: "" })}<b>${esc(me)}（我）</b></div><div>${face(other, { mood: "happy", deco: "" })}<b>${esc(other)}</b></div></div>` +
+    `<div class="wd-stage"><div class="wd-me${wdDebut ? " debut" : ""}">${face(me, { mood: "happy" })}<b>${esc(me)}（我）</b></div><div>${face(other, { mood: "happy" })}<b>${esc(other)}</b></div></div>` +
     `<div class="wd-items" role="group" aria-label="選配件">` +
     `<button type="button" class="wd-it" data-wear="" aria-pressed="${!cur}">${face(me, { wear: "", deco: "" })}<span>全部拿下</span></button>` +
     WEAR.map(([id, label, badge]) =>
@@ -5131,9 +5130,7 @@ function bindPull() {
   el.setAttribute("aria-hidden", "true");
   // 三種表情先畫好、拉的時候只切換（不在拉的途中重畫角色）；繩子是會被拉長的虛線（只用 transform，不重畫）
   const moods = (n) =>
-    ["normal", "excited", "love"]
-      .map((m) => `<span class="pm pm-${m}">${face(n, { mood: m, deco: "" })}</span>`)
-      .join("");
+    ["normal", "excited", "love"].map((m) => `<span class="pm pm-${m}">${face(n, { mood: m })}</span>`).join("");
   if (!reuse)
     el.innerHTML =
       `<i class="ptr-r r1"></i><i class="ptr-r r2"></i><i class="ptr-r r3"></i><i class="ptr-r r4"></i>` +
@@ -5581,7 +5578,7 @@ function renderPresence() {
     chip.classList.remove("bye");
     if (chip.dataset.who !== other) {
       chip.dataset.who = other;
-      chip.innerHTML = `${face(other, { mood: "happy", deco: "" })}<span><i class="on-dot"></i>${esc(other)}也在</span>`; // esc-ok: 自己畫的角色，名字有 esc
+      chip.innerHTML = `${face(other, { mood: "happy" })}<span><i class="on-dot"></i>${esc(other)}也在</span>`; // esc-ok: 自己畫的角色，名字有 esc
     }
     chip.setAttribute("aria-label", `${other}現在也開著基地`);
     chip.hidden = false;
@@ -8812,7 +8809,7 @@ function renderCalDetail() {
           const v = hs.filter((e) => e.by === n).map((e) => +e.happy),
             sc = v.length ? Math.max(...v) : 0;
           return (
-            `<div class="hp-pal${sc ? "" : " none"}"><b class="num">${sc ? esc(sc) : "–"}</b>${face(n, { mood: sc >= 8 ? "happy" : sc && sc <= 3 ? "sad" : "normal", deco: "" })}` +
+            `<div class="hp-pal${sc ? "" : " none"}"><b class="num">${sc ? esc(sc) : "–"}</b>${face(n, { mood: sc >= 8 ? "happy" : sc && sc <= 3 ? "sad" : "normal" })}` +
             `<span>${esc(n)}</span><i class="hp-bar"><i style="width:${sc * 10}%"></i></i></div>`
           );
         }).join("")}</div>`
@@ -8854,7 +8851,7 @@ function dayDetailHtml(k, where) {
         `${pls.map((d) => `<div class="cal-date"><b>${d.done ? "約會" : "約好要約會"}${d.title ? "：" + esc(d.title) : ""}</b>${stopsHtml(d)}</div>`).join("")}` +
         `${ws.map((w) => `<div class="cal-tag cal-ok">${ico("check")}<span>一起做到了：${esc(w.text)}</span></div>`).join("")}` +
         `${caps.map((c) => `<div class="cal-tag cal-cap">${ico("hourglass")}<span>打開時光膠囊（${esc(nameOf(c.by))}）：${esc(c.text)}</span></div>`).join("")}` +
-        `${miss.length ? `<div class="cal-miss">${miss.map(([n, c]) => `<span>${face(n, { mood: "love", deco: "" })}${esc(n)}想${esc(NAMES.find((x) => x !== n) || "對方")} <b>${c}</b> 次</span>`).join("")}</div>` : ""}` +
+        `${miss.length ? `<div class="cal-miss">${miss.map(([n, c]) => `<span>${face(n, { mood: "love" })}${esc(n)}想${esc(NAMES.find((x) => x !== n) || "對方")} <b>${c}</b> 次</span>`).join("")}</div>` : ""}` +
         `${ps.length ? `<div class="wall-grid">${ps.map((p) => photoBtn(p, "")).join("")}</div>` : ""}</article>`
       : "") +
     rs
@@ -11512,7 +11509,7 @@ bindForm(
 // 「對方今天寫了日記」那則提醒：前面放對方的小頭像
 const nudgePal = () => {
   try {
-    return face(NAMES.find((n) => n !== myName()) || NAMES[1], { mood: "happy", deco: "" });
+    return face(NAMES.find((n) => n !== myName()) || NAMES[1], { mood: "happy" });
   } catch (e) {
     return ico("heart");
   }
