@@ -6330,11 +6330,10 @@ const stopRow = (st, inner = "") =>
   `<span class="tl-t">${esc(st.t || "")}</span><span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}${inner}`;
 const stopsHtml = (d) =>
   (d.stops || []).length ? `<ol class="stops tl">${d.stops.map((st) => `<li>${stopRow(st)}</li>`).join("")}</ol>` : "";
-// 約會卡左上角的撕頁日曆：上面色帶寫月份（兩個小孔像釘在日曆上），中間大大的日期，下面星期（週末換色）
+// 約會卡左上角的日期：像 iPhone 日曆圖示，上面小小的星期（粉紅），中間大日期，下面月份
 const dayBlock = (k, input = "") => {
-  const d = fromKey(k),
-    w = d.getDay();
-  return `<label class="dc-day"><i class="dc-m">${d.getMonth() + 1}月</i><b>${d.getDate()}</b><span${w === 0 || w === 6 ? ' class="we"' : ""}>週${"日一二三四五六"[w]}</span>${input}</label>`;
+  const d = fromKey(k);
+  return `<label class="dc-day"><span class="dc-w">週${"日一二三四五六"[d.getDay()]}</span><b>${d.getDate()}</b><span class="dc-m">${d.getMonth() + 1} 月</span>${input}</label>`;
 };
 let openStop = null; // 點開編輯的那一站（重畫後維持打開）
 let datesSig = "",
@@ -6647,6 +6646,14 @@ function addToCalendar(d) {
   const t = calTimes(d),
     title = "約會" + (d.title ? "：" + d.title : ""),
     details = calDetails(d);
+  const u = new URLSearchParams({
+    action: "TEMPLATE",
+    text: title,
+    dates: `${t.start}/${t.end}`,
+    details,
+    ctz: "Asia/Taipei",
+  });
+  const gUrl = "https://calendar.google.com/calendar/render?" + u.toString();
   // iPhone、Android 都下載行事曆檔（.ics）：iPhone 直接問要不要加入；Android 點開就用三星日曆加入
   // （試過用 Android 的「新增行程」指令直接開日曆 App，但 Chrome 不准網頁開那個畫面，只會退回網頁）
   if (isIOS || /Android/i.test(navigator.userAgent)) {
@@ -6676,17 +6683,21 @@ function addToCalendar(d) {
       .filter(Boolean)
       .join("\r\n");
     downloadBlob(`約會-${d.date}.ics`, new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-    if (!isIOS) toast("下載好了，點開檔案選「三星日曆」就加進去了");
+    // Android 的網頁不能自己打開下載的檔案（瀏覽器規定），只能請人點一下：跳出步驟說明
+    if (!isIOS) {
+      const file = `約會-${d.date}.ics`;
+      $("calSteps").innerHTML =
+        `<li>${ico("download")}<span>下載好了：<b>${esc(file)}</b></span></li>` +
+        `<li>${ico("bell")}<span>從上面滑下通知列，點這個檔案</span></li>` +
+        `<li>${ico("calendar")}<span>選「三星日曆」，按儲存</span></li>`;
+      $("calGoogle").onclick = () => {
+        closePop("calPop");
+        window.open(gUrl, "_blank", "noopener");
+      };
+      openPop("calPop");
+    }
     return;
   }
-  const u = new URLSearchParams({
-    action: "TEMPLATE",
-    text: title,
-    dates: `${t.start}/${t.end}`,
-    details,
-    ctz: "Asia/Taipei",
-  });
-  const gUrl = "https://calendar.google.com/calendar/render?" + u.toString();
   window.open(gUrl, "_blank", "noopener");
 }
 // 今天頁：今天有約會就把行程放在最上面

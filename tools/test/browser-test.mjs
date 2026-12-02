@@ -488,7 +488,9 @@ for (const [theme, width] of [
       URL.createObjectURL = oc;
       HTMLAnchorElement.prototype.click = click;
       delete navigator.userAgent;
-      return blob ? await blob.text() : "";
+      const popOk = !document.getElementById("calPop").hidden && document.querySelectorAll("#calSteps li").length === 3;
+      document.querySelector("#calPop [data-popclose]").click();
+      return popOk && blob ? await blob.text() : "";
     }, card);
     calIcs.includes("BEGIN:VEVENT") && calIcs.includes("DTSTART:") && calIcs.includes("BEGIN:VALARM")
       ? ok("約會加到行事曆（Android）：下載 .ics，三星日曆點開就能加")
