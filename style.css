@@ -1829,12 +1829,16 @@ html::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 .ptr-h .hf{fill:#ff5c93}
 .ptr-h::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,rgba(255,92,147,.55),transparent 65%);opacity:0;transition:opacity .2s}
 .ptr2.full .ptr-h::before{opacity:1}
-.ptr2.full .ptr-h svg{animation:ptrBeat .7s ease-in-out infinite}
+/* 拉滿那一下：愛心「啵」一下、兩個人開心抖一抖（iPhone 不能震動，靠畫面告訴她可以放開了） */
+.ptr2.full .ptr-h svg{animation:ptrPop .38s cubic-bezier(.3,1.6,.5,1),ptrBeat .7s ease-in-out .38s infinite}
+.ptr2.full .ptr-p .av svg{animation:ptrWig .4s ease-in-out}
+@keyframes ptrPop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+@keyframes ptrWig{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg) translateY(-3px)}50%{transform:rotate(10deg)}75%{transform:rotate(-6deg)}}
 @keyframes ptrBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
 .ptr2.fly .ptr-h{opacity:0!important;transition:opacity .15s}
 .ptr-bit{position:fixed;z-index:31;pointer-events:none;color:#ff5c93}
 .ptr-bit svg.ic{width:16px;height:16px;margin:0;fill:#ff5c93}
-@media (prefers-reduced-motion:reduce){.ptr2.full .ptr-h svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.ptr2.full .ptr-h svg,.ptr2.full .ptr-p .av svg{animation:none}}
 /* 拉的時候整頁跟著往下，空出來的地方讓兩個人吊著 */
 :root.ptr-ready .wrap{will-change:transform}
 @media (display-mode:standalone){html,body{overscroll-behavior-y:none}}

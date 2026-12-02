@@ -4749,7 +4749,22 @@ function bindPull() {
       burst();
       el.classList.add("fly");
       // 被彈上去：飛出畫面頂端，然後重新整理
-      spring(-140, () => (window.__ptrForce ? (window.__ptrDone = 1) : location.reload()));
+      // 被彈上去之後原地更新（不整頁重開，不用等、不會閃白）；動畫跑完才重畫，免得重畫時卡到動畫
+      spring(-140, () => {
+        d = 0;
+        draw();
+        el.classList.remove("fly");
+        R.classList.remove("ptr-ready");
+        renderVer++;
+        renderAll();
+        prerenderIdle(); // 其他分頁也趁空檔先畫好，切過去才不會卡
+        try {
+          swReg && swReg.update(); // 有新版本的話，上方會出現「更新」提示
+        } catch (e) {}
+        toast("都是最新的了");
+        busy = false;
+        window.__ptrDone = 1;
+      });
       return;
     }
     spring(0);
