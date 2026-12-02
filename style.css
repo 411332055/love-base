@@ -529,6 +529,13 @@ mark.hl{background:color-mix(in srgb,var(--gold) 42%,transparent);color:inherit;
 :root[data-dir=f] .wrap>section.current{animation-name:secInF}
 :root[data-dir=b] .wrap>section.current{animation-name:secInB}
 .wrap>section.current.settled{animation:none}
+/* 換頁：卡片一張接一張往上浮出來（最多錯開 0.12 秒） */
+.wrap>section.current:not(.settled)>*{animation:cardIn .34s cubic-bezier(.22,1,.36,1) both}
+.wrap>section.current:not(.settled)>:nth-child(2){animation-delay:.035s}
+.wrap>section.current:not(.settled)>:nth-child(3){animation-delay:.07s}
+.wrap>section.current:not(.settled)>:nth-child(4){animation-delay:.1s}
+.wrap>section.current:not(.settled)>:nth-child(n+5){animation-delay:.12s}
+@keyframes cardIn{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>.log,details.rules[open]>ol{animation:foldIn .2s cubic-bezier(.22,1,.36,1)}
 .wrap>section:not(.current){display:none}
 /* 沒在看的分頁：支援的瀏覽器改成「排好版藏起來」（content-visibility），切過去不用從頭排版；不支援的（舊 iPhone）照舊 display:none */
@@ -1962,3 +1969,40 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 @keyframes dpHop{0%,100%{transform:none}40%{transform:translateY(-7px) scale(1.08)}70%{transform:translateY(1px) scale(.97)}}
 @keyframes dpHeart{0%,100%{transform:scale(1)}45%{transform:scale(1.38)}}
 @media (prefers-reduced-motion:reduce){.date-pals,.date-pals.hop .av,.date-pals.hop .dp-mid svg.ic{animation:none!important}}
+/* 設定頁最下面：網站有沒有出錯 */
+.err-log{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px auto 0;font-size:12px;color:var(--muted);text-align:center;max-width:32em}
+.err-log.ok{flex-direction:row;justify-content:center}
+.err-log svg.ic{width:14px;height:14px;margin:0 4px 0 0;vertical-align:-2px}
+.err-log.ok svg.ic{color:var(--ok,#34c759)}
+.err-log b{color:var(--fg);font-size:12.5px}
+.err-log b svg.ic{color:var(--pink)}
+.err-log span{word-break:break-all;line-height:1.5}
+.err-log .btn{margin-top:4px}
+/* 大圖從縮圖長出來：長的時候不要另外的縮放進場；關掉時背景和按鈕先淡掉 */
+.lightbox.lb-zoom .stage{animation:none}
+.lightbox.lb-out{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .24s ease}
+.lightbox.lb-out>*:not(.stage),.lightbox.lb-out .stage>*:not(#lbImg){opacity:0;transition:opacity .15s ease}
+/* 拍立得顯影：照片牆的照片第一次出現時從糊、灰、亮慢慢變清楚（只動一次） */
+#wall [data-open] img:not(.dev){opacity:0;filter:blur(8px) saturate(.2) brightness(1.25)}
+#wall [data-open] img.dev{transition:opacity .35s ease,filter .6s ease}
+/* 對方在線上：今天頁最上面卡片的右上角，小角色＋「夏夏也在」＋會呼吸的綠點 */
+.hud{position:relative}
+.online-chip{position:absolute;top:12px;right:12px;z-index:2;display:inline-flex;align-items:center;gap:4px;padding:3px 10px 3px 4px;border-radius:99px;background:var(--glass-bg,var(--sunk));border:.5px solid color-mix(in srgb,#34c759 45%,var(--line));box-shadow:var(--soft-rim);font-size:12px;font-weight:700;color:var(--fg);animation:onIn .45s cubic-bezier(.3,1.5,.5,1) both}
+.online-chip .av svg{width:24px;height:26px;margin:0;transform-origin:60% 90%}
+.online-chip span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.online-chip .on-dot{width:7px;height:7px;border-radius:50%;background:#34c759;will-change:transform,opacity;animation:onDot 2.4s ease-in-out infinite}
+.online-chip.wave .av svg{animation:onWave .9s ease-in-out .35s 2}
+.online-chip.bye{animation:onOut .3s ease forwards}
+@keyframes onIn{0%{opacity:0;transform:translateY(-6px) scale(.6)}100%{opacity:1;transform:none}}
+@keyframes onOut{to{opacity:0;transform:translateY(-6px) scale(.7)}}
+@keyframes onDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6);opacity:.45}}
+@keyframes onWave{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
+/* 窄手機：標題會碰到右上角，「夏夏也在」改排在標題下面那一行 */
+@media (max-width:380px){.online-chip{position:static;order:1;margin:-2px 0 0}.hud-top .status{order:2}}
+/* 晚上了還沒做完：「今天還差什麼」那張卡片排到今天頁最上面 */
+#today.todo-first>.day-card{order:-1}
+/* 用說的寫日記：麥克風在「靈感」旁邊；聽的時候變粉紅、外圈一圈一圈擴散 */
+.say-acts{display:inline-flex;align-items:center;gap:6px}
+.mic-btn.on{color:#fff;background:var(--pink);border-color:var(--pink);position:relative}
+.mic-btn.on::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid var(--pink);will-change:transform,opacity;animation:micRing 1.2s ease-out infinite;pointer-events:none}
+@keyframes micRing{from{transform:scale(1);opacity:.7}to{transform:scale(1.35);opacity:0}}
