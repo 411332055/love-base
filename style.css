@@ -2035,3 +2035,19 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .react-btn small .av.av-mini{margin:0 0 0 1px}
 .react-btn small .av.av-mini svg{width:15px;height:16.5px}
 .rv-who .av.av-mini svg{width:16px;height:17.6px}
+/* 區塊順序：左邊把手按住拖曳 */
+.lay-row{display:flex;align-items:center;gap:6px;touch-action:pan-y;background:var(--sunk);transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .15s}
+.lay-row>span{flex:1;min-width:0}
+.lay-grip{flex:none;display:grid;place-items:center;width:40px;height:44px;margin:-8px 0 -8px -8px;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.lay-grip svg.ic{width:20px;height:20px;margin:0}
+#layoutList.dragging .lay-row{transition:transform .18s cubic-bezier(.22,1,.36,1)}
+#layoutList .lay-row.lifting{position:relative;z-index:3;transition:none;box-shadow:0 10px 24px -8px rgba(0,0,0,.45);cursor:grabbing}
+#layoutList .lay-row.lifting .lay-grip{color:var(--pink)}
+.layout-acts .btn{min-height:36px}
+/* 小按鈕放大一點、看不見的按得到範圍至少 44px */
+.react-more{min-height:34px}
+.react-more::before{content:"";position:absolute;inset:-6px -3px}
+.idea-cat{min-width:36px;min-height:36px;display:inline-grid;place-items:center}
+.idea-cat::before{content:"";position:absolute;inset:-4px}
+#hRange button{min-height:36px}
+#calGrid{touch-action:pan-y;will-change:auto}

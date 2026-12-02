@@ -1335,6 +1335,70 @@ for (const [theme, width] of [
   await ctx.close();
 }
 
+// ===== v356：區塊順序用拖的、月曆左右滑換月 =====
+{
+  const { ctx, page, errors } = await phone();
+  await page.goto(BASE + "#tools");
+  await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+  await go(page, "tools");
+  await page.evaluate(() => {
+    document.getElementById("layoutList").closest("details").open = true;
+    document.getElementById("layoutList").scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  await page.waitForTimeout(300);
+  const order = () =>
+    page.evaluate(() => [...document.querySelectorAll("#layoutList .lay-row")].map((r) => r.dataset.lay).join(","));
+  const before = await order();
+  const g = await page.locator("#layoutList .lay-grip").nth(0).boundingBox(),
+    r2 = await page.locator("#layoutList .lay-row").nth(2).boundingBox();
+  // 用滑鼠拖（pointer 事件，兩種瀏覽器核心都一樣；手指拖也是同一套 pointer 事件）
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) {
+    await page.mouse.move(
+      g.x + g.width / 2,
+      g.y + g.height / 2 + ((r2.y + r2.height / 2 + 4 - g.y - g.height / 2) * i) / 10,
+    );
+    await page.waitForTimeout(20);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(450);
+  const after = await order(),
+    b = before.split(","),
+    want = [b[1], b[2], b[0], ...b.slice(3)].join(",");
+  after === want
+    ? ok("區塊順序：按住把手拖到第 3 列，順序跟著變")
+    : fail(`區塊順序拖曳不對：${before} → ${after}（應該是 ${want}）`);
+  // 月曆左右滑（只有 Chromium 能模擬手指滑；WebKit 沒有這個工具，靠 Android 這套測）
+  if (ENGINE === "chromium") {
+    await go(page, "calendar");
+    await page.waitForTimeout(500);
+    const cdp = await ctx.newCDPSession(page),
+      T = (type, x, y) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] }),
+      cg = await page.locator("#calGrid").boundingBox(),
+      cy = cg.y + cg.height / 2,
+      m0 = await page.evaluate(() => calMonth);
+    const sw = async (a, z) => {
+      await T("touchStart", a, cy);
+      for (let i = 1; i <= 8; i++) {
+        await T("touchMove", a + ((z - a) * i) / 8, cy + 2);
+        await page.waitForTimeout(16);
+      }
+      await T("touchEnd");
+      await page.waitForTimeout(600);
+      return page.evaluate(() => [calMonth, view]);
+    };
+    const [m1, v1] = await sw(330, 60),
+      [m2] = await sw(60, 330);
+    m1 !== m0 && m2 === m0 && v1 === "calendar"
+      ? ok("月曆往左滑換下個月、往右滑換回來，不會換分頁")
+      : fail(`月曆滑動不對：${m0} → ${m1}（分頁 ${v1}）→ ${m2}`);
+  }
+  if (errors.length) fail("v356 拖曳／月曆滑動測試有程式錯誤：" + errors.join(" | "));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failed) {

@@ -107,6 +107,7 @@ const ICONS = {
   chevR: '<path d="M9 6l6 6l-6 6"/>',
   down: '<path d="M12 5l0 14"/><path d="M18 13l-6 6"/><path d="M6 13l6 6"/>',
   up: '<path d="M12 5l0 14"/><path d="M18 11l-6 -6"/><path d="M6 11l6 -6"/>',
+  grip: '<path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" style="stroke-width:3"/>',
   chevD: '<path d="M6 9l6 6l6 -6"/>',
   cake: '<path d="M3 20h18v-8a3 3 0 0 0 -3 -3h-12a3 3 0 0 0 -3 3v8z"/><path d="M3 14.803c.312 .135 .654 .204 1 .197a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1c.35 .007 .692 -.062 1 -.197"/><path d="M12 4l1.465 1.638a2 2 0 1 1 -3.015 .099l1.55 -1.737z"/>',
   play: '<path d="M7 4v16l13 -8z"/>',
@@ -8907,6 +8908,76 @@ bindSeg(
 );
 $("calPrev").onclick = () => shiftCal(-1);
 $("calNext").onclick = () => shiftCal(1);
+// 在月曆格子上左右滑：換上／下個月（月曆跟著手指滑，放開滑出去、新的一個月從另一邊滑進來）
+(() => {
+  const g = $("calGrid");
+  let x0 = null,
+    y0 = 0,
+    dx = 0,
+    axis = "",
+    t0 = 0;
+  g.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length !== 1) return (x0 = null);
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
+      dx = 0;
+      axis = "";
+      t0 = Date.now();
+      g.style.transition = "none";
+    },
+    { passive: true },
+  );
+  // 移動、放開聽在整個頁面上：滑到一半月曆格子剛好重畫（手指下的那格被換掉），手勢也不會斷掉
+  addEventListener(
+    "touchmove",
+    (e) => {
+      if (x0 === null) return;
+      const mx = e.touches[0].clientX - x0,
+        my = e.touches[0].clientY - y0;
+      if (!axis) {
+        if (Math.hypot(mx, my) < 10) return;
+        axis = Math.abs(mx) > Math.abs(my) * 1.2 ? "x" : "y";
+      }
+      if (axis !== "x") return;
+      e.preventDefault();
+      const can = mx < 0 ? !$("calNext").disabled : !$("calPrev").disabled;
+      dx = mx;
+      g.style.transform = `translate3d(${(can ? mx : mx * 0.2).toFixed(1)}px,0,0)`;
+      g.style.opacity = can ? String(Math.max(0.4, 1 - Math.abs(mx) / 500)) : "";
+    },
+    { passive: false },
+  );
+  const end = () => {
+    if (x0 === null) return;
+    x0 = null;
+    if (axis !== "x") return;
+    const dir = dx < 0 ? 1 : -1,
+      can = dir > 0 ? !$("calNext").disabled : !$("calPrev").disabled,
+      fast = Math.abs(dx) > 40 && Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.4,
+      go = can && (Math.abs(dx) > g.offsetWidth * 0.25 || fast);
+    if (!go) {
+      g.style.transition = "transform .25s cubic-bezier(.22,1.22,.36,1),opacity .2s";
+      g.style.transform = g.style.opacity = "";
+      return;
+    }
+    sliderTick();
+    g.style.transition = "transform .14s ease-in,opacity .14s ease-in";
+    g.style.transform = `translate3d(${-dir * g.offsetWidth * 0.5}px,0,0)`;
+    g.style.opacity = "0";
+    setTimeout(() => {
+      shiftCal(dir);
+      g.style.transition = "none";
+      g.style.transform = `translate3d(${dir * g.offsetWidth * 0.4}px,0,0)`;
+      void g.offsetWidth;
+      g.style.transition = "transform .24s cubic-bezier(.22,1,.36,1),opacity .2s";
+      g.style.transform = g.style.opacity = "";
+    }, 140);
+  };
+  addEventListener("touchend", end, { passive: true });
+  addEventListener("touchcancel", end, { passive: true });
+})();
 $("calToday").onclick = () => {
   const tk = key(today());
   calMonth = tk.slice(0, 7);
@@ -10235,35 +10306,22 @@ function applyLayout() {
   if ($(view).hidden) setView("today");
   else renderNav();
 }
+// 區塊順序：按住左邊的把手上下拖到想要的位置（手指、滑鼠都可以）；把手聚焦時鍵盤上下鍵也能移
 function renderLayoutList() {
-  const box = $("layoutList"),
-    last = layout.order.length - 1;
+  const box = $("layoutList");
   box.innerHTML = layout.order
-    .map((id, i) => {
+    .map((id) => {
       const [label] = SEC_META[id],
         off = layout.hidden.includes(id);
       return (
-        `<div class="citem ${off ? "off" : ""}"><span>${ico(SEC_IC[id] || "list")}${label}</span><div class="layout-acts">` +
-        `<button class="btn ghost" type="button" data-move="-1" data-id="${id}" aria-label="${label}` +
-        ` 往前" ${i ? "" : "disabled"}>${ico("up")}</button><button class="btn ghost" type="button" data-move="1" data-id="${id}` +
-        `" aria-label="${label} 往後" ${i < last ? "" : "disabled"}>${ico("down")}</button>` +
+        `<div class="citem lay-row${off ? " off" : ""}" data-lay="${id}">` +
+        `<button type="button" class="lay-grip" aria-label="拖曳排序：${label}（也可以按上下鍵）">${ico("grip")}</button>` +
+        `<span>${ico(SEC_IC[id] || "list")}${label}</span><div class="layout-acts">` +
         `<button class="btn ghost" type="button" data-toggle="${id}" aria-pressed="${off}" aria-label="${off ? "顯示" : "隱藏"}` +
         ` ${label}">${off ? "顯示" : "隱藏"}</button></div></div>`
       );
     })
     .join("");
-  box.querySelectorAll("[data-move]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const id = b.dataset.id,
-          d = +b.dataset.move,
-          i = layout.order.indexOf(id);
-        layout.order.splice(i, 1);
-        layout.order.splice(i + d, 0, id);
-        commitLayout();
-        box.querySelector(`[data-id="${id}"][data-move="${d}"]`)?.focus();
-      }),
-  );
   box.querySelectorAll("[data-toggle]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -10273,6 +10331,87 @@ function renderLayoutList() {
         box.querySelector(`[data-toggle="${id}"]`)?.focus();
       }),
   );
+  box.querySelectorAll(".lay-grip").forEach((g) => {
+    const id = g.parentElement.dataset.lay;
+    g.onkeydown = (ev) => {
+      const d = ev.key === "ArrowUp" ? -1 : ev.key === "ArrowDown" ? 1 : 0,
+        i = layout.order.indexOf(id);
+      if (!d || i + d < 0 || i + d >= layout.order.length) return;
+      ev.preventDefault();
+      layout.order.splice(i, 1);
+      layout.order.splice(i + d, 0, id);
+      commitLayout();
+      box.querySelector(`[data-lay="${id}"] .lay-grip`)?.focus();
+    };
+    g.onpointerdown = (ev) => layDrag(ev, box, g.parentElement);
+  });
+}
+// 拖曳中：拿起來的那一列跟著手指走，其他列滑開讓位；放開才存
+function layDrag(ev, box, row) {
+  if (ev.button > 0) return;
+  ev.preventDefault();
+  const rows = [...box.querySelectorAll(".lay-row")],
+    from = rows.indexOf(row),
+    rects = rows.map((r) => r.getBoundingClientRect()),
+    h = rects[from].height + (rects[1] ? rects[1].top - rects[0].bottom : 0),
+    y0 = ev.clientY;
+  let to = from,
+    raf = 0,
+    dy = 0;
+  row.classList.add("lifting");
+  box.classList.add("dragging");
+  haptic(12);
+  try {
+    row.querySelector(".lay-grip").setPointerCapture(ev.pointerId);
+  } catch (e) {}
+  const paint = () => {
+    raf = 0;
+    row.style.transform = `translate3d(0,${dy.toFixed(1)}px,0)`;
+    const mid = rects[from].top + rects[from].height / 2 + dy;
+    let n = from;
+    rects.forEach((r, i) => {
+      if (i < from && mid < r.top + r.height / 2) n = Math.min(n, i);
+      if (i > from && mid > r.top + r.height / 2) n = Math.max(n, i);
+    });
+    if (n !== to) {
+      to = n;
+      sliderTick();
+    }
+    rows.forEach((r, i) => {
+      if (r === row) return;
+      const shift = from < to && i > from && i <= to ? -h : from > to && i < from && i >= to ? h : 0;
+      r.style.transform = shift ? `translate3d(0,${shift}px,0)` : "";
+    });
+  };
+  const move = (e) => {
+    const first = rects[0].top - rects[from].top,
+      lastR = rects[rects.length - 1].top - rects[from].top;
+    dy = Math.max(first - 8, Math.min(lastR + 8, e.clientY - y0));
+    if (!raf) raf = requestAnimationFrame(paint);
+  };
+  const up = () => {
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", up);
+    removeEventListener("pointercancel", up);
+    cancelAnimationFrame(raf);
+    const id = row.dataset.lay;
+    // 放到新位置：拿起來的那列滑進空位，其他列已經在位置上，滑完才重畫清單
+    row.style.transition = "transform .18s cubic-bezier(.22,1,.36,1)";
+    row.style.transform = `translate3d(0,${(to - from) * h}px,0)`;
+    setTimeout(() => {
+      rows.forEach((r) => (r.style.transform = r.style.transition = ""));
+      row.classList.remove("lifting");
+      box.classList.remove("dragging");
+      if (to !== from) {
+        layout.order.splice(from, 1);
+        layout.order.splice(to, 0, id);
+        commitLayout();
+      }
+    }, 190);
+  };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", up);
+  addEventListener("pointercancel", up);
 }
 function commitLayout() {
   lsSet(LAYOUT_KEY, JSON.stringify(layout));
@@ -11009,7 +11148,7 @@ function inHScroll(el) {
         !$("lightbox").hidden ||
         !$("gate").hidden ||
         ev.target.closest(
-          "select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage,.swipe,.pop-wrap",
+          "select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage,.swipe,.pop-wrap,#calGrid",
         ) ||
         typing() ||
         inHScroll(ev.target)
