@@ -3171,6 +3171,20 @@ function openPhoto(id, list) {
   $("lightbox").hidden = false;
   document.documentElement.classList.add("lb-lock");
   if (wasHidden && lbOriginEl) lbZoomIn(lbOriginEl);
+  // 左右換張時：下面的日期、一句話、回應輕輕淡進來（不是一下子跳掉）
+  if (!wasHidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    ["lbCap", "lbTalk"].forEach((k) =>
+      $(k).animate(
+        [
+          { opacity: 0.15, transform: "translateY(4px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        {
+          duration: 220,
+          easing: "ease-out",
+        },
+      ),
+    );
   lbOriginEl = null;
   if (!cached) loadLbFull(id);
   // 32：左右兩張的原圖馬上在背景一起抓（不用等這張抓完），滑過去時就是清楚的

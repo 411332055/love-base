@@ -2006,3 +2006,11 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .mic-btn.on{color:#fff;background:var(--pink);border-color:var(--pink);position:relative}
 .mic-btn.on::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid var(--pink);will-change:transform,opacity;animation:micRing 1.2s ease-out infinite;pointer-events:none}
 @keyframes micRing{from{transform:scale(1);opacity:.7}to{transform:scale(1.35);opacity:0}}
+/* 大圖下面的工具列：只有自己的照片才有的「寫一句話」「刪除」放兩端，不適用時只變透明、位置留著，
+   中間四顆（珍藏、看這一天、下載、分享）不管看誰的照片都在同一個位置，左右滑換張時不會跳來跳去 */
+.lightbox .lb-act #lbCapEdit{order:0}.lightbox .lb-act #lbFav{order:1}.lightbox .lb-act #lbDay{order:2}
+.lightbox .lb-act #lbSave{order:3}.lightbox .lb-act #lbShare{order:4}.lightbox .lb-act #lbDel{order:5}.lightbox .lb-act #lbRetry{order:6}
+.lightbox .lb-act :is(#lbCapEdit,#lbDel,#lbDay){transition:opacity .2s ease}
+.lightbox .lb-act :is(#lbCapEdit,#lbDel,#lbDay)[hidden]{display:flex!important;visibility:hidden;opacity:0}
+/* 手機（可以左右滑）不用左右箭頭：它們會蓋住照片兩邊；電腦照樣有 */
+@media (hover:none) and (pointer:coarse){.lightbox .nav{display:none!important}}

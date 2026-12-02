@@ -508,3 +508,8 @@
 7. **今天頁照時間排**：`todSlot()` 早上（5～11）先抱抱、白天（11～18）先傳照片、晚上（18～5）先寫日記；做完的沉到下面。晚上還沒做完：`#today.todo-first` 把 `.day-card` 排到最上面。`bootPals` 每 10 分鐘的計時器順便 `renderTodo`。
 8. **用說的寫日記**：「今天想記下的事」旁 `#dMic`（只有支援 SpeechRecognition 的手機才出現），zh-TW、即時打進 `#dSay`，插在離開輸入框前的游標位置（`lastAt`），會觸發 input（草稿照存）；不准用麥克風或服務不能用就提示並藏起按鈕。iPhone 加到主畫面時能不能用要實測。
 - `haptic()`：還沒碰過畫面（`navigator.userActivation.hasBeenActive`）不震（v333）。
+
+## v337 看大圖的工具列和換張
+- 工具列：只有自己的照片才有的「寫一句話」(#lbCapEdit) 放最左、「刪除」(#lbDel) 放最右（CSS order），不適用時 [hidden] 改成 visibility:hidden 留位置；「看這一天」也一樣。中間珍藏／看這一天／下載／分享不管看誰的照片位置都一樣，左右滑換張不再跳。
+- 手機（hover:none、pointer:coarse）不顯示左右箭頭（會蓋住照片兩邊），電腦照樣有。
+- 換張時 #lbCap、#lbTalk 用 WAAPI 淡進來（.22 秒）。
