@@ -3271,7 +3271,8 @@ function lbStep(n) {
 $("lbPrev").onclick = () => lbStep(-1);
 $("lbNext").onclick = () => lbStep(1);
 // 大圖手勢：雙指捏合縮放、連點兩下放大／還原、放大時單指拖曳視角、未放大時左右滑換張與下滑關閉
-let lbResetZoom = () => {};
+let lbResetZoom = () => {},
+  lbKeepTouch = false; // 滑到一半換張時，不要把手指正在做的手勢清掉
 (() => {
   let mode = "",
     x0 = null,
@@ -3304,7 +3305,9 @@ let lbResetZoom = () => {};
   peek.draggable = false;
   peek.hidden = true;
   stage.prepend(peek);
-  let peekDir = 0;
+  let peekDir = 0,
+    switching = false, // 剛放開、正在換成下一張（預覽那張還蓋在中間）：這段時間不能動預覽，不然中間會閃出別張
+    queued = 0; // 換到一半又滑了一次：記下方向，換好再接著換
   const peekGap = () => stage.offsetWidth + 20;
   function setPeek(dir) {
     if (dir === peekDir) return;
@@ -3345,8 +3348,10 @@ let lbResetZoom = () => {};
       zScale > 1 ? `translate3d(${zX.toFixed(1)}px,${zY.toFixed(1)}px,0) scale(${zScale.toFixed(3)})` : "";
   }
   lbResetZoom = () => {
-    mode = "";
-    x0 = null;
+    if (!lbKeepTouch) {
+      mode = "";
+      x0 = null;
+    }
     zScale = 1;
     zX = zY = 0;
     im.style.transition = "none";
@@ -3370,6 +3375,7 @@ let lbResetZoom = () => {};
   }
   function paint() {
     raf = 0;
+    if (switching) return; // 換好以後會再畫一次（跟上手指現在的位置）
     if (mode === "pinch" || mode === "pan") {
       applyZoom(false);
       return;
@@ -3510,6 +3516,11 @@ let lbResetZoom = () => {};
         return;
       }
       mode = "";
+      if (switching) {
+        // 上一張還在換：這一下先記著，換好馬上接著換（不動蓋在中間的預覽）
+        if (axis === "x" && Math.abs(dx) > 45) queued = dx < 0 ? 1 : -1;
+        return;
+      }
       const nextIdx = lbList.indexOf(lbId) + (dx < 0 ? 1 : -1);
       if (axis === "x" && Math.abs(dx) > 45 && nextIdx >= 0 && nextIdx < lbList.length) {
         const dir = dx < 0 ? 1 : -1,
@@ -3519,12 +3530,20 @@ let lbResetZoom = () => {};
           im.style.transform = `translate3d(${-dir * peekGap()}px,0,0)`;
           peek.style.transition = ease;
           peek.style.transform = "translate3d(0,0,0)";
+          switching = true;
+          queued = 0;
           setTimeout(() => {
             // 換成下一張時，大圖會移回中間、換新圖片；新圖還沒畫好的那一格會露出上一張（看起來閃一下）
             // → 先藏著，等新圖解碼好再跟蓋在上面的那張同一格交換
             im.style.visibility = "hidden";
-            lbResetZoom();
-            lbStep(dir);
+            // 換到一半手指又按下去了：留著這次手勢（換好再跟上手指）
+            lbKeepTouch = true;
+            try {
+              lbResetZoom();
+              lbStep(dir);
+            } finally {
+              lbKeepTouch = false;
+            }
             let shown = false;
             const swap = () => {
               if (shown) return;
@@ -3533,6 +3552,13 @@ let lbResetZoom = () => {};
               requestAnimationFrame(() => {
                 im.style.visibility = "";
                 hidePeek();
+                switching = false;
+                if (queued) {
+                  const q = queued;
+                  queued = 0;
+                  lbResetZoom();
+                  lbStep(q);
+                } else if (x0 !== null && axis === "x" && !raf) raf = requestAnimationFrame(paint);
               });
             };
             (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(swap);
