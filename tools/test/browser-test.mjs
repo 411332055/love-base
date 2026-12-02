@@ -476,23 +476,23 @@ for (const [theme, width] of [
     calUrl.includes("ctz=Asia")
       ? ok("約會加到行事曆：開 Google 日曆，時間從第一站開始")
       : fail("加到行事曆的網址不對：" + calUrl.slice(0, 160));
-    // Android：改用 intent 打開手機預設日曆 App（三星日曆），打不開才退回 Google 日曆網頁
-    const calIntent = await page.evaluate((c) => {
-      let u = "";
-      const ua = Object.getOwnPropertyDescriptor(Navigator.prototype, "userAgent");
+    // Android：下載 .ics（三星日曆點開就能加入）
+    const calIcs = await page.evaluate(async (c) => {
       Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Linux; Android 14; SM-S918B)", configurable: true });
-      window.__calHook = (x) => (u = x);
+      let blob = null;
+      const oc = URL.createObjectURL;
+      URL.createObjectURL = (b) => ((blob = b), "blob:x");
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {};
       document.querySelector(`${c} [data-addcal]`).click();
-      delete window.__calHook;
+      URL.createObjectURL = oc;
+      HTMLAnchorElement.prototype.click = click;
       delete navigator.userAgent;
-      return u;
+      return blob ? await blob.text() : "";
     }, card);
-    calIntent.startsWith("intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;") &&
-    /l\.beginTime=\d{13};l\.endTime=\d{13};/.test(calIntent) &&
-    calIntent.includes("S.browser_fallback_url=https%3A%2F%2Fcalendar.google.com") &&
-    calIntent.endsWith(";end")
-      ? ok("約會加到行事曆（Android）：直接開手機日曆 App，有退回網頁")
-      : fail("Android 行事曆 intent 不對：" + calIntent.slice(0, 200));
+    calIcs.includes("BEGIN:VEVENT") && calIcs.includes("DTSTART:") && calIcs.includes("BEGIN:VALARM")
+      ? ok("約會加到行事曆（Android）：下載 .ics，三星日曆點開就能加")
+      : fail("Android 行事曆沒有下載 .ics：" + calIcs.slice(0, 120));
     // 編輯按鈕平常收起來，點那一站才出現
     const hidden0 = await page.isHidden(`${card} .stops li:last-child .tl-edit`);
     await page.click(`${card} .stops li:last-child [data-open]`);

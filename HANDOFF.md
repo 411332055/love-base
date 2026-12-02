@@ -401,3 +401,7 @@
 ## v319 加到行事曆（Android → 三星日曆）
 - Android 改用 intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event（S.title / S.description / l.beginTime / l.endTime / B.allDay），打開手機預設日曆 App（三星日曆）新增畫面；S.browser_fallback_url 退回 Google 日曆網頁。整天行程用 UTC 半夜（Android 規定），有時間用手機當地時間。
 - iPhone 照舊 .ics；電腦照舊 Google 日曆網頁。測試用 window.__calHook 攔截。
+
+## v320 行事曆改回 .ics（Android 也用）
+- v319 的 intent 不行：Chrome 從網頁開 intent 會強制加 BROWSABLE 類別，日曆 App 的 INSERT 畫面沒有宣告，只會走 fallback（Google 日曆網頁）。已移除。
+- 現在 iPhone、Android 都下載 .ics（含 2 小時前提醒）；Android 跳 toast「下載好了，點開檔案選「三星日曆」就加進去了」。電腦照舊 Google 日曆網頁。
