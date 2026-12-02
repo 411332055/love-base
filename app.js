@@ -2157,19 +2157,6 @@ function photoReplies(id) {
   }
   return phReplyN.get(id) || 0;
 }
-// 照片牆的拍立得「顯影」：第一次出現時從糊糊、沒顏色慢慢變清楚；顯影過的記在 phDev，重畫時直接清楚的（不會一直閃）
-const phDev = new Set();
-const phDevMark = (ev) => {
-  const img = ev.target;
-  if (img.tagName !== "IMG" || img.classList.contains("dev")) return;
-  const b = img.parentElement && img.parentElement.closest("[data-open]");
-  if (!b) return;
-  if (phDev.size > 3000) phDev.clear();
-  phDev.add(b.dataset.open);
-  img.classList.add("dev");
-};
-document.addEventListener("load", phDevMark, true);
-document.addEventListener("error", phDevMark, true); // 載不出來也要顯示出來（不然一直是透明的）
 function photoBtn(p, cls, editable = false, eager = false) {
   const editBadge = editable
     ? `<span class="ph-edit" role="button" tabindex="0" data-capedit="${esc(p.id)}" aria-label="${p.cap ? "修改這張照片的一句話" : "幫這張照片寫一句話"}" title="${p.cap ? "改這句話" : "寫一句話"}">${p.cap ? "💬" : "✏️"}</span>`
@@ -2177,7 +2164,7 @@ function photoBtn(p, cls, editable = false, eager = false) {
   const favBadge = isFav("p", p.id) ? `<span class="ph-fav" aria-label="已珍藏">${ico("star")}</span>` : "";
   return (
     `<button type="button" class="${cls}" data-open="${esc(p.id)}" aria-label="${esc(p.by)} 的照片${p.cap ? "：" + esc(p.cap) : ""}"><img src="${p.th}` +
-    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async"${phDev.has(p.id) ? ' class="dev"' : ""}>${favBadge}${photoReplies(p.id) ? `<span class="ph-rc">${ico("message")}${photoReplies(p.id)}</span>` : ""}<span class="nm">${NAMES.includes(p.by) ? face(p.by, { mood: "happy", deco: "" }) : ""}${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>` // esc-ok: face() 只在名字是 NAMES 其中之一時才畫，裡面的名字已轉義
+    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async">${favBadge}${photoReplies(p.id) ? `<span class="ph-rc">${ico("message")}${photoReplies(p.id)}</span>` : ""}<span class="nm">${NAMES.includes(p.by) ? face(p.by, { mood: "happy", deco: "" }) : ""}${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>` // esc-ok: face() 只在名字是 NAMES 其中之一時才畫，裡面的名字已轉義
   );
 }
 // 今天的照片是大圖，縮圖（420 像素）放大會糊：先顯示縮圖，背景載網站上的清楚版本（pics，最長邊 1280）換上。

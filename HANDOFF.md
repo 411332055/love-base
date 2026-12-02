@@ -513,3 +513,7 @@
 - 工具列：只有自己的照片才有的「寫一句話」(#lbCapEdit) 放最左、「刪除」(#lbDel) 放最右（CSS order），不適用時 [hidden] 改成 visibility:hidden 留位置；「看這一天」也一樣。中間珍藏／看這一天／下載／分享不管看誰的照片位置都一樣，左右滑換張不再跳。
 - 手機（hover:none、pointer:coarse）不顯示左右箭頭（會蓋住照片兩邊），電腦照樣有。
 - 換張時 #lbCap、#lbTalk 用 WAAPI 淡進來（.22 秒）。
+
+## v338 照片分頁不閃、看大圖左右滑不上下跳
+- 點「照片」分頁會閃兩次：v336 加的「換頁卡片浮出」從透明開始（整頁先暗一下）＋「拍立得顯影」（沒在看的分頁照片沒先載，一進去全部從透明顯影）。→ cardIn 只往上浮不從透明開始；拍立得顯影整個拿掉（phDev 刪除）。
+- 看大圖左右滑照片上下跳：.lightbox 原本 justify-content:center，下面一句話／回應字多字少會把照片推上推下（量過差 24px）。→ 從上面排（flex-start）、.stage 固定高 max(140px,min(54dvh,100dvh-鍵盤-330px))、.lb-talk 字多自己捲、.lb-act margin-top:auto 貼底。量過 8 張照片中心差 0px。

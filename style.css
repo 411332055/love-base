@@ -535,7 +535,7 @@ mark.hl{background:color-mix(in srgb,var(--gold) 42%,transparent);color:inherit;
 .wrap>section.current:not(.settled)>:nth-child(3){animation-delay:.07s}
 .wrap>section.current:not(.settled)>:nth-child(4){animation-delay:.1s}
 .wrap>section.current:not(.settled)>:nth-child(n+5){animation-delay:.12s}
-@keyframes cardIn{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes cardIn{from{transform:translate3d(0,12px,0)}to{transform:translate3d(0,0,0)}}
 details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>.log,details.rules[open]>ol{animation:foldIn .2s cubic-bezier(.22,1,.36,1)}
 .wrap>section:not(.current){display:none}
 /* 沒在看的分頁：支援的瀏覽器改成「排好版藏起來」（content-visibility），切過去不用從頭排版；不支援的（舊 iPhone）照舊 display:none */
@@ -1982,9 +1982,6 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .lightbox.lb-zoom .stage{animation:none}
 .lightbox.lb-out{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .24s ease}
 .lightbox.lb-out>*:not(.stage),.lightbox.lb-out .stage>*:not(#lbImg){opacity:0;transition:opacity .15s ease}
-/* 拍立得顯影：照片牆的照片第一次出現時從糊、灰、亮慢慢變清楚（只動一次） */
-#wall [data-open] img:not(.dev){opacity:0;filter:blur(8px) saturate(.2) brightness(1.25)}
-#wall [data-open] img.dev{transition:opacity .35s ease,filter .6s ease}
 /* 對方在線上：今天頁最上面卡片的右上角，小角色＋「夏夏也在」＋會呼吸的綠點 */
 .hud{position:relative}
 .online-chip{position:absolute;top:12px;right:12px;z-index:2;display:inline-flex;align-items:center;gap:4px;padding:3px 10px 3px 4px;border-radius:99px;background:var(--glass-bg,var(--sunk));border:.5px solid color-mix(in srgb,#34c759 45%,var(--line));box-shadow:var(--soft-rim);font-size:12px;font-weight:700;color:var(--fg);animation:onIn .45s cubic-bezier(.3,1.5,.5,1) both}
@@ -2014,3 +2011,9 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .lightbox .lb-act :is(#lbCapEdit,#lbDel,#lbDay)[hidden]{display:flex!important;visibility:hidden;opacity:0}
 /* 手機（可以左右滑）不用左右箭頭：它們會蓋住照片兩邊；電腦照樣有 */
 @media (hover:none) and (pointer:coarse){.lightbox .nav{display:none!important}}
+/* 看大圖：照片區固定高度、從上面排下來（原本整排置中，下面字多字少會把照片推上推下，左右滑時照片一直上下跳）；
+   工具列貼在最下面，中間的一句話＋回應字多時自己捲；打字時鍵盤佔掉的高度從照片區扣 */
+.lightbox{justify-content:flex-start}
+.lightbox .stage{flex:0 0 auto;height:max(140px,min(54dvh,calc(100dvh - var(--kb,0px) - 330px)))}
+.lightbox .lb-talk{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.lightbox .lb-act{margin-top:auto}
