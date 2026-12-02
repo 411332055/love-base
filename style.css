@@ -2021,3 +2021,8 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .lightbox .lb-talk{flex:0 0 auto;overflow:visible}
 .lightbox .lb-talk .replies{max-height:96px;overflow-y:auto;overscroll-behavior:contain}
 .lightbox .lb-act{margin-top:auto}
+
+/* 出錯小紅點（只有寒冰看得到）：「更多」分頁圖示右上角、「設定」字的右上角 */
+.err-dot{position:relative}
+.err-dot::before{content:"";position:absolute;z-index:2;width:8px;height:8px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px var(--surface);pointer-events:none;top:4px;left:calc(50% + 7px)}
+#subNav a.err-dot::before{top:6px;left:calc(50% + 17px)}

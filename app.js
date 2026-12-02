@@ -2629,12 +2629,20 @@ function yieldFrame() {
     setTimeout(go, 32);
   });
 }
-// 優先用非同步 toBlob 讓瀏覽器在背景執行緒壓縮 JPEG，不支援時再退回 toDataURL
+// 優先用非同步 toBlob 讓瀏覽器在背景執行緒壓縮，不支援時再退回 toDataURL
+// 會存 WebP 的手機（Android Chrome）存 WebP：一樣清楚、檔案小約兩成；存不了的（iPhone Safari 會偷偷變成 PNG）照舊存 JPEG
+let webpOk = null;
 function canvasToDataUrl(c, q) {
   if (typeof c.toBlob !== "function") return Promise.resolve(c.toDataURL("image/jpeg", q));
+  const type = webpOk === false ? "image/jpeg" : "image/webp";
   return new Promise((res) => {
     c.toBlob(
       (blob) => {
+        if (type === "image/webp" && (!blob || blob.type !== "image/webp")) {
+          webpOk = false;
+          return canvasToDataUrl(c, q).then(res);
+        }
+        if (type === "image/webp") webpOk = true;
         if (!blob) {
           res(c.toDataURL("image/jpeg", q));
           return;
@@ -2644,11 +2652,13 @@ function canvasToDataUrl(c, q) {
         r.onerror = () => res(c.toDataURL("image/jpeg", q));
         r.readAsDataURL(blob);
       },
-      "image/jpeg",
+      type,
       q,
     );
   });
 }
+// 照片檔案的副檔名（以前的照片都是 JPEG，新的可能是 WebP）
+const imgExt = (t) => ({ "image/png": "png", "image/webp": "webp" })[String(t).replace(/^data:|;.*$/g, "")] || "jpg";
 async function shrink(im, side, maxLen, q) {
   const iw = im.naturalWidth || im.width,
     ih = im.naturalHeight || im.height;
@@ -3697,8 +3707,9 @@ async function loadPhotoFile(id, quiet) {
     }
   }
   const blob = await (await fetch(src || p.th)).blob(),
-    name = `love-base-${p.date}-${p.by}.jpg`;
-  return { p, blob, name, file: new File([blob], name, { type: "image/jpeg" }) };
+    type = blob.type || "image/jpeg",
+    name = `love-base-${p.date}-${p.by}.${imgExt(type)}`;
+  return { p, blob, name, file: new File([blob], name, { type }) };
 }
 const canShareFiles = () => {
   try {
@@ -8980,7 +8991,7 @@ async function applyRestore() {
 $("bkText").onclick = () => exportBackup(false);
 $("bkFull").onclick = () => exportBackup(true);
 
-// 一個月的照片原圖打包成 zip（不壓縮，照片本來就是 JPG），檔名例如 2026-11-03_寒冰_1.jpg
+// 一個月的照片原圖打包成 zip（不壓縮，照片本來就是 JPG／WebP），檔名例如 2026-11-03_寒冰_1.jpg
 const zipMsg = (t) => ($("zipMsg").textContent = t);
 function fillZipMonths() {
   const sel = $("zipMonth"),
@@ -9130,7 +9141,7 @@ $("zipGo").onclick = async () => {
           }
           const k = p.date + "_" + (p.by || "照片");
           seq[k] = (seq[k] || 0) + 1;
-          const ext = /^data:image\/png/.test(img) ? "png" : "jpg";
+          const ext = imgExt(img.slice(0, 30));
           files.push({ name: `${k}_${seq[k]}.${ext}`, date: p.date, data: dataUrlBytes(img) });
           zipMsg(`打包中… ${files.length} / ${list.length}`);
         }
@@ -10004,6 +10015,7 @@ function renderNav() {
   });
   tb.style.setProperty("--tab-n", visCats.length || 1);
   if (!draggingTb) tb.style.setProperty("--tab-i", Math.max(0, visCats.indexOf(cur)));
+  if (typeof renderErrDot === "function") safeRun(renderErrDot);
 }
 function applyLayout() {
   layout.order.forEach((id) => {
@@ -13634,6 +13646,28 @@ function reportErr(msg, where, err) {
       .catch(() => {});
   } catch (e) {}
 }
+// 出錯小紅點：最近兩週有還沒看過的錯誤 →「更多」分頁和「設定」上冒一個小紅點，提醒寒冰把設定頁最下面的紀錄拿給 AI 看。
+// 只有寒冰看得到（夏夏不用管這個）；打開設定頁就算看過了（記在這支手機）。
+const ERR_SEEN_KEY = "love-base-err-seen";
+function renderErrDot() {
+  if (!store.errs) return;
+  const since = key(addDays(today(), -14)),
+    recent = store.errs.filter((x) => (x.day || "") >= since).map((x) => x.id);
+  let seen = [];
+  try {
+    seen = JSON.parse(localStorage.getItem(ERR_SEEN_KEY) || "[]");
+  } catch (e) {}
+  if (view === "tools" && recent.some((id) => !seen.includes(id))) {
+    seen = recent;
+    try {
+      localStorage.setItem(ERR_SEEN_KEY, JSON.stringify(seen));
+    } catch (e) {}
+  }
+  const on = myName() === NAMES[0] && recent.some((id) => !seen.includes(id));
+  document
+    .querySelectorAll('[data-c="more"],#subNav a[data-sub="tools"]')
+    .forEach((a) => a.classList.toggle("err-dot", on));
+}
 // 設定頁：最近 14 天有沒有出錯
 function renderErrLog() {
   const box = $("errLog");
@@ -13745,6 +13779,7 @@ function renderOpen() {
   if (!$("memPop").hidden) safeRun(renderMemCard);
   if (!$("giftPop").hidden) safeRun(renderGifts);
 
+  safeRun(renderErrDot);
   if (needRender("tools")) {
     safeRun(renderErrLog);
     safeRun(renderTrash);
