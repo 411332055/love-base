@@ -4,7 +4,7 @@ name: android
 on:
   push:
     branches: [main]
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "widget/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -27,6 +27,17 @@ jobs:
           KEY=$(grep -o 'apiKey: "[^"]*"' index.html | head -1 | sed 's/apiKey: "\(.*\)"/\1/')
           test -n "$KEY"
           printf 'package tw.lovebase.app;\nfinal class BuildKeys {\n    static final String API_KEY = "%s";\n    private BuildKeys() {}\n}\n' "$KEY" > android/app/src/main/java/tw/lovebase/app/BuildKeys.java
+      # 小工具用的查詢真的打一次雲端（只用測試房間 test-only-123），確定格式和雲端規則都過得去
+      - name: 雲端查詢測試
+        run: |
+          KEY=$(grep -o 'apiKey: "[^"]*"' index.html | head -1 | sed 's/apiKey: "\(.*\)"/\1/')
+          code=$(curl -s -o out.json -w "%{http_code}" -X POST \
+            "https://firestore.googleapis.com/v1/projects/love-base-eec24/databases/(default)/documents/rooms/test-only-123:runQuery?key=$KEY" \
+            -H 'Content-Type: application/json' \
+            -d '{"structuredQuery":{"from":[{"collectionId":"diary"}],"where":{"fieldFilter":{"field":{"fieldPath":"date"},"op":"EQUAL","value":{"stringValue":"2026-12-02"}}}}}')
+          echo "HTTP $code"; head -c 300 out.json; echo
+          test "$code" = "200"
+          rm -f out.json
       - name: 打包
         working-directory: android
         run: gradle --no-daemon assembleRelease
