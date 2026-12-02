@@ -2,22 +2,7 @@
 // 不會連到真的資料庫。每次推送 GitHub 會自動跑（.github/workflows/check.yml）。
 // 本機執行：npm i playwright && npx playwright install chromium && node tools/test/browser-test.mjs
 // 用 iPhone 的瀏覽器核心跑：npx playwright install webkit && BROWSER=webkit node tools/test/browser-test.mjs
-import {
-  ROOT,
-  FAKE,
-  ROOM,
-  JPG,
-  SECTIONS,
-  BASE,
-  ENGINE,
-  browser,
-  server,
-  pad,
-  keyOf,
-  seed,
-  phone,
-  go,
-} from "./harness.mjs";
+import { ROOT, ROOM, JPG, SECTIONS, BASE, ENGINE, browser, server, pad, keyOf, phone, go } from "./harness.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -491,6 +476,24 @@ for (const [theme, width] of [
       noTick && cat1 === "eat"
         ? ok("想一起做的事：記下來、點圖示分類正常，要排進約會才算做過")
         : fail(`想一起做的事不正常（有排進約會按鈕 ${noTick}，分類 ${cat1}）`);
+      // v362：一行一件（誰寫的小頭像、想去的有地圖鈕）、「幫我們挑一件」隨機挑一件還沒排的，直接問要排進哪次約會
+      const look = await page.evaluate(() => {
+        const row = document.querySelector('#wishList [data-cat="w1"]')?.closest(".wish");
+        return {
+          map: row?.querySelector(".w-map")?.href.includes("google.com/maps") || false,
+          av: !!row?.querySelector(".w-sub .av"),
+        };
+      });
+      await page.click("#wishList [data-wpick]");
+      await page.waitForTimeout(400);
+      const picked = await page.evaluate(() => {
+        const row = document.querySelector("#wishList .wish.picked");
+        return { ok: !!row?.querySelector(".date-choose"), id: row?.querySelector("[data-todate]")?.dataset.todate };
+      });
+      if (picked.id) await page.click(`#wishList [data-todate="${picked.id}"]`); // 再按一次收起來
+      look.map && look.av && picked.ok
+        ? ok("想一起做的事：一行一件有小頭像和地圖鈕，「幫我們挑一件」會挑一件並問要排進哪次約會")
+        : fail(`想一起做的事新排版不對（地圖 ${look.map}，頭像 ${look.av}，挑一件 ${picked.ok}）`);
       await page.click(`[data-todate="${wid}"]`);
       await page.click(`.date-choose [data-did="${did}"]`);
       await page.waitForTimeout(400);
@@ -510,7 +513,10 @@ for (const [theme, width] of [
         ? ok("排進約會的想做的事：變成回憶時自動完成，按「還沒結束」改回來")
         : fail(`排進約會的想做的事不對（排進去 ${inDate}，完成 ${w1.done}/${w1.doneDate}，改回 ${!w2.done}）`);
       await page.evaluate((id) => {
-        const b = document.querySelector(`.wish .del[data-id="${id}"]`);
+        document.querySelector(`#wishList [data-cat="${id}"]`).click(); // 刪除在點分類圖示打開的那一排
+      }, wid);
+      await page.evaluate((id) => {
+        const b = document.querySelector(`.wish .cat-pick .del[data-id="${id}"]`);
         b.click();
         b.click();
       }, wid);
@@ -911,36 +917,8 @@ for (const [theme, width] of [
     ["dark", 412],
     ["light", 360],
   ]) {
-    const ctx = await browser.newContext({
-      viewport: { width, height: 844 },
-      deviceScaleFactor: 3, // 跟現在的手機一樣是 3 倍密度螢幕，才看得出照片糊不糊
-      isMobile: true,
-      hasTouch: true,
-      colorScheme: theme,
-      serviceWorkers: "block",
-    });
-    const page = await ctx.newPage();
-    const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    await page.route(/gstatic\.com/, (r) =>
-      r.fulfill({ contentType: "text/javascript", body: r.request().url().includes("app-compat") ? FAKE : "" }),
-    );
-    await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: "" }));
-    await page.addInitScript(
-      ([sd, room]) => {
-        if (location.protocol === "about:") return;
-        window.__SEED = sd;
-        localStorage.setItem("love-base-room", room);
-        localStorage.setItem("love-base-name", "寒冰");
-        localStorage.setItem("love-base-seen", "9999");
-        localStorage.setItem(
-          "love-base-badges",
-          '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]',
-        ); // 徽章都算看過，不跳慶祝卡片擋住按鈕
-        localStorage.setItem("love-base-splash", new Date().toDateString());
-      },
-      [real(seed()), ROOM],
-    );
+    // 跟現在的手機一樣是 3 倍密度螢幕，才看得出照片糊不糊
+    const { ctx, page, errors } = await phone({ theme, width, scale: 3, extra: real });
     await page.goto(BASE + "#today");
     await page.waitForTimeout(1500);
     const bad = [];
@@ -1082,32 +1060,7 @@ for (const [theme, width] of [
 // 12. 電腦用滑鼠點分段切換鈕（深淺色、幸福指數的時間長短）要有反應
 //    （之前一按下就抓住滑鼠準備拖曳，放開時的點擊算在整排切換列上，按鈕收不到，電腦上點了沒反應）
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: "block" });
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.route(/gstatic\.com/, (r) =>
-    r.fulfill({ contentType: "text/javascript", body: r.request().url().includes("app-compat") ? FAKE : "" }),
-  );
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: "" }));
-  await page.addInitScript(
-    ([sd, room]) => {
-      if (location.protocol === "about:") return;
-      window.__SEED = sd;
-      localStorage.setItem("love-base-room", room);
-      localStorage.setItem("love-base-name", "寒冰");
-      localStorage.setItem("love-base-seen", "9999");
-      localStorage.setItem(
-        "love-base-badges",
-        '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]',
-      ); // 徽章都算看過，不跳慶祝卡片擋住按鈕
-      localStorage.setItem("love-base-splash", new Date().toDateString());
-      const d = new Date(),
-        p2 = (v) => String(v).padStart(2, "0");
-      localStorage.setItem("love-base-party-day", `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`);
-    },
-    [seed(), ROOM],
-  );
+  const { ctx, page, errors } = await phone({ desktop: true });
   await page.goto(`${BASE}#tools`);
   await page.waitForTimeout(1500);
   await page.evaluate(() => (document.getElementById("prefs").open = true));

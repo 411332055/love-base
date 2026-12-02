@@ -105,12 +105,15 @@ export async function phone({
   extra = null,
   keepSplash = false,
   still = false, // 截圖比對用：關掉動畫（每次截出來才會一模一樣）
+  desktop = false, // 電腦（滑鼠、1280 寬）：沒有觸控
+  scale = undefined, // 螢幕密度（看照片糊不糊用 3）
 } = {}) {
   const ctx = await browser.newContext({
     reducedMotion: still ? "reduce" : "no-preference",
-    viewport: { width, height: 844 },
-    isMobile: true,
-    hasTouch: true,
+    viewport: desktop ? { width: 1280, height: 860 } : { width, height: 844 },
+    deviceScaleFactor: scale,
+    isMobile: !desktop,
+    hasTouch: !desktop,
     colorScheme: theme,
     serviceWorkers: "block",
     acceptDownloads: true,

@@ -187,13 +187,12 @@ function scrollToDate(id) {
   void el.offsetWidth;
   el.classList.add("flash");
 }
-// 願望旁的「＋ 排進約會」：列出還沒到的約會讓她選；沒有約會就請她先開一個
-function openDatePicker(b) {
+// 願望旁的「排進約會」：在那一件下面列出還沒到的約會讓她選；沒有約會就請她先開一個
+// （打開哪一件記在 wishDateOpen，清單每次重畫都會再呼叫這裡畫回來）
+function fillDatePicker(b) {
   const w = store.wishes.find((x) => x.id === b.dataset.todate);
   if (!w) return;
-  const wrap = b.closest(".wish-extra"),
-    old = wrap.querySelector(".date-choose");
-  if (old) return old.remove();
+  const wrap = b.closest(".wish").querySelector(".wish-extra");
   const ds = upcomingDates();
   const box = document.createElement("div");
   box.className = "date-choose";
@@ -212,10 +211,12 @@ function openDatePicker(b) {
     (x) =>
       (x.onclick = () => {
         const d = store.dates.find((y) => y.id === x.dataset.did);
+        wishDateOpen = null;
         if (d) addWishToDate(d, w);
       }),
   );
   box.querySelector("[data-new]").onclick = () => {
+    wishDateOpen = null;
     showDateNew(true);
     pendingWish = w.id;
     $("dnHint").hidden = false;

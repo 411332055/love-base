@@ -99,6 +99,7 @@ XP 是兩個人共用的一個總分，所有加分都要兩個人一起達成�
 | `.github/workflows/` | 讓 GitHub 自動跑上面三個工具 |
 | `GEMINI.md` | 給 AI 助手的修改規則（Antigravity 會自動讀），請它改網站前先讀 |
 | `AGENTS.md` | 給其他 AI 工具看的簡短版，指向 `GEMINI.md` |
+| `CLAUDE.md` | 給 Claude 看的簡短版，指向 `GEMINI.md` |
 | `HANDOFF.md` | 專案交接文件：目前狀態、資料結構、程式位置、做過的決定 |
 | `HISTORY.md` | 每一版改了什麼（v316 以後） |
 | `tools/test/audit.mjs`、`tools/test/snap.mjs` | 全站健檢、改版前後截圖比對 |

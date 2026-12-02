@@ -26,6 +26,8 @@ const catIco = (w) =>
     : `<span class="idea-ic none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${PLUS}</svg></span>`;
 let wFilter = ""; // 清單上方的分類篩選（空的＝全部）
 let catOpen = null; // 正在選分類的那一件
+let wishDateOpen = null; // 正在選要排進哪次約會的那一件（清單重畫時不會自己收起來）
+let wishPicked = null; // 「幫我們挑一件」剛挑到的那一件：閃一下框
 function renderWCatPick() {
   const box = $("wCatPick"),
     open = store.wishes.filter((w) => !w.done);
@@ -78,11 +80,12 @@ function renderWishes() {
     box.innerHTML = `<div class="empty">找不到「${esc(q)}」。</div>`;
     return;
   }
+  // 還沒排進約會的在前面（新的在上面），排進去的放後面（照約會日期）：一眼就知道哪些還沒安排
   const inDate = (w) => wishDates(w.id)[0]?.date || "";
   const open = wishes
     .filter((w) => !w.done)
     .sort((a, b) =>
-      inDate(a) && inDate(b) ? inDate(a).localeCompare(inDate(b)) : inDate(a) ? -1 : inDate(b) ? 1 : byAt(b, a),
+      inDate(a) && inDate(b) ? inDate(a).localeCompare(inDate(b)) : inDate(a) ? 1 : inDate(b) ? -1 : byAt(b, a),
     );
   const closed = wishes.filter((w) => w.done).sort((a, b) => String(b.doneDate).localeCompare(String(a.doneDate)));
   const shortDone = (d) => {
@@ -91,37 +94,51 @@ function renderWishes() {
       ? `${+v.slice(5, 7)}/${+v.slice(8, 10)}`
       : v;
   };
-  // 排進去的約會用膠囊顯示，點一下跳到那個約會
-  const planPill = (w) =>
-    wishDates(w.id)
-      .map(
-        (d) =>
-          `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(d.id)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg>${esc(mdw(d.date))}${d.date === key(today()) ? " 就是今天" : ""}</a>`,
-      )
-      .join("") + `<button type="button" class="plan-pill" data-todate="${esc(w.id)}">＋ 排進約會</button>`;
-  const item = (w) =>
-    `<div class="swipe"><button class="swipe-del del" type="button" data-id="${esc(w.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
-    `<div class="wish${w.done ? " done" : wishDates(w.id).length ? " planned" : ""}"><div class="t">` +
-    `<button type="button" class="idea-cat" data-cat="${esc(w.id)}" aria-expanded="${catOpen === w.id}" aria-label="分類：${catOf(w)?.[0] || "未分類"}，點一下選分類">${catIco(w)}</button>` +
-    `<b>${escLink(w.text)}</b></div>` +
-    (catOpen === w.id
-      ? `<div class="idea-cats cat-pick">${Object.entries(WCAT)
-          .map(
-            ([k, [l, i, c]]) =>
-              `<button type="button" data-setcat="${k}" data-wid="${esc(w.id)}" aria-pressed="${w.cat === k}" style="--ic:${c}">${ico(i)}${l}</button>`,
-          )
-          .join("")}<button type="button" data-wedit="${esc(w.id)}">${ico("pencil")}改字</button></div>`
-      : "") +
-    `<div class="wish-extra"><span class="wish-by">${esc(w.by || "")}${
-      w.done ? ` · <span class="nw">${esc(shortDone(w.doneDate))} ${w.doneBy ? "約會去過了" : "完成"}</span>` : ""
-    }</span>${
-      w.done
+  // 一行一件：分類圖示｜內容（下面一小行：誰寫的、排進哪次約會／哪天做過）｜想去的有地圖｜排進約會
+  const item = (w) => {
+    const pd = !w.done && wishDates(w.id)[0],
+      place = String(w.text || "")
+        .replace(/https?:\/\/\S+/g, "")
+        .trim();
+    return (
+      `<div class="swipe"><button class="swipe-del del" type="button" data-id="${esc(w.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
+      `<div class="wish${w.done ? " done" : pd ? " planned" : ""}${wishPicked === w.id ? " picked" : ""}">` +
+      `<button type="button" class="idea-cat" data-cat="${esc(w.id)}" aria-expanded="${catOpen === w.id}" aria-label="分類：${catOf(w)?.[0] || "未分類"}，點一下選分類、改字、刪除">${catIco(w)}</button>` +
+      `<span class="t"><b>${escLink(w.text)}</b><span class="w-sub">${avatar(w.by)}${esc(w.by || "")}` + // esc-ok: avatar() 只畫兩個人的小角色，名字有 esc
+      (w.done
+        ? ` · <span class="nw">${esc(shortDone(w.doneDate))} ${w.doneBy ? "約會去過了" : "完成"}</span>`
+        : pd
+          ? `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(pd.id)}">${ico("calendar")}${esc(mdw(pd.date))}${pd.date === key(today()) ? " 就是今天" : " 約會"}</a>`
+          : "") +
+      `</span></span>` +
+      (w.cat === "go" && place && !w.done
+        ? `<a class="w-act w-map" href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(place))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看「${esc(place)}」">${ico("pin")}</a>`
+        : "") +
+      (w.done
         ? isDay(w.doneDate)
-          ? `<button type="button" class="btn ghost small" data-wday="${esc(w.doneDate)}">看那天${ico("chevR")}</button>`
+          ? `<button type="button" class="w-act" data-wday="${esc(w.doneDate)}" aria-label="看那天">${ico("chevR")}</button>`
           : ""
-        : planPill(w)
-    }<button class="btn ghost del wish-del" type="button" data-id="${esc(w.id)}" aria-label="刪除">${ico("trash")}</button></div></div></div>`;
+        : `<button type="button" class="w-act w-plan" data-todate="${esc(w.id)}" aria-label="排進約會"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 21h-6.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M16 19h6"/><path d="M19 16v6"/></svg></button>`) +
+      `<div class="wish-extra">` +
+      (catOpen === w.id
+        ? `<div class="idea-cats cat-pick">${Object.entries(WCAT)
+            .map(
+              ([k, [l, i, c]]) =>
+                `<button type="button" data-setcat="${k}" data-wid="${esc(w.id)}" aria-pressed="${w.cat === k}" style="--ic:${c}">${ico(i)}${l}</button>`,
+            )
+            .join(
+              "",
+            )}<button type="button" data-wedit="${esc(w.id)}">${ico("pencil")}改字</button><button type="button" class="del" data-id="${esc(w.id)}">${ico("trash")}刪除</button></div>`
+        : "") +
+      `</div></div></div>`
+    );
+  };
+  // 不知道要做什麼：從還沒排進約會的裡面隨機挑一件，直接問要排進哪一次約會
+  const free = open.filter((w) => !inDate(w));
   box.innerHTML =
+    (free.length >= 2 && !q
+      ? `<button type="button" class="btn ghost w-pick" data-wpick>${ico("dice")}不知道做什麼？幫我們挑一件</button>`
+      : "") +
     open.map(item).join("") +
     (closed.length
       ? `<details class="month" id="wishDoneBox" ${wishDoneOpen || q || !open.length ? "open" : ""}>` +
@@ -139,7 +156,32 @@ function renderWishes() {
         openDay(b.dataset.wday);
       }),
   );
-  box.querySelectorAll("[data-todate]").forEach((b) => (b.onclick = () => openDatePicker(b)));
+  box.querySelectorAll("[data-todate]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        wishDateOpen = wishDateOpen === b.dataset.todate ? null : b.dataset.todate;
+        catOpen = null;
+        renderWishes();
+      }),
+  );
+  if (wishDateOpen) {
+    const b = box.querySelector(`[data-todate="${CSS.escape(wishDateOpen)}"]`);
+    if (b) fillDatePicker(b);
+    else wishDateOpen = null; // 那一件已經刪掉或做過了
+  }
+  const wp = box.querySelector("[data-wpick]");
+  if (wp)
+    wp.onclick = () => {
+      const w = free[Math.floor(Math.random() * free.length)];
+      haptic(20);
+      wishDateOpen = wishPicked = w.id;
+      catOpen = null;
+      renderWishes();
+      setTimeout(() => (wishPicked = null), 1500);
+      const row = box.querySelector(`[data-todate="${CSS.escape(w.id)}"]`)?.closest(".wish");
+      if (!row) return;
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
   box.querySelectorAll("[data-gotodate]").forEach(
     (a) =>
       (a.onclick = (ev) => {
@@ -151,6 +193,7 @@ function renderWishes() {
     (b) =>
       (b.onclick = () => {
         catOpen = catOpen === b.dataset.cat ? null : b.dataset.cat;
+        wishDateOpen = null;
         renderWishes();
       }),
   );
