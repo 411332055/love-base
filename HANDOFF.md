@@ -434,3 +434,10 @@
 
 ## v327 桌面小工具（已取消）
 - 做過三星 App＋iPhone Scriptable 小工具，使用者覺得太麻煩，已整個移除（android/、widget/、android.yml、Releases 的 android）。要找回看 git 歷史 commit a62e025 起。
+
+## v329 五項優化
+- 沒在看的分頁：支援 content-visibility 的瀏覽器改成 absolute＋visibility:hidden＋content-visibility:hidden（@supports，舊 iPhone 照舊 display:none）；prerenderIdle 畫完順便排版一次。第一次切「日記」180→59ms、「更多」108→75ms（4 倍降速）。判斷「在畫面上」改用 shownNow(el)（照片牆載入更多、文字框）。
+- 按壓回饋：haptic() 後 pressPop()，剛 pointerdown 的按鈕縮一下再彈（composite:add，不蓋掉原本 transform）；導覽列、分段、幸福指數、側欄不彈。
+- 上傳中：upHtml(prog) 兩個小人扛照片走路（.carry），今天照片大格子裡放大。
+- 空白頁插圖：原本 18 個 .empty 早就有 --ill 插圖，不另外加（試做後移除）。
+- 加到行事曆：iPhone 也跳 #calPop 步驟（標題 #calPopTitle）。

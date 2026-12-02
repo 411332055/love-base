@@ -531,6 +531,11 @@ mark.hl{background:color-mix(in srgb,var(--gold) 42%,transparent);color:inherit;
 .wrap>section.current.settled{animation:none}
 details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>.log,details.rules[open]>ol{animation:foldIn .2s cubic-bezier(.22,1,.36,1)}
 .wrap>section:not(.current){display:none}
+/* 沒在看的分頁：支援的瀏覽器改成「排好版藏起來」（content-visibility），切過去不用從頭排版；不支援的（舊 iPhone）照舊 display:none */
+@supports (content-visibility:hidden){
+.wrap{position:relative}
+.wrap>section:not(.current):not([hidden]){display:flex;position:absolute;left:0;right:0;top:0;visibility:hidden;content-visibility:hidden;pointer-events:none}
+}
 :root[data-view]:not([data-view="today"]) .hud{display:none}
 .subnav{position:relative;display:flex;align-items:center;gap:0;background:var(--seg-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid var(--line);border-radius:99px;padding:4px;box-shadow:var(--sub-shadow);touch-action:none;user-select:none;-webkit-user-select:none;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .subnav::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--sub-n,2));border-radius:99px;background:linear-gradient(135deg,var(--pink-fill),color-mix(in srgb,var(--pink-fill) 84%,var(--gold)));box-shadow:var(--seg-pill-shadow);transform:translate3d(calc(var(--sub-i,0) * 100%),0,0);transition:transform .28s cubic-bezier(.22,1.22,.36,1);will-change:transform;pointer-events:none;z-index:0}
@@ -1870,3 +1875,20 @@ html::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 .update-bar .btn{flex:none}
 @keyframes ubDrop{0%{transform:translateY(-140%)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.update-bar{animation:none}}
+/* 上傳中：兩個小人扛著照片走路（按鈕不要變淡，讓人看得到在動） */
+.btn.uploading,button.uploading{opacity:1!important;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.carry{display:inline-flex;align-items:flex-end;height:26px}
+.carry .cr-p .av svg{width:22px;height:24px;margin:0}
+.carry .cr-p{display:inline-block;animation:crHop .5s ease-in-out infinite}
+.carry .cr-p.b{animation-delay:.25s}
+.carry .cr-ph{display:inline-flex;margin:0 -2px 10px;animation:crBob .5s ease-in-out infinite}
+.carry .cr-ph svg.ic{width:18px;height:18px;margin:0;color:var(--pink);transform:rotate(-6deg)}
+@keyframes crHop{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-4px) rotate(4deg)}}
+@keyframes crBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.carry .cr-p,.carry .cr-ph{animation:none}}
+/* 大格子（今天的照片）裡的扛照片：大一點，跟文字上下排 */
+.ph-slot.uploading{flex-direction:column;gap:10px}
+.ph-slot.uploading .carry{height:46px}
+.ph-slot.uploading .carry .cr-p .av svg{width:38px;height:42px}
+.ph-slot.uploading .carry .cr-ph{margin:0 -1px 16px}
+.ph-slot.uploading .carry .cr-ph svg.ic{width:30px;height:30px}

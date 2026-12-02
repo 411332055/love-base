@@ -553,6 +553,39 @@ function haptic(ms = 22) {
     if (navigator.vibrate) navigator.vibrate(Math.round(Math.max(dur * k, min)));
     else iosHaptic();
   } catch (e) {}
+  try {
+    pressPop();
+  } catch (e) {}
+}
+// 按下去有回饋：剛點的按鈕「縮一下再彈回來」（iPhone 舊機或關掉震動也看得到）
+// 只算真的點按鈕；導覽列、分段切換、幸福指數這些滑塊不彈（滑的時候會一直觸發）
+let lastPress = null,
+  lastPressAt = 0;
+document.addEventListener(
+  "pointerdown",
+  (ev) => {
+    const t = ev.target.closest && ev.target.closest("button,[role=button],.tile,a.btn");
+    lastPress = t && !t.closest(".tabbar,.subnav,.filter,#hearts,.side") ? t : null;
+    lastPressAt = Date.now();
+  },
+  { passive: true, capture: true },
+);
+function pressPop() {
+  const el = lastPress;
+  if (!el || Date.now() - lastPressAt > 700 || !el.isConnected || !el.animate) return;
+  lastPress = null;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try {
+    el.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(.9)", offset: 0.3 },
+        { transform: "scale(1.05)", offset: 0.7 },
+        { transform: "scale(1)" },
+      ],
+      { duration: 340, easing: "ease-out", composite: "add" },
+    );
+  } catch (e) {}
 }
 // 滑塊統一震動體感：導覽列（tabBar / subNav）、分段切換槽（.filter）、幸福指數（#hearts）共用
 const SLIDER_TICK_MS = 20;
@@ -2210,7 +2243,7 @@ function renderTodayPhotos() {
   }
   const others = photosOn(k).filter((p) => p.by !== myName()),
     up = uploading === k,
-    upText = uploadingProg ? `上傳中 ${uploadingProg}…` : "上傳中…";
+    upText = upHtml(uploadingProg);
   if (capEditing || up) phWho = "mine";
   const seen = phSeen(k),
     fresh = others.some((p) => !seen.includes(p.id));
@@ -2249,7 +2282,7 @@ function renderTodayPhotos() {
     mineBtn = (p) => photoBtn(sharp(p), "ph-slot has" + tall(p) + (capEditing === p.id ? " editing" : ""), true, true),
     otherBtn = (p) => photoBtn(sharp(p), "ph-slot has" + tall(p), false, true),
     uploadBtn = (cls, label) =>
-      `<button type="button" class="${cls}" data-up="${k}" ${up ? "disabled" : ""}>${up ? upText : label}</button>`,
+      `<button type="button" class="${cls}${up ? " uploading" : ""}" data-up="${k}" ${up ? "disabled" : ""}>${up ? upText : label}</button>`,
     partner = NAMES.find((n) => n !== myName()) || "對方";
   const tab = (who, label, n) =>
       `<button type="button" role="tab" data-who="${who}"${who === "other" && fresh ? ' class="fresh"' : ""}>` +
@@ -2377,7 +2410,7 @@ $("phFilter").addEventListener("click", (ev) => {
   // 篩選後照片太少、底部就在眼前：接著載入更早的照片
   requestAnimationFrame(() => {
     const m = $("wallMore");
-    if (!m.hidden && m.offsetParent && m.getBoundingClientRect().top < innerHeight + 800) loadMorePhotos();
+    if (!m.hidden && shownNow(m) && m.getBoundingClientRect().top < innerHeight + 800) loadMorePhotos();
   });
 });
 function renderWall() {
@@ -2595,12 +2628,12 @@ function wallLoaded() {
   // 載入的照片不夠把頁面撐長、底部還在眼前時，接著再載一批（IntersectionObserver 不會再通知一次）
   requestAnimationFrame(() => {
     const m = $("wallMore");
-    if (!m.hidden && m.offsetParent && m.getBoundingClientRect().top < innerHeight + 800) loadMorePhotos();
+    if (!m.hidden && shownNow(m) && m.getBoundingClientRect().top < innerHeight + 800) loadMorePhotos();
   });
 }
 $("wallMore").onclick = loadMorePhotos;
 if ("IntersectionObserver" in window)
-  new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && loadMorePhotos(), {
+  new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && shownNow($("wallMore")) && loadMorePhotos(), {
     rootMargin: "0px 0px 800px 0px",
   }).observe($("wallMore"));
 // 長按照片（約半秒）直接存原圖到手機，不用先點開大圖；手指移動、放開或開始滑動（pointercancel）就取消
@@ -2675,6 +2708,15 @@ document.addEventListener("click", (ev) => {
     );
   }
 });
+// 上傳中：兩個小人一起扛著一張照片走路（一左一右輪流跳），旁邊寫進度
+let carryArt = "";
+function upHtml(prog) {
+  if (!carryArt)
+    carryArt =
+      `<span class="carry" aria-hidden="true"><span class="cr-p a">${face(NAMES[0], { mood: "excited", deco: "" })}</span>` +
+      `<span class="cr-ph">${ico("photo")}</span><span class="cr-p b">${face(NAMES[1], { mood: "excited", deco: "" })}</span></span>`;
+  return carryArt + `<span>${prog ? `上傳中 ${esc(prog)}` : "上傳中"}…</span>`;
+}
 // 上傳一張照片（每日照片和日記照片共用）：壓縮後存原圖到 pics、縮圖和說明到 photos
 // opt.id 不給就用「日期_名字_亂數」；opt.entry 是所屬日記
 const newPhotoId = (date) => `${date}_${myName()}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -6777,19 +6819,21 @@ function addToCalendar(d) {
       .filter(Boolean)
       .join("\r\n");
     downloadBlob(`約會-${d.date}.ics`, new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-    // Android 的網頁不能自己打開下載的檔案（瀏覽器規定），只能請人點一下：跳出步驟說明
-    if (!isIOS) {
-      const file = `約會-${d.date}.ics`;
-      $("calSteps").innerHTML =
-        `<li>${ico("download")}<span>下載好了：<b>${esc(file)}</b></span></li>` +
+    // 網頁不能自己打開下載的檔案（瀏覽器規定），只能請人點一下：跳出步驟說明（三星、iPhone 各自的步驟）
+    const file = `約會-${d.date}.ics`;
+    $("calPopTitle").textContent = isIOS ? "加到 iPhone 行事曆" : "加到三星日曆";
+    $("calSteps").innerHTML = isIOS
+      ? `<li>${ico("download")}<span>跳出來的視窗按「下載」或「檢視」</span></li>` +
+        `<li>${ico("calendar")}<span>看到約會後按「加入全部」</span></li>` +
+        `<li>${ico("check")}<span>打開行事曆就看得到，前 2 小時會提醒</span></li>`
+      : `<li>${ico("download")}<span>下載好了：<b>${esc(file)}</b></span></li>` +
         `<li>${ico("bell")}<span>從上面滑下通知列，點這個檔案</span></li>` +
         `<li>${ico("calendar")}<span>選「三星日曆」，按儲存</span></li>`;
-      $("calGoogle").onclick = () => {
-        closePop("calPop");
-        window.open(gUrl, "_blank", "noopener");
-      };
-      openPop("calPop");
-    }
+    $("calGoogle").onclick = () => {
+      closePop("calPop");
+      window.open(gUrl, "_blank", "noopener");
+    };
+    openPop("calPop");
     return;
   }
   window.open(gUrl, "_blank", "noopener");
@@ -9467,6 +9511,10 @@ renderLayoutList();
 // 一次只顯示一個區塊：底部分頁或側邊欄選分類，分類裡用上方的小標籤切換
 // 每一頁記住滑到哪裡，切回來時停在原本的位置
 const scrollPos = {};
+// 真的在畫面上（不是藏起來的分頁裡）：沒在看的分頁現在是「先排好版、藏起來」，量得到位置但看不到
+function shownNow(el) {
+  return !!el && el.offsetParent !== null && !el.closest(".wrap>section:not(.current)");
+}
 function setView(id) {
   const sec = $(id);
   if (!sec || sec.hidden || !CATS.some((c) => c.secs.includes(id))) id = "today";
@@ -9633,7 +9681,7 @@ window.addEventListener("popstate", () => {
   };
   const isActiveTextField = () => {
     const el = document.activeElement;
-    return isTextField(el) && el.isConnected && el.offsetParent !== null;
+    return isTextField(el) && el.isConnected && shownNow(el);
   };
   let kbTimer = 0;
   const syncKb = () => {
@@ -10260,8 +10308,10 @@ async function uploadQueue(entryId, date, list) {
   await withBusy(async () => {
     for (let i = 0; i < list.length; i++) {
       diaryUpProg = list.length > 1 ? `${i + 1} / ${list.length}` : "";
-      const label = diaryUpProg ? `上傳中 ${diaryUpProg}…` : "上傳中…";
-      document.querySelectorAll(`[data-addph="${entryId}"]`).forEach((b) => (b.textContent = label));
+      document.querySelectorAll(`[data-addph="${entryId}"]`).forEach((b) => {
+        b.classList.add("uploading");
+        b.innerHTML = upHtml(diaryUpProg); // esc-ok: 自己畫的角色，進度在 upHtml 裡 esc
+      });
       try {
         const saved = await savePhoto(list[i].file, date, { entry: entryId, deferOrig: true });
         writePs.push(saved._writeP);
@@ -10330,9 +10380,9 @@ function entryExtras(e, where) {
   const own = meta.photosByEntry.get(e.id) || [],
     phs = [...(where === "list" && first ? meta.dailyPhotosByKey.get(e.date + "_" + e.by) || [] : []), ...own];
   const canAdd = db && !photoErr && e.by === me && own.length < DIARY_PH_MAX;
-  const upLabel = diaryUpProg ? `上傳中 ${diaryUpProg}…` : "上傳中…";
+  const upLabel = upHtml(diaryUpProg);
   const addBtn = canAdd
-    ? `<button type="button" class="btn ghost" data-addph="${esc(e.id)}" ${diaryUp === e.id ? "disabled" : ""}` +
+    ? `<button type="button" class="btn ghost${diaryUp === e.id ? " uploading" : ""}" data-addph="${esc(e.id)}" ${diaryUp === e.id ? "disabled" : ""}` +
       `>${diaryUp === e.id ? upLabel : ico("camera") + "加照片"}</button>`
     : "";
   const reactBtns = [...new Set([...REACTS, ...emos.map((r) => reN(r.text)).filter((t) => MORE_REACTS.includes(t))])]
@@ -12861,6 +12911,13 @@ function prerenderIdle() {
       prerender.add(v);
       safeRun(renderOpen);
       prerender.clear();
+      // 順便先排好版（藏著的分頁瀏覽器會記住排好的樣子），第一次切過去就不會頓一下
+      const sec = $(v);
+      if (sec && CSS.supports && CSS.supports("content-visibility", "hidden")) {
+        sec.style.contentVisibility = "visible";
+        void sec.offsetHeight;
+        sec.style.contentVisibility = "";
+      }
     }
     idle(step, { timeout: 3000 });
   };
