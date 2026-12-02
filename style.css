@@ -301,8 +301,7 @@ form.wishform{display:flex;gap:8px}
 .w-act::before{content:"";position:absolute;inset:-3px}
 .w-act svg.ic{width:19px;height:19px;margin:0}
 .wish a.w-map[target]{--plan:var(--cat-go);color:var(--plan);font-weight:400;border-bottom:0} /* 蓋過外部連結的粉紅底線 */
-.w-pick{width:100%;margin-bottom:2px;border-style:dashed}
-.w-pick svg.ic{width:18px;height:18px}
+.wish a.w-map[data-wc="eat"]{--plan:var(--cat-eat)}
 .wish.picked{animation:wPicked 1.2s ease}
 @keyframes wPicked{0%,100%{box-shadow:var(--card-shadow)}30%,60%{box-shadow:0 0 0 3px color-mix(in srgb,var(--plan) 60%,transparent),var(--card-shadow)}}
 @media (prefers-reduced-motion:reduce){.wish.picked{animation:none;outline:3px solid var(--plan)}}
@@ -817,7 +816,11 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 .wish-del svg.ic{margin:0;width:16px;height:16px}
 @media (hover:hover) and (pointer:fine){.wish-del{display:inline-flex;opacity:0;transition:opacity .15s}.wish:hover .wish-del,.wish-del:focus-visible{opacity:1}.swipe-del{display:none}}
 .ideas{display:flex;flex-direction:column;gap:10px;margin-top:10px}
-.ideas h3{margin:0;font-size:16px}
+.ideas h3{margin:0;font-size:16px;display:flex;align-items:center;gap:4px}
+/* 標題右邊的小按鈕：不知道做什麼就挑一件 */
+.w-pick{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 12px;border-radius:99px;border:1px solid color-mix(in srgb,var(--plan) 35%,var(--line));background:color-mix(in srgb,var(--plan) 10%,transparent);color:var(--plan);font-size:13px;font-weight:700;cursor:pointer;position:relative}
+.w-pick::before{content:"";position:absolute;inset:-6px -2px}
+.w-pick svg.ic{width:16px;height:16px;margin:0}
 .ideas>.sub{margin:-6px 0 0}
 .plan-pill{position:relative;display:inline-flex;align-items:center;gap:4px;border:1px dashed color-mix(in srgb,var(--plan) 55%,var(--line));color:var(--plan);background:transparent;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .plan-pill.on{border-style:solid;background:color-mix(in srgb,var(--plan) 14%,transparent)}

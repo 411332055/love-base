@@ -53,12 +53,26 @@ function renderWCatPick() {
       }),
   );
 }
+// 地圖鈕要搜什麼：想去的搜地點；想吃的搜吃的（「吃鬆餅」→「鬆餅」，Google 地圖會找附近的店）。想做的不顯示
+// 回傳 [要搜的字, 當成哪一類]（按鈕顏色跟著那一類）
+function mapQuery(w) {
+  const t = String(w.text || "")
+    .replace(/https?:\/\/\S+/g, "")
+    .trim();
+  const eat = /^(一起)?(去)?(吃|喝)/;
+  // 還沒分類的也看字猜：「吃…」「喝…」當想吃，「去…」當想去
+  const cat = WCAT[w.cat] ? w.cat : eat.test(t) ? "eat" : /^(一起)?去/.test(t) ? "go" : "";
+  if (cat === "go") return [t, cat];
+  if (cat === "eat") return [t.replace(/^(一起)?(去)?(吃|喝)(個|一下|一頓)?/, "").trim() || t, cat];
+  return ["", ""];
+}
 // 想一起做的事（以前叫願望，資料還是 x~wishes~）：很簡單的一張清單，排約會時從這裡挑；
 // 約會「變成回憶」時排進去的那幾件會自動標成去過了
 function renderWishes() {
   const box = $("wishList"),
     q = $("wSearch").value.trim().toLowerCase();
   $("wSearch").parentNode.hidden = store.wishes.length < 10 && !q;
+  $("wPick").hidden = true; // 下面確定還沒排的有兩件以上才打開
   if (!store.wishes.length) {
     $("wSearchN").textContent = "";
     box.innerHTML = '<div class="empty">想到想去的地方、想吃的店、想一起做的事，就記在這裡。</div>';
@@ -94,12 +108,10 @@ function renderWishes() {
       ? `${+v.slice(5, 7)}/${+v.slice(8, 10)}`
       : v;
   };
-  // 一行一件：分類圖示｜內容（下面一小行：誰寫的、排進哪次約會／哪天做過）｜想去的有地圖｜排進約會
+  // 一行一件：分類圖示｜內容（下面一小行：誰寫的、排進哪次約會／哪天做過）｜地圖｜排進約會
   const item = (w) => {
     const pd = !w.done && wishDates(w.id)[0],
-      place = String(w.text || "")
-        .replace(/https?:\/\/\S+/g, "")
-        .trim();
+      [place, mapCat] = mapQuery(w);
     return (
       `<div class="swipe"><button class="swipe-del del" type="button" data-id="${esc(w.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
       `<div class="wish${w.done ? " done" : pd ? " planned" : ""}${wishPicked === w.id ? " picked" : ""}">` +
@@ -111,8 +123,8 @@ function renderWishes() {
           ? `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(pd.id)}">${ico("calendar")}${esc(mdw(pd.date))}${pd.date === key(today()) ? " 就是今天" : " 約會"}</a>`
           : "") +
       `</span></span>` +
-      (w.cat === "go" && place && !w.done
-        ? `<a class="w-act w-map" href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(place))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖看「${esc(place)}」">${ico("pin")}</a>`
+      (place && !w.done
+        ? `<a class="w-act w-map" data-wc="${mapCat}" href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(place))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖找「${esc(place)}」">${ico("pin")}</a>`
         : "") +
       (w.done
         ? isDay(w.doneDate)
@@ -136,9 +148,6 @@ function renderWishes() {
   // 不知道要做什麼：從還沒排進約會的裡面隨機挑一件，直接問要排進哪一次約會
   const free = open.filter((w) => !inDate(w));
   box.innerHTML =
-    (free.length >= 2 && !q
-      ? `<button type="button" class="btn ghost w-pick" data-wpick>${ico("dice")}不知道做什麼？幫我們挑一件</button>`
-      : "") +
     open.map(item).join("") +
     (closed.length
       ? `<details class="month" id="wishDoneBox" ${wishDoneOpen || q || !open.length ? "open" : ""}>` +
@@ -169,19 +178,20 @@ function renderWishes() {
     if (b) fillDatePicker(b);
     else wishDateOpen = null; // 那一件已經刪掉或做過了
   }
-  const wp = box.querySelector("[data-wpick]");
-  if (wp)
-    wp.onclick = () => {
-      const w = free[Math.floor(Math.random() * free.length)];
-      haptic(20);
-      wishDateOpen = wishPicked = w.id;
-      catOpen = null;
-      renderWishes();
-      setTimeout(() => (wishPicked = null), 1500);
-      const row = box.querySelector(`[data-todate="${CSS.escape(w.id)}"]`)?.closest(".wish");
-      if (!row) return;
-      row.scrollIntoView({ behavior: "smooth", block: "center" });
-    };
+  // 標題右邊的小按鈕「挑一件」：還沒排的有兩件以上才出現
+  const wp = $("wPick");
+  wp.hidden = free.length < 2 || !!q;
+  wp.onclick = () => {
+    const w = free[Math.floor(Math.random() * free.length)];
+    haptic(20);
+    wishDateOpen = wishPicked = w.id;
+    catOpen = null;
+    renderWishes();
+    setTimeout(() => (wishPicked = null), 1500);
+    const row = box.querySelector(`[data-todate="${CSS.escape(w.id)}"]`)?.closest(".wish");
+    if (!row) return;
+    row.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
   box.querySelectorAll("[data-gotodate]").forEach(
     (a) =>
       (a.onclick = (ev) => {

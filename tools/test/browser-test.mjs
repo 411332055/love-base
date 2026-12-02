@@ -477,23 +477,33 @@ for (const [theme, width] of [
         ? ok("想一起做的事：記下來、點圖示分類正常，要排進約會才算做過")
         : fail(`想一起做的事不正常（有排進約會按鈕 ${noTick}，分類 ${cat1}）`);
       // v362：一行一件（誰寫的小頭像、想去的有地圖鈕）、「幫我們挑一件」隨機挑一件還沒排的，直接問要排進哪次約會
+      await page.fill("#wText", "吃鬆餅"); // 還沒分類，看字猜是想吃
+      await page.click("#wSave");
+      await page.waitForTimeout(400);
       const look = await page.evaluate(() => {
         const row = document.querySelector('#wishList [data-cat="w1"]')?.closest(".wish");
         return {
           map: row?.querySelector(".w-map")?.href.includes("google.com/maps") || false,
           av: !!row?.querySelector(".w-sub .av"),
+          // 想吃的也有地圖鈕：「吃鬆餅」搜「鬆餅」
+          eat: decodeURIComponent(
+            [...document.querySelectorAll("#wishList .wish")]
+              .find((r) => r.querySelector(".t b")?.textContent === "吃鬆餅")
+              ?.querySelector(".w-map")
+              ?.href.split("query=")[1] || "",
+          ),
         };
       });
-      await page.click("#wishList [data-wpick]");
+      await page.click("#wPick");
       await page.waitForTimeout(400);
       const picked = await page.evaluate(() => {
         const row = document.querySelector("#wishList .wish.picked");
         return { ok: !!row?.querySelector(".date-choose"), id: row?.querySelector("[data-todate]")?.dataset.todate };
       });
       if (picked.id) await page.click(`#wishList [data-todate="${picked.id}"]`); // 再按一次收起來
-      look.map && look.av && picked.ok
-        ? ok("想一起做的事：一行一件有小頭像和地圖鈕，「幫我們挑一件」會挑一件並問要排進哪次約會")
-        : fail(`想一起做的事新排版不對（地圖 ${look.map}，頭像 ${look.av}，挑一件 ${picked.ok}）`);
+      look.map && look.av && look.eat === "鬆餅" && picked.ok
+        ? ok("想一起做的事：一行一件有小頭像、想去和想吃都有地圖鈕，「幫我們挑一件」會挑一件並問要排進哪次約會")
+        : fail(`想一起做的事新排版不對（地圖 ${look.map}，頭像 ${look.av}，想吃搜 ${look.eat}，挑一件 ${picked.ok}）`);
       await page.click(`[data-todate="${wid}"]`);
       await page.click(`.date-choose [data-did="${did}"]`);
       await page.waitForTimeout(400);
