@@ -61,7 +61,7 @@ html{touch-action:manipulation}
 html,body{overscroll-behavior-y:contain;overflow-x:clip}
 :root.lb-lock,:root.lb-lock body{overflow:hidden}
 /* 很長的網址或沒有空格的字（例如 IG 連結）一律可以換行，不會把卡片撐出螢幕 */
-body{margin:0;min-height:100dvh;background-color:var(--bg);background-image:var(--bg-glow);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-wrap:anywhere}
+body{margin:0;min-height:100dvh;background-color:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-wrap:anywhere}
 button,summary,h1,h2,h3,.hud,.streak,.todo,.cal,.stat,.rung,.ph-slot,.wall-grid,.side{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .offline-bar{background:var(--gold-soft);border:1px solid color-mix(in srgb,var(--gold) 36%,var(--line));color:var(--fg);border-radius:14px;padding:8px 14px;font-size:13px;font-weight:600;text-align:center;box-shadow:var(--glass-rim)}
 .update-bar{background:var(--pink-soft);border:1px solid color-mix(in srgb,var(--pink) 36%,var(--line));color:var(--fg);border-radius:14px;padding:8px 14px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:var(--glass-rim)}
@@ -1749,7 +1749,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 [data-tod="night"]{--tod:radial-gradient(1px 1px at 12% 8%,rgba(255,255,255,.75),transparent 60%),radial-gradient(1px 1px at 34% 15%,rgba(255,255,255,.6),transparent 60%),radial-gradient(1.5px 1.5px at 66% 5%,rgba(255,255,255,.75),transparent 60%),radial-gradient(1px 1px at 84% 19%,rgba(255,255,255,.55),transparent 60%),radial-gradient(1px 1px at 52% 24%,rgba(255,255,255,.5),transparent 60%),radial-gradient(1px 1px at 22% 30%,rgba(255,255,255,.45),transparent 60%),radial-gradient(ellipse 120% 55% at 50% 0%,rgba(80,90,210,.34),transparent 70%)}
 :root[data-theme="light"][data-tod="night"]{--tod:radial-gradient(ellipse 120% 55% at 50% 0%,rgba(140,140,235,.3),transparent 70%)}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"])[data-tod="night"]{--tod:radial-gradient(ellipse 120% 55% at 50% 0%,rgba(140,140,235,.3),transparent 70%)}}
-body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--bg-glow)}
+/* 背景光暈畫在自己的一層（不放 body 上）：頁面移動（下拉）時才不用每一格重畫整片漸層 */
+html{position:relative}
+html::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:var(--tod,linear-gradient(transparent,transparent)),var(--bg-glow);will-change:transform}
 /* ===== 往下拉重新整理：兩個小角色被拉長，放開彈一下 ===== */
 @media (prefers-reduced-motion:reduce){.av-say{transition:none}}
 
@@ -1820,16 +1822,19 @@ body{background-image:var(--tod,linear-gradient(transparent,transparent)),var(--
 .ptr-rope path{fill:none;stroke:color-mix(in srgb,var(--pink) 85%,var(--fg));stroke-width:2;stroke-linecap:round;stroke-dasharray:4 3}
 .ptr-p,.ptr-h{position:absolute;left:0;top:env(safe-area-inset-top,0px);will-change:transform}
 .ptr-p{transform-origin:50% 0}
-.ptr-p .av svg{width:46px;height:50px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.ptr-p .av svg{width:46px;height:50px}
 .ptr-h{width:30px;height:30px;transform-origin:50% 50%}
 .ptr-h svg{width:100%;height:100%;overflow:visible}
 .ptr-h .hb{fill:none;stroke:#ff5c93;stroke-width:1.6;stroke-linejoin:round}
 .ptr-h .hf{fill:#ff5c93}
-.ptr2.full .ptr-h svg{filter:drop-shadow(0 0 8px rgba(255,92,147,.9));animation:ptrBeat .7s ease-in-out infinite}
+.ptr-h::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,rgba(255,92,147,.55),transparent 65%);opacity:0;transition:opacity .2s}
+.ptr2.full .ptr-h::before{opacity:1}
+.ptr2.full .ptr-h svg{animation:ptrBeat .7s ease-in-out infinite}
 @keyframes ptrBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
 .ptr2.fly .ptr-h{opacity:0!important;transition:opacity .15s}
 .ptr-bit{position:fixed;z-index:31;pointer-events:none;color:#ff5c93}
 .ptr-bit svg.ic{width:16px;height:16px;margin:0;fill:#ff5c93}
 @media (prefers-reduced-motion:reduce){.ptr2.full .ptr-h svg{animation:none}}
 /* 拉的時候整頁跟著往下，空出來的地方讓兩個人吊著 */
-:root.ptr-on .wrap{transform:translate3d(0,var(--ptr),0)}
+:root.ptr-ready .wrap{will-change:transform}
+@media (display-mode:standalone){html,body{overscroll-behavior-y:none}}

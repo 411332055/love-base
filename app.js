@@ -4587,6 +4587,7 @@ function bindPull() {
   const R = document.documentElement,
     FULL = 96, // 拉到這麼長（像素）就算拉滿
     MAX = 150,
+    wrap = document.querySelector(".wrap"),
     el = document.createElement("div");
   el.className = "ptr2";
   el.setAttribute("aria-hidden", "true");
@@ -4640,8 +4641,8 @@ function bindPull() {
     heart.style.transform = `translate3d(${cx + sway}px,${y + 6}px,0) translate(-50%,0) scale(${(0.35 + 0.65 * hp).toFixed(3)})`;
     heart.style.opacity = p > 0.3 ? 1 : 0;
     fill.setAttribute("y", String(24 - 24 * hp));
-    R.style.setProperty("--ptr", Math.max(0, d).toFixed(1) + "px");
-    R.classList.toggle("ptr-on", d > 0.5);
+    // 直接改 .wrap 本身（改根元素的變數會讓整頁每一格都重算樣式，很卡）
+    wrap.style.transform = d > 0.5 ? `translate3d(0,${d.toFixed(1)}px,0)` : "";
     el.style.opacity = d > 4 ? 1 : 0;
     setStage(p >= 1 ? "full" : p > 0.45 ? "half" : "start");
   };
@@ -4663,6 +4664,8 @@ function bindPull() {
         d = to;
         sway = 0;
         draw();
+        raf = 0;
+        if (!busy) R.classList.remove("ptr-ready");
         return done && done();
       }
       raf = requestAnimationFrame(step);
@@ -4709,7 +4712,7 @@ function bindPull() {
     (ev) => {
       sy = ev.touches.length === 1 && can(ev.target) ? ev.touches[0].clientY : null;
       sx = sy == null ? 0 : ev.touches[0].clientX;
-      if (sy != null) cancelAnimationFrame(raf);
+      if (sy != null) (cancelAnimationFrame(raf), (raf = 0));
     },
     { passive: true },
   );
@@ -4721,20 +4724,25 @@ function bindPull() {
         dy = t.clientY - sy,
         dx = t.clientX - sx;
       if (dy <= 0 || scrollY > 0) {
+        (cancelAnimationFrame(raf), (raf = 0));
         if (d > 0) spring(0);
+        else R.classList.remove("ptr-ready");
         sy = null;
         return;
       }
-      // 越拉越緊：手指拉越遠，繩子長得越慢
+      // 越拉越緊：手指拉越遠，繩子長得越慢；一個畫面只畫一次（觸控事件比畫面更新還密）
       d = MAX * (1 - Math.exp(-dy / 170));
+      R.classList.add("ptr-ready");
       sway = Math.max(-40, Math.min(40, dx * 0.35));
-      draw();
+      if (!raf) raf = requestAnimationFrame(() => ((raf = 0), draw()));
     },
     { passive: true },
   );
   const end = () => {
     if (sy == null) return;
     sy = null;
+    (cancelAnimationFrame(raf), (raf = 0));
+    if (d < 0.5) return R.classList.remove("ptr-ready");
     if (d >= FULL) {
       busy = true;
       haptic(25);

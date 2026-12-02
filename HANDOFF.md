@@ -384,3 +384,9 @@
 - 拉過一半：興奮臉、互相靠近；愛心依進度從下往上填滿。拉滿：愛心眼、愛心發光跳動、輕震。
 - 放開：沒拉滿用彈簧（requestAnimationFrame）彈幾下縮回；拉滿愛心炸開、兩人被彈上去後 location.reload()。
 - 測試可設 window.__ptrForce=1（不 reload，改設 __ptrDone）。
+
+## v317 下拉卡頓修正
+- 真正元兇：body 的背景光暈（--tod + --bg-glow 多層漸層）。整個 .wrap 用 transform 移動時，瀏覽器每一格都重新點陣化整片背景（RasterTask 從 79ms → 2300ms）。
+- 改成 html::before（absolute inset:0、z-index:-1、will-change）單獨一層畫背景，body 只留底色；逐像素比對外觀一樣。CPU 降速 4 倍下拉：>34ms 的卡幀從 62 → 0；一般捲動也 0。
+- 另外：觸控事件改成一個畫面只畫一次（requestAnimationFrame）、.wrap 直接設 transform（不改根元素變數，避免整頁重算樣式）、角色旋轉不再加 drop-shadow、愛心發光改成漸層圓（不動畫 filter）、主畫面模式 overscroll-behavior-y:none（不跟 Android 的拉伸效果打架）。
+- 量測腳本概念：Playwright + CDP Input.dispatchTouchEvent 模擬下拉＋左右晃，requestAnimationFrame 記每格間隔。
