@@ -56,7 +56,7 @@
 
 ## 每次修改都要做
 
-1. 開始前先 `git pull`（Claude 也會推送），推送前再 pull 一次。
+1. 開始前先 `git pull`（Claude 也會推送），推送前再 pull 一次。**pull 出現衝突（CONFLICT）就停下來處理，絕對不要直接 commit**：檔案裡會留下 `<<<<<<<`／`=======`／`>>>>>>>`，推上去網站整個壞掉（v334 發生過，v335 緊急修回）。`app.min.js`、`style.min.css` 的衝突不用手動解，原始檔解完重新 `node tools/build.mjs` 就好；版本號衝突取比較大的再加 1。
 2. **改了 `index.html`、`style.css`、`app.js`、`manifest.webmanifest` 或圖示時，版本號要加 1**：`sw.js` 的 `CACHE`（`love-base-v330` → `love-base-v331`），以及 `index.html`、`manifest.webmanifest` 裡所有 `?v=330`，全部一樣。PowerShell：
    ```powershell
    $o=330; $n=$o+1
