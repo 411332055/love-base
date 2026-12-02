@@ -418,3 +418,9 @@
 - 三種表情先畫好用 data-st 切換（不在拉的途中重畫角色）；愛心填滿改 clip-path inset；同樣的值不重設（set 快取）；innerWidth 只在 touchstart 讀。
 - 拉的時候 .wrap.ptr-go：will-change＋只暫停真的在動的（svg、g、.has::after、.title-ic::after）。原本把 class 加在 :root 又配 * 選擇器，一開始拉會整頁 859 個元素重算一次（4 倍降速約 30ms）→ 沒了。
 - 4 倍降速主執行緒：約 1660 → 1350ms；JS 250 → 103ms。
+
+## v324 下拉配合真正更新完成
+- 拉滿放開：停在 HOLD=74（頁面留空隙），兩人左右盪（sin）、興奮臉、愛心滿格一直跳（.ptr2.loading）＝更新中。
+- 同時 syncNow()：disableNetwork→enableNetwork→done 集合 limit(1).get({source:"server"}) 回來才算完成（再等 250ms 讓新資料畫上去），最多 8 秒；正在上傳就不斷線（等 0.6 秒）。也順便 swReg.update()。最少 0.7 秒。
+- 完成：愛心炸開、愛心眼、彈上去 → renderAll＋prerenderIdle＋「都是最新的了」。沒網路：難過臉縮回去＋「沒有網路，等等再拉一次」（不等 0.7 秒）。
+- 測試：__ptrDone 1＝成功、-1＝沒網路。

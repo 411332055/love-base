@@ -4616,6 +4616,8 @@ function bindPull() {
     raf = 0,
     busy = false,
     W = innerWidth,
+    loading = false, // 放開後正在更新：吊在半空中晃、愛心當讀取中
+    force = "", // 指定表情（更新完的愛心眼、沒網路的難過臉）
     last = {}; // 上一格設過的值：一樣就不再設，少做一點事
   const setStage = (st) => {
     if (st === stage) return;
@@ -4646,7 +4648,7 @@ function bindPull() {
     const cx = W / 2,
       gap = 34,
       p = Math.max(0, Math.min(1, d / FULL)),
-      hp = Math.max(0, (p - 0.3) / 0.7),
+      hp = loading ? 1 : Math.max(0, (p - 0.3) / 0.7),
       lean = p > 0.45 ? (p - 0.45) * 40 : 0, // 拉過一半兩個人轉向對方
       y = d - 58, // 角色吊在被拉開的空隙裡（頁面整個往下移 d）
       x1 = cx - gap + sway,
@@ -4661,7 +4663,7 @@ function bindPull() {
     // 直接改 .wrap 本身（改根元素的變數會讓整頁每一格都重算樣式，很卡）
     set("w", wrap, "transform", d > 0.5 ? `translate3d(0,${d.toFixed(1)}px,0)` : "");
     set("o", el, "opacity", d > 4 ? "1" : "0");
-    setStage(p >= 1 ? "full" : p > 0.45 ? "half" : "start");
+    setStage(force || (loading ? "half" : p >= 1 ? "full" : p > 0.45 ? "half" : "start"));
   };
   // 放開後：用彈簧算位置，一格一格畫（上下彈幾下再縮回去）
   const spring = (to, done) => {
@@ -4763,25 +4765,63 @@ function bindPull() {
     if (d < 0.5) return wrap.classList.remove("ptr-go");
     if (d >= FULL) {
       busy = true;
+      loading = true;
       haptic(25);
-      burst();
-      el.classList.add("fly");
-      // 被彈上去：飛出畫面頂端，然後重新整理
-      // 被彈上去之後原地更新（不整頁重開，不用等、不會閃白）；動畫跑完才重畫，免得重畫時卡到動畫
-      spring(-140, () => {
-        d = 0;
+      el.classList.add("loading");
+      // 1. 停在半空中（頁面留一點空隙），兩個人輕輕左右盪、愛心一直跳 → 這段就是「更新中」
+      cancelAnimationFrame(raf);
+      const t0 = performance.now(),
+        HOLD = 74;
+      let v = 0,
+        lastT = t0;
+      const hold = (now) => {
+        const dt = Math.min(32, now - lastT) / 1000;
+        lastT = now;
+        v += (-(d - HOLD) * 170 - v * 12) * dt;
+        d += v * dt;
+        sway = 9 * Math.sin((now - t0) / 280) * Math.min(1, (now - t0) / 500);
         draw();
-        el.classList.remove("fly");
-        wrap.classList.remove("ptr-go");
-        renderVer++;
-        renderAll();
-        prerenderIdle(); // 其他分頁也趁空檔先畫好，切過去才不會卡
-        try {
-          swReg && swReg.update(); // 有新版本的話，上方會出現「更新」提示
-        } catch (e) {}
-        toast("都是最新的了");
-        busy = false;
-        window.__ptrDone = 1;
+        raf = requestAnimationFrame(hold);
+      };
+      raf = requestAnimationFrame(hold);
+      // 2. 真的去更新；最少給 0.7 秒（太快會像閃一下），雲端回話了才收尾
+      const minWait = new Promise((r) => setTimeout(r, navigator.onLine ? 700 : 0)); // 沒網路就不用假裝在等
+      try {
+        swReg && swReg.update(); // 有新版本的話，上方會出現「更新」提示
+      } catch (e) {}
+      Promise.all([syncNow(), minWait]).then(([ok]) => {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        loading = false;
+        el.classList.remove("loading");
+        const finish = () => {
+          d = 0;
+          force = "";
+          draw();
+          el.classList.remove("fly");
+          wrap.classList.remove("ptr-go");
+          busy = false;
+          window.__ptrDone = ok ? 1 : -1;
+        };
+        if (!ok) {
+          // 沒網路：難過臉，慢慢縮回去
+          force = "sad";
+          draw();
+          toast("沒有網路，等等再拉一次");
+          return setTimeout(() => spring(0, finish), 450);
+        }
+        // 3. 更新完成：愛心炸開、變愛心眼、被彈上去；動畫跑完才把畫面重畫一次
+        force = "full";
+        haptic(18);
+        burst();
+        el.classList.add("fly");
+        spring(-140, () => {
+          finish();
+          renderVer++;
+          renderAll();
+          prerenderIdle(); // 其他分頁也趁空檔先畫好，切過去才不會卡
+          toast("都是最新的了");
+        });
       });
       return;
     }
@@ -11910,6 +11950,32 @@ function reconnect(force) {
         toast("重新同步好了 🔄");
       }
     });
+}
+// 下拉更新用：真的跟雲端重新接一次線，等雲端回話才算完成（回傳 false＝沒網路）；最多等 8 秒
+function syncNow() {
+  return new Promise((res) => {
+    if (!db || !navigator.onLine) return res(false);
+    const fs = firebase.firestore(),
+      tmo = setTimeout(() => res(true), 8000),
+      done = (ok) => (clearTimeout(tmo), res(ok));
+    if (typeof fs.disableNetwork !== "function" || reconnecting || hasActiveUpload())
+      return setTimeout(() => done(true), 600);
+    reconnecting = true;
+    $("status").innerHTML = ico("refresh") + "正在更新…";
+    fs.disableNetwork()
+      .then(() => fs.enableNetwork())
+      // 跟雲端要一筆資料（強制從雲端拿）：回來了就代表線接通、即時同步也跟上了
+      .then(() => db.collection("done").limit(1).get({ source: "server" }))
+      .then(
+        () => new Promise((r) => setTimeout(r, 250)), // 讓剛到的新資料先畫上去
+        () => {},
+      )
+      .finally(() => {
+        reconnecting = false;
+        setTimeout(updateSyncStatus, 300);
+        done(navigator.onLine);
+      });
+  });
 }
 window.addEventListener("online", () => {
   updateSyncStatus();
