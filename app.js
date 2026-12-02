@@ -261,6 +261,8 @@ const $ = (id) => document.getElementById(id);
 let entries = []; // diary docs
 // 新功能的資料存在 done/x~集合~id，沿用現有的 Firebase 規則，不用另外開權限
 const store = {
+  presence: [], // 誰現在開著基地（x~presence~名字，每分鐘更新一次）
+  errs: [], // 網站出錯的紀錄（設定頁最下面看得到）
   birthdays: [],
   wishes: [],
   rounds: [],
@@ -332,6 +334,23 @@ async function toggleFav(kind, id, el) {
 // 刪除時在原本的資料上標記 trashed，30 天後才真的清掉
 const trash = { diary: [], photos: [], wishes: [], capsules: [], custom: [], dates: [] };
 let db = null;
+// 出錯自動記錄（reportErr 在後面）：放在最前面，網站一開始跑就開始聽
+window.addEventListener("error", (e) =>
+  reportErr(
+    e.message,
+    `${
+      String(e.filename || "")
+        .split("/")
+        .pop()
+        .split("?")[0]
+    }:${e.lineno}:${e.colno}`,
+    e.error,
+  ),
+);
+window.addEventListener("unhandledrejection", (e) => {
+  const r = e.reason;
+  reportErr(r && (r.message || r), "promise", r);
+});
 const LS = "love-base-v1";
 
 function pad(n) {
@@ -2138,6 +2157,19 @@ function photoReplies(id) {
   }
   return phReplyN.get(id) || 0;
 }
+// 照片牆的拍立得「顯影」：第一次出現時從糊糊、沒顏色慢慢變清楚；顯影過的記在 phDev，重畫時直接清楚的（不會一直閃）
+const phDev = new Set();
+const phDevMark = (ev) => {
+  const img = ev.target;
+  if (img.tagName !== "IMG" || img.classList.contains("dev")) return;
+  const b = img.parentElement && img.parentElement.closest("[data-open]");
+  if (!b) return;
+  if (phDev.size > 3000) phDev.clear();
+  phDev.add(b.dataset.open);
+  img.classList.add("dev");
+};
+document.addEventListener("load", phDevMark, true);
+document.addEventListener("error", phDevMark, true); // 載不出來也要顯示出來（不然一直是透明的）
 function photoBtn(p, cls, editable = false, eager = false) {
   const editBadge = editable
     ? `<span class="ph-edit" role="button" tabindex="0" data-capedit="${esc(p.id)}" aria-label="${p.cap ? "修改這張照片的一句話" : "幫這張照片寫一句話"}" title="${p.cap ? "改這句話" : "寫一句話"}">${p.cap ? "💬" : "✏️"}</span>`
@@ -2145,7 +2177,11 @@ function photoBtn(p, cls, editable = false, eager = false) {
   const favBadge = isFav("p", p.id) ? `<span class="ph-fav" aria-label="已珍藏">${ico("star")}</span>` : "";
   return (
     `<button type="button" class="${cls}" data-open="${esc(p.id)}" aria-label="${esc(p.by)} 的照片${p.cap ? "：" + esc(p.cap) : ""}"><img src="${p.th}` +
+<<<<<<< Updated upstream
     `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async">${favBadge}${photoReplies(p.id) ? `<span class="ph-rc">${ico("message")}${photoReplies(p.id)}</span>` : ""}<span class="nm">${NAMES.includes(p.by) ? face(p.by, { mood: "happy", deco: "" }) : ""}${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>` // esc-ok: face() 只在名字是 NAMES 其中之一時才畫，裡面的名字已轉義
+=======
+    `" alt="" loading="${eager ? "eager" : "lazy"}" decoding="async"${phDev.has(p.id) ? ' class="dev"' : ""}>${photoReplies(p.id) ? `<span class="ph-rc">${ico("message")}${photoReplies(p.id)}</span>` : ""}<span class="nm">${NAMES.includes(p.by) ? face(p.by, { mood: "happy", deco: "" }) : ""}${esc(p.by)}${p.by === myName() ? "（我）" : ""}${!editable && p.cap ? ico("message") : ""}</span>${editBadge}</button>` // esc-ok: face() 只在名字是 NAMES 其中之一時才畫，裡面的名字已轉義
+>>>>>>> Stashed changes
   );
 }
 // 今天的照片是大圖，縮圖（420 像素）放大會糊：先顯示縮圖，背景載網站上的清楚版本（pics，最長邊 1280）換上。
@@ -2770,6 +2806,7 @@ document.addEventListener("click", (ev) => {
   }
   const o = ev.target.closest("[data-open]");
   if (o) {
+    lbOriginEl = o; // 大圖從這張縮圖的位置長出來
     const box = o.closest("#wall") || o.closest(".wall-grid,.ph-big") || o.parentElement;
     openPhoto(
       o.dataset.open,
@@ -3134,8 +3171,11 @@ function openPhoto(id, list) {
   syncLbFav();
   renderLbTalk();
   if ($("lightbox").hidden) history.pushState({ lb: 1 }, "", location.hash);
+  const wasHidden = $("lightbox").hidden;
   $("lightbox").hidden = false;
   document.documentElement.classList.add("lb-lock");
+  if (wasHidden && lbOriginEl) lbZoomIn(lbOriginEl);
+  lbOriginEl = null;
   if (!cached) loadLbFull(id);
   // 32：左右兩張的原圖馬上在背景一起抓（不用等這張抓完），滑過去時就是清楚的
   setTimeout(() => preloadAdjPics(id), cached ? 0 : 250);
@@ -3550,6 +3590,7 @@ $("lbDay").onclick = () => {
   if (history.state && history.state.lb)
     window.addEventListener("popstate", () => setTimeout(() => openDay(d)), { once: true });
   else setTimeout(() => openDay(d));
+  lbNoZoom = true; // 下面要打開那一天的卡片，不用縮回縮圖
   closePhotoByUser();
 };
 $("lbCapClose").onclick = () => {
@@ -3704,7 +3745,78 @@ $("lbShare").onclick = () =>
       else toast("分享不了，可以先下載再分享");
     }
   });
+// ===== 大圖從縮圖長出來、關掉時縮回縮圖（像 iPhone 相簿）=====
+// 大圖先縮成縮圖的大小和位置（用 clip-path 裁成縮圖的形狀），再放大回來；關掉時反過來。
+let lbOriginEl = null,
+  lbClosing = null,
+  lbNoZoom = false;
+function lbThumbFor(id) {
+  if (!id) return null;
+  return (
+    [...document.querySelectorAll(`[data-open="${CSS.escape(id)}"]`)].find(
+      (e) => !e.closest("#lightbox") && shownNow(e),
+    ) || null
+  );
+}
+function lbZoomAnim(fromEl, dir) {
+  const img = $("lbImg");
+  if (!fromEl || !img.naturalWidth || !img.animate || matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return null;
+  const t = (fromEl.querySelector("img") || fromEl).getBoundingClientRect(),
+    r = img.getBoundingClientRect();
+  if (!t.width || !r.width || t.bottom < 0 || t.top > innerHeight) return null;
+  const s = Math.max(t.width / r.width, t.height / r.height),
+    dx = t.left + t.width / 2 - (r.left + r.width / 2),
+    dy = t.top + t.height / 2 - (r.top + r.height / 2),
+    cx = Math.max(0, (r.width - t.width / s) / 2),
+    cy = Math.max(0, (r.height - t.height / s) / 2);
+  const small = {
+      transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s.toFixed(4)})`,
+      clipPath: `inset(${cy.toFixed(1)}px ${cx.toFixed(1)}px round ${(10 / s).toFixed(1)}px)`,
+    },
+    big = { transform: "none", clipPath: "inset(0px 0px round 16px)" };
+  return img.animate(dir === "in" ? [small, big] : [big, small], {
+    duration: dir === "in" ? 340 : 260,
+    easing: dir === "in" ? "cubic-bezier(.2,.9,.25,1)" : "cubic-bezier(.4,0,.6,1)",
+  });
+}
+function lbZoomIn(el) {
+  const lb = $("lightbox"),
+    img = $("lbImg");
+  lb.classList.add("lb-zoom");
+  const done = () => lb.classList.remove("lb-zoom");
+  const go = () => {
+    const a = lbZoomAnim(el, "in");
+    a ? (a.onfinish = a.oncancel = done) : done();
+  };
+  if (img.complete && img.naturalWidth) requestAnimationFrame(go);
+  else {
+    img.addEventListener("load", () => requestAnimationFrame(go), { once: true });
+    setTimeout(done, 600);
+  }
+}
 function closePhoto() {
+  // 縮回現在這張的縮圖（左右滑換過照片也找得到）；找不到縮圖（不在畫面上）就直接關
+  // 往下滑關掉（照片已經飛走、變透明了）或刪掉照片時直接關，不縮回去
+  const instant = lbNoZoom || $("lbImg").style.opacity === "0";
+  lbNoZoom = false;
+  if (!$("lightbox").hidden && !lbClosing && !instant) {
+    const a = lbZoomAnim(lbThumbFor(lbId), "out");
+    if (a) {
+      $("lightbox").classList.add("lb-out");
+      lbClosing = a;
+      a.onfinish = a.oncancel = () => {
+        lbClosing = null;
+        $("lightbox").classList.remove("lb-out");
+        closePhotoNow();
+      };
+      return;
+    }
+  }
+  if (lbClosing) return;
+  closePhotoNow();
+}
+function closePhotoNow() {
   clearTimeout(lbSlowTimer);
   clearTimeout(origPreT);
   setTimeout(prefetchPartnerOrigs, 3000); // 看大圖時背景先抓停下來了，關掉後接著抓
@@ -3953,6 +4065,7 @@ $("lbDel").onclick = async () => {
     calPhotos = calPhotos.filter((p) => p.id !== id);
     capPhotos = capPhotos.filter((p) => p.id !== id);
     dropPicCache(id);
+    lbNoZoom = true;
     closePhotoByUser();
     renderAll();
     trashedToast("photos", id);
@@ -4830,7 +4943,7 @@ function bindPull() {
       .join("");
   el.innerHTML =
     `<i class="ptr-r r1"></i><i class="ptr-r r2"></i>` +
-    `<div class="ptr-p p1">${moods(NAMES[0])}</div><div class="ptr-p p2">${moods(NAMES[1])}</div>` +
+    `<div class="ptr-p p1"></div><div class="ptr-p p2"></div>` +
     `<div class="ptr-h"><svg viewBox="0 0 24 24"><path class="hb" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>` +
     `<svg class="hfill" viewBox="0 0 24 24"><path class="hf" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></div>`; // esc-ok: 自己畫的角色和固定圖形
   document.body.append(el);
@@ -4840,6 +4953,13 @@ function bindPull() {
     r2 = el.querySelector(".r2"),
     heart = el.querySelector(".ptr-h"),
     fill = el.querySelector(".hfill");
+  // 角色的三種表情很花時間畫（打開網站時佔掉最多時間），等手機有空再畫；真的要用到前還沒畫就當場畫
+  const fillPals = () => {
+    if (p1.firstChild) return;
+    p1.innerHTML = moods(NAMES[0]); // esc-ok: 自己畫的角色
+    p2.innerHTML = moods(NAMES[1]); // esc-ok: 自己畫的角色
+  };
+  (window.requestIdleCallback || ((fn) => setTimeout(fn, 2500)))(fillPals, { timeout: 5000 });
   let sy = null,
     sx = 0,
     d = 0,
@@ -4954,6 +5074,7 @@ function bindPull() {
   };
   const HOLD = 74;
   const startHold = () => {
+    fillPals();
     busy = true;
     loading = true;
     wrap.classList.add("ptr-go");
@@ -5098,6 +5219,7 @@ function bindPull() {
       // 越拉越緊：手指拉越遠，繩子長得越慢；一個畫面只畫一次（觸控事件比畫面更新還密）
       d = MAX * (1 - Math.exp(-dy / 170));
       wrap.classList.add("ptr-go");
+      fillPals();
       ubPull(true); // 新版的牌子：繩子先收起來，畫面上只留兩個小人的兩條繩子
       sway = Math.max(-40, Math.min(40, dx * 0.35));
       if (!raf) raf = requestAnimationFrame(() => ((raf = 0), draw()));
@@ -5115,6 +5237,69 @@ function bindPull() {
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", end, { passive: true });
 }
+// ===== 對方在線上 =====
+// 開著基地時每分鐘存一次「我在」（x~presence~名字：at、away）；切到背景存 away。
+// 對方的「我在」在 95 秒內、而且不是 away，今天頁最上面的卡片右上角就冒出「夏夏也在」，她的小角色揮手。
+const PRES_BEAT = 60000,
+  PRES_FRESH = 95000;
+let presLast = 0;
+function presenceBeat(away) {
+  if (!db || !dataReady) return;
+  const me = myName();
+  if (!NAMES.includes(me)) return;
+  presLast = Date.now();
+  xRef("presence", me)
+    .set({ by: me, at: nowIso(), away: !!away })
+    .catch(() => {});
+}
+function partnerOnline() {
+  const other = NAMES.find((n) => n !== myName()),
+    x = store.presence.find((p) => p.id === other);
+  return !!x && !x.away && Date.now() - Date.parse(x.at || 0) < PRES_FRESH;
+}
+function renderPresence() {
+  const chip = $("onlineChip");
+  if (!chip) return;
+  const other = NAMES.find((n) => n !== myName()),
+    on = !!db && dataReady && partnerOnline();
+  if (on && !chip.hidden && !chip.classList.contains("bye")) return;
+  if (on) {
+    chip.classList.remove("bye");
+    if (chip.dataset.who !== other) {
+      chip.dataset.who = other;
+      chip.innerHTML = `${face(other, { mood: "happy", deco: "" })}<span><i class="on-dot"></i>${esc(other)}也在</span>`; // esc-ok: 自己畫的角色，名字有 esc
+    }
+    chip.setAttribute("aria-label", `${other}現在也開著基地`);
+    chip.hidden = false;
+    // 每次冒出來時揮手幾下（只揮一次，不一直動）
+    chip.classList.remove("wave");
+    void chip.offsetWidth;
+    chip.classList.add("wave");
+  } else if (!chip.hidden && !chip.classList.contains("bye")) {
+    chip.classList.add("bye");
+    setTimeout(() => {
+      if (chip.classList.contains("bye")) {
+        chip.hidden = true;
+        chip.classList.remove("bye");
+      }
+    }, 320);
+  }
+}
+function presenceStart() {
+  if (presenceStart.on) return;
+  presenceStart.on = true;
+  presenceBeat(document.hidden);
+  renderPresence();
+  setInterval(() => {
+    if (!document.hidden && Date.now() - presLast >= PRES_BEAT - 1000) presenceBeat(false);
+    renderPresence(); // 對方很久沒更新就算離開了（就算沒有新資料進來）
+  }, 20000);
+  document.addEventListener("visibilitychange", () => {
+    presenceBeat(document.hidden);
+    renderPresence();
+  });
+  addEventListener("pagehide", () => presenceBeat(true));
+}
 function bootPals() {
   safeRun(bindPull);
   // 背景跟著時間換顏色：每 10 分鐘看一次現在是早上、白天、傍晚還是晚上
@@ -5123,7 +5308,11 @@ function bootPals() {
     document.documentElement.dataset.tod =
       hh >= 5 && hh < 10 ? "morning" : hh < 16 ? "day" : hh < 19 ? "dusk" : "night";
   };
-  setInterval(tod, 600000);
+  // 每 10 分鐘：背景換顏色，今天要做的事也照時間重排一次（開著網站跨過晚上 6 點也會換）
+  setInterval(() => {
+    tod();
+    if (dataReady) safeRun(renderTodo);
+  }, 600000);
   const ob = $("offlineBar");
   if (ob)
     ob.innerHTML =
@@ -5576,6 +5765,61 @@ $("dPromptBtn").onclick = () => {
   $("dSay").focus();
 };
 
+// ===== 用說的寫日記 =====
+// 「今天想記下的事」旁邊的麥克風：講的話即時打進輸入框（插在游標的地方，原本打的字不會被蓋掉）；
+// 再按一次或停頓一下就停。手機不支援就不出現；不准用麥克風、或 iPhone 加到主畫面時不能用，就提示並把按鈕藏起來。
+(() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition,
+    btn = $("dMic"),
+    ta = $("dSay");
+  if (!btn || !ta || !SR) return;
+  btn.hidden = false;
+  let rec = null,
+    lastAt = -1; // 按麥克風時輸入框已經失去焦點：記住離開前游標在哪
+  ta.addEventListener("blur", () => (lastAt = ta.selectionStart));
+  ta.addEventListener("focus", () => (lastAt = -1));
+  const off = () => {
+    rec = null;
+    btn.classList.remove("on");
+    btn.setAttribute("aria-pressed", "false");
+  };
+  btn.onclick = () => {
+    if (rec) return rec.stop();
+    const v = ta.value,
+      at = document.activeElement === ta ? ta.selectionStart : lastAt >= 0 && lastAt <= v.length ? lastAt : v.length,
+      before = v.slice(0, at),
+      after = v.slice(at);
+    let said = "";
+    rec = new SR();
+    rec.lang = "zh-TW";
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.onresult = (ev) => {
+      let live = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const r = ev.results[i];
+        if (r.isFinal) said += r[0].transcript;
+        else live += r[0].transcript;
+      }
+      ta.value = (before + said + live + after).slice(0, ta.maxLength > 0 ? ta.maxLength : 1000);
+      ta.dispatchEvent(new Event("input", { bubbles: true })); // 草稿照常自動存
+    };
+    rec.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        toast("這支手機現在不能用說的（要允許使用麥克風）");
+        btn.hidden = true;
+      } else if (e.error !== "no-speech" && e.error !== "aborted") toast("聽不太清楚，再試一次");
+    };
+    rec.onend = off;
+    try {
+      rec.start();
+      btn.classList.add("on");
+      btn.setAttribute("aria-pressed", "true");
+    } catch (e) {
+      off();
+    }
+  };
+})();
 $("diaryForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   if ($("dSave").disabled) return;
@@ -9450,6 +9694,11 @@ bindForm(
 );
 
 // 今天還差什麼
+// 現在是早上（5～11 點）、白天（11～18 點）還是晚上（18 點～隔天 5 點）
+function todSlot() {
+  const h = new Date().getHours();
+  return h >= 5 && h < 11 ? "morning" : h >= 11 && h < 18 ? "day" : "eve";
+}
 function renderTodo() {
   const t = today(),
     tk = key(t),
@@ -9473,8 +9722,20 @@ function renderTodo() {
       layout.hidden.includes(items[i][2] === "diary" ? "quests" : items[i][2] === "todayBox" ? "calendar" : items[i][2])
     )
       items.splice(i, 1);
+  // 依現在的時間排：早上先抱抱、白天先傳照片、晚上先寫日記；還沒做的排前面、做完的沉到下面
+  const slot = todSlot(),
+    PRI = {
+      morning: ["hugCard", "draw", "diary-photo", "diary", "todayBox"],
+      day: ["diary-photo", "draw", "hugCard", "diary", "todayBox"],
+      eve: ["diary", "todayBox", "diary-photo", "draw", "hugCard"],
+    }[slot],
+    kindOf = (it) => (it[1].includes("照片") ? "diary-photo" : it[2]),
+    rank = (it) => (it[0] ? 100 : 0) + Math.max(0, PRI.indexOf(kindOf(it)));
+  items.sort((a, b) => rank(a) - rank(b));
   const n = items.filter((x) => x[0]).length,
     all = n === items.length;
+  // 晚上了今天的事還沒做完：整張「今天還差什麼」搬到今天頁最上面
+  $("today").classList.toggle("todo-first", slot === "eve" && items.length > 0 && !all);
   $("todoCard").innerHTML =
     `<div class="row between"><h3>${all ? `今天都完成了${ico("sparkles")}` : "今天還差什麼"}</h3><span class="num">${n} / ${items.length}</span>` +
     `</div>${items.map(([ok, label, id]) => `<a class="todo-i ${ok ? "ok" : ""}" href="#${id}"><span class="tick" aria-hidden="true">${ico("check")}</span>${leadIco(label)}${ok ? '<span class="sr-only">（已完成）</span>' : ""}</a>`).join("")}`;
@@ -9874,6 +10135,11 @@ function setView(id) {
     x.classList.toggle("current", on);
     x.classList.toggle("open", on);
   });
+  // 換頁時卡片一張接一張滑進來；滑完（或剛打開網站，開場已經有自己的動畫）就標成 settled，之後重畫不會再播一次
+  clearTimeout(setView.t);
+  const cur = $(id);
+  if (!booted) cur.classList.add("settled");
+  else setView.t = setTimeout(() => cur.classList.add("settled"), 650);
   renderNav();
   renderOpen();
   // 進到日記頁就算看過對方今天的日記（照片要停在對方那邊才算），今天頁的提醒跟著消失
@@ -13240,8 +13506,78 @@ const renderedVer = {};
 function safeRun(fn) {
   try {
     fn();
+  } catch (e) {
+    reportErr(e && e.message, (fn && fn.name) || "safeRun", e);
+  }
+}
+// ===== 出錯自動記錄 =====
+// 網站在手機上出錯時悄悄記到資料庫（done/x~errs~日期_代號），設定頁最下面看得到，修的時候才知道哪裡壞掉。
+// 同一天同一個錯誤只記一筆；網路不通、沒連線這種不是程式的問題不記；一次打開最多記 8 種。
+function reportErr(msg, where, err) {
+  try {
+    const errSeen = (reportErr.seen = reportErr.seen || new Set());
+    msg = String(msg || "").slice(0, 200);
+    if (
+      !msg ||
+      /ResizeObserver|^Script error|navigator\.vibrate|network|Failed to fetch|Load failed|offline|unavailable|AbortError|QuotaExceeded|permission/i.test(
+        msg,
+      )
+    )
+      return;
+    const k = msg; // 同一個錯誤訊息只算一種（不管從哪一行冒出來）
+    if (errSeen.has(k) || errSeen.size >= 8) return;
+    errSeen.add(k);
+    console.warn("[基地出錯]", msg, where);
+    if (!db) return;
+    const day = key(today());
+    let h = 0;
+    for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    const stack = err && err.stack ? String(err.stack).split("\n").slice(1, 3).join(" ").trim().slice(0, 160) : "";
+    const sv = document.querySelector('script[src*="app"][src*="?v="]'),
+      ver = ((sv && sv.getAttribute("src").match(/\?v=(\d+)/)) || [])[1] || "";
+    const dev = /iPhone|iPad/.test(navigator.userAgent)
+      ? "iPhone"
+      : /Android/.test(navigator.userAgent)
+        ? "Android"
+        : "電腦";
+    xRef("errs", `${day}_${(h >>> 0).toString(36)}`)
+      .set({ msg, where: String(where || "").slice(0, 80), stack, day, ver, dev, by: myName(), at: nowIso() })
+      .catch(() => {});
   } catch (e) {}
 }
+// 設定頁：最近 14 天有沒有出錯
+function renderErrLog() {
+  const box = $("errLog");
+  if (!box) return;
+  const since = key(addDays(today(), -14)),
+    list = store.errs.filter((x) => (x.day || "") >= since).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  if (!list.length) {
+    box.innerHTML = `${ico("check")}最近兩週網站沒有出錯`;
+    box.className = "err-log ok";
+    return;
+  }
+  box.className = "err-log";
+  box.innerHTML =
+    `<b>${ico("alert")}最近兩週出錯 ${list.length} 次</b>` +
+    list
+      .slice(0, 5)
+      .map(
+        (x) =>
+          `<span>${esc(shortDate(x.day))}・${esc(x.dev || "")}・${esc(x.by || "")}・v${esc(x.ver || "?")}：${esc(x.msg)}</span>`,
+      )
+      .join("") +
+    `<button type="button" class="btn ghost small" id="errClear">清除紀錄</button>`;
+  $("errClear").onclick = () => {
+    for (const x of store.errs)
+      xRef("errs", x.id)
+        .delete()
+        .catch(() => {});
+    store.errs = [];
+    renderErrLog();
+    toast("清掉了");
+  };
+}
+
 // 打開網站閒下來時，先在背景一頁一頁把各分頁畫好（每次手機有空才畫一頁，不搶時間），第一次切過去就不會頓一下
 const prerender = new Set();
 // 回憶書不先畫：它打開時才去抓那個月的資料（renderBook 沒打開就不畫），先畫會被記成「畫過了」而變空白
@@ -13321,6 +13657,7 @@ function renderOpen() {
   if (!$("giftPop").hidden) safeRun(renderGifts);
 
   if (needRender("tools")) {
+    safeRun(renderErrLog);
     safeRun(renderTrash);
     safeRun(renderPush);
     safeRun(renderOrigState);
@@ -13660,6 +13997,7 @@ $("logout").onclick = () => {
     if (dataReady) return;
     clearTimeout(timer);
     dataReady = true;
+    safeRun(presenceStart);
     R.classList.add("ready");
     prerenderIdle();
     setTimeout(maybeDayParty, 600);
@@ -13730,9 +14068,14 @@ $("logout").onclick = () => {
       { includeMetadataChanges: true },
       (s) => {
         syncBroken.done = false;
-        pendingSync.done = !!s.metadata?.hasPendingWrites;
+        // 「在線上」每分鐘存一次，不算在「還有資料在傳」裡（不然上面的狀態會一直閃「正在傳上雲端」）
+        pendingSync.done =
+          !!s.metadata?.hasPendingWrites &&
+          s.docs.some((d) => d.metadata?.hasPendingWrites && !d.id.startsWith("x~presence~"));
         updateSyncStatus();
         const changes = typeof s.docChanges === "function" ? s.docChanges() : null;
+        const onlyPres =
+          hasSnap.done && changes && changes.length && changes.every((ch) => ch.doc.id.startsWith("x~presence~"));
         if (hasSnap.done && changes && !changes.length) {
           if (!s.metadata?.fromCache && !got.done) {
             got.done = true;
@@ -13787,7 +14130,9 @@ $("logout").onclick = () => {
         hasSnap.done = true;
         if (!s.metadata?.fromCache) got.done = true;
         ready("done");
-        renderAll();
+        // 只有「誰在線上」變了：只更新那個小標籤，不用整個畫面重畫（省電）
+        if (onlyPres) safeRun(renderPresence);
+        else renderAll();
       },
       () => {
         clearTimeout(timer);
