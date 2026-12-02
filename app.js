@@ -2511,18 +2511,7 @@ function renderWall() {
     return;
   }
   // 照片牆篩選：全部／我的／對方的／有寫一句話的／珍藏
-  const me = myName(),
-    shown = photos.filter((p) =>
-      phFilter === "me"
-        ? p.by === me
-        : phFilter === "them"
-          ? p.by && p.by !== me
-          : phFilter === "cap"
-            ? !!p.cap
-            : phFilter === "fav"
-              ? isFav("p", p.id)
-              : true,
-    );
+  const shown = photos.filter((p) => phPass(p, phFilter));
   if (!shown.length) {
     w.innerHTML = `<div class="empty">${phFilter === "fav" ? "還沒有珍藏的照片，點開照片按星星就能珍藏。" : phFilter === "cap" ? "還沒有寫了一句話的照片。" : phFilter === "me" ? "你還沒傳過照片。" : "對方還沒傳過照片。"}</div>`;
     wallHtml = "";
@@ -2690,8 +2679,8 @@ async function shrink(im, side, maxLen, q) {
 // 照片牆往下滑到快到底就自動載入更早的 30 張（不用按按鈕）；按鈕留著當備用，載入中圖示轉圈
 // 只對最新 30 張開即時監聽，更早的照片改用一次性的游標分頁往下追加，滑很深也不會讓監聽越來越肥
 let wallLoading = false;
-async function loadMorePhotos() {
-  if (wallLoading || $("wallMore").hidden || !db) return;
+async function loadMorePhotos(quiet) {
+  if (wallLoading || !photoHasMore || !db) return;
   if (!photoCursor) {
     photoHasMore = false;
     $("wallMore").hidden = true;
@@ -2713,8 +2702,9 @@ async function loadMorePhotos() {
     });
     mergePhotos();
     renderAll();
+    if (!photoHasMore) savePhCounts();
   } catch (e) {
-    toast("載入更早的照片失敗，請稍後再試");
+    if (!quiet) toast("載入更早的照片失敗，請稍後再試");
   } finally {
     requestAnimationFrame(wallLoaded);
   }
@@ -3152,6 +3142,60 @@ function lbFit() {
 }
 $("lbImg").addEventListener("load", lbFit);
 addEventListener("resize", () => requestAnimationFrame(lbFit));
+// 照片牆篩選條件（大圖的總張數也用同一個）
+function phPass(p, f) {
+  const me = myName();
+  return f === "me"
+    ? p.by === me
+    : f === "them"
+      ? p.by && p.by !== me
+      : f === "cap"
+        ? !!p.cap
+        : f === "fav"
+          ? isFav("p", p.id)
+          : true;
+}
+// 照片總張數：全部讀完一次就記在手機（每次打開背景重讀會更新），還沒讀完時大圖右上角先用記下來的總數
+const PH_COUNT_KEY = "love-base-ph-count";
+function phCounts() {
+  return lsJson(PH_COUNT_KEY) || {};
+}
+function savePhCounts() {
+  if (photoHasMore || !phServer) return;
+  const c = {};
+  ["all", "me", "them", "cap", "fav"].forEach((f) => (c[f] = photos.filter((p) => phPass(p, f)).length));
+  c.who = myName();
+  try {
+    localStorage.setItem(PH_COUNT_KEY, JSON.stringify(c));
+  } catch (e) {}
+}
+function lbTotal() {
+  const n = lbList.length;
+  if (!lbFrom || lbFrom.id !== "wall" || !photoHasMore) return n;
+  const c = phCounts();
+  return c.who === myName() ? Math.max(n, c[phFilter] || 0) : n;
+}
+function lbCountText() {
+  const i = lbList.indexOf(lbId);
+  return lbList.length > 1 || lbTotal() > 1 ? `${i + 1} / ${lbTotal()}` : "";
+}
+// 打開網站後在背景慢慢把更早的照片全部讀進來（一次 30 張、中間休息一下），照片牆、大圖、月曆、成就的張數就是完整的
+let bgPhStarted = false,
+  phServer = false; // 照片清單已經拿到雲端的版本（不是手機裡的舊快取），才知道還有沒有更早的
+function bgLoadPhotos() {
+  if (bgPhStarted || !db) return;
+  bgPhStarted = true;
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
+  const step = () => {
+    if (!phServer) return setTimeout(step, 2000);
+    if (!photoHasMore) return savePhCounts();
+    const c = navigator.connection;
+    if (!navigator.onLine || (c && c.saveData)) return setTimeout(step, 15000);
+    if (wallLoading || !$("lightbox").hidden) return setTimeout(step, 1500); // 正在看大圖時大圖自己會載
+    idle(() => loadMorePhotos(true).finally(() => setTimeout(step, 1200)), { timeout: 3000 });
+  };
+  setTimeout(step, 2500);
+}
 // 從照片牆打開的大圖：滑到剩最後幾張、雲端還有更早的照片，就自動載入下一批接在後面（不用退出去滑照片牆）
 let lbSrcBox = null, // 剛點的那張縮圖在哪一區（點縮圖時設，openPhoto 拿走）
   lbFrom = null, // 這次大圖是從哪一區打開的
@@ -3169,7 +3213,7 @@ function lbExtend() {
       if (ids.includes(lbId) && ids.length > lbList.length) {
         lbList = ids;
         const i = lbList.indexOf(lbId);
-        lbBaseCount = `${i + 1} / ${lbList.length}`;
+        lbBaseCount = lbCountText();
         $("lbCount").textContent = lbBaseCount;
         $("lbNext").hidden = i === lbList.length - 1;
         preloadAdjPics(lbId);
@@ -3191,7 +3235,11 @@ function openPhoto(id, list) {
   if (!lbList.includes(id)) lbList = [id];
   const i = lbList.indexOf(id),
     many = lbList.length > 1;
-  lbBaseCount = many ? `${i + 1} / ${lbList.length}` : "";
+  if (list) {
+    lbFrom = lbSrcBox;
+    lbSrcBox = null;
+  }
+  lbBaseCount = lbCountText();
   $("lbCount").textContent = lbBaseCount;
   $("lbRetry").hidden = true;
   $("lbPrev").hidden = !many || i === 0;
@@ -3203,8 +3251,13 @@ function openPhoto(id, list) {
     mine = p.by === myName();
   $("lbCap").textContent = `${sd ? sd + " · " : ""}${p.by}${mine ? "（我）" : ""}${p.cap ? "\n「" + p.cap + "」" : ""}`;
   $("lbCapForm").hidden = true;
-  $("lbCapEdit").hidden = !mine;
-  $("lbCapEdit").innerHTML = ico("pencil") + (p.cap ? "改這句話" : "寫一句話");
+  // 同一個按鈕：自己的照片還沒寫字 →「寫一句話」；其他（對方的照片、自己已經寫過的）→「回一句話」
+  // 自己寫過的那句要改：點照片下面那句話
+  const capMode = mine && !p.cap;
+  $("lbCapEdit").hidden = false;
+  $("lbCapEdit").dataset.mode = capMode ? "cap" : "reply";
+  $("lbCapEdit").innerHTML = capMode ? ico("pencil") + "寫一句話" : ico("message") + "回一句話";
+  $("lbCap").classList.toggle("can-edit", mine && !!p.cap);
   const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""));
   $("lbDay").hidden = !hasDate || isCapPhoto(p) || (view === "calendar" && calDay === p.date);
   const del = $("lbDel");
@@ -3222,10 +3275,6 @@ function openPhoto(id, list) {
   if (wasHidden && lbOriginEl) lbZoomIn(lbOriginEl);
   lbOriginEl = null;
   if (!cached) loadLbFull(id);
-  if (list) {
-    lbFrom = lbSrcBox;
-    lbSrcBox = null;
-  }
   lbExtend();
   // 32：左右兩張的原圖馬上在背景一起抓（不用等這張抓完），滑過去時就是清楚的
   setTimeout(() => preloadAdjPics(id), cached ? 0 : 250);
@@ -3256,34 +3305,22 @@ function renderLbTalk() {
       })
       .join(
         "",
-      )}<button type="button" class="react-btn react-more" data-reactmore="${esc(id)}" aria-label="更多表情" aria-haspopup="menu">${ico("plus")}</button></div>` +
-    `<form class="lb-reply" autocomplete="off"><input maxlength="200" placeholder="回一句話…" aria-label="回應這張照片"><button class="btn small" type="submit" aria-label="送出">${ico("send")}</button></form>`;
+      )}<button type="button" class="react-btn react-more" data-reactmore="${esc(id)}" aria-label="更多表情" aria-haspopup="menu">${ico("plus")}</button></div>`;
   if (box._html === html && box._id === id) return;
-  const typing = box.querySelector("input")?.value || "";
   box._html = html;
   box._id = id;
-  box.innerHTML = html;
-  if (typing && box._id === id) box.querySelector("input").value = typing;
-  box.querySelector("form").onsubmit = async (ev) => {
-    ev.preventDefault();
-    const inp = box.querySelector("input"),
-      text = inp.value.trim(),
-      p = findPhoto(id);
-    if (!text) return;
-    inp.value = "";
-    try {
-      await addDoc("replies", { entry: id, kind: "text", text, by: me, at: nowIso() });
-      notifyPartner(
-        "💬 照片回應",
-        `${me}回應了你的照片：「${text.slice(0, 30)}」`,
-        "#calendar:" + (p?.date || ""),
-        "ph-reply-" + id,
-      );
-    } catch (e) {
-      inp.value = text;
-      toast(NOSAVE);
-    }
-  };
+  box.innerHTML = html; // esc-ok: replyHtml/reactIco 裡的文字都已轉義
+}
+async function sendLbReply(id, text) {
+  const me = myName(),
+    p = findPhoto(id);
+  await addDoc("replies", { entry: id, kind: "text", text, by: me, at: nowIso() });
+  notifyPartner(
+    "💬 照片回應",
+    `${me}回應了你的照片：「${text.slice(0, 30)}」`,
+    "#calendar:" + (p?.date || ""),
+    "ph-reply-" + id,
+  );
 }
 $("lbRetry").onclick = () => {
   if (lbId && !lbFull) loadLbFull(lbId);
@@ -3662,15 +3699,26 @@ let lbResetZoom = () => {},
   im.addEventListener("pointerup", endMousePan);
   im.addEventListener("pointercancel", endMousePan);
 })();
-// 幫自己的照片寫一句話（每日照片和日記照片都可以）
-$("lbCapEdit").onclick = () => {
+// 寫一句話／回一句話：按了按鈕才出現打字框（同一個位置），寫照片說明和回話共用
+function lbOpenText(mode) {
   const p = findPhoto(lbId);
   if (!p) return;
-  $("lbCapForm").hidden = false;
+  const f = $("lbCapForm"),
+    t = $("lbCapText");
+  f.dataset.mode = mode;
+  t.maxLength = mode === "cap" ? 60 : 200;
+  t.placeholder = mode === "cap" ? "幫照片寫一句話" : "回一句話…";
+  t.setAttribute("aria-label", mode === "cap" ? "照片說明" : "回應這張照片");
+  f.querySelector("[type=submit]").textContent = mode === "cap" ? "存" : "送出";
+  f.hidden = false;
   $("lbCapEdit").hidden = true;
-  const t = $("lbCapText");
-  t.value = p.cap || "";
+  t.value = mode === "cap" ? p.cap || "" : "";
   t.focus();
+}
+$("lbCapEdit").onclick = () => lbOpenText($("lbCapEdit").dataset.mode || "cap");
+// 自己寫過的那句話：點它就可以改
+$("lbCap").onclick = () => {
+  if ($("lbCap").classList.contains("can-edit") && $("lbCapForm").hidden) lbOpenText("cap");
 };
 $("lbDay").onclick = () => {
   const p = findPhoto(lbId);
@@ -3693,6 +3741,18 @@ $("lbCapForm").addEventListener("submit", async (ev) => {
     cap = $("lbCapText").value.trim(),
     p = findPhoto(id);
   if (!p) return;
+  if ($("lbCapForm").dataset.mode === "reply") {
+    if (!cap) return;
+    $("lbCapText").value = "";
+    $("lbCapForm").hidden = true;
+    $("lbCapEdit").hidden = false;
+    try {
+      await sendLbReply(id, cap);
+    } catch (e) {
+      toast(NOSAVE);
+    }
+    return;
+  }
   try {
     await commit(db.collection("photos").doc(id).update({ cap }));
     [photos, calPhotos, capPhotos].forEach((l) => {
@@ -4229,6 +4289,7 @@ function subPhotos() {
           if (old && (old.at !== p.at || old.th !== p.th)) dropPicCache(p.id);
         });
         photoLive = next;
+        if (!s.metadata?.fromCache) phServer = true;
         if (!photoOlder.length) {
           photoCursor = s.docs[s.docs.length - 1] || null;
           photoHasMore = s.docs.length >= photoLimit;
@@ -14290,6 +14351,7 @@ $("logout").onclick = () => {
     clearTimeout(timer);
     dataReady = true;
     safeRun(presenceStart);
+    safeRun(bgLoadPhotos);
     R.classList.add("ready");
     prerenderIdle();
     setTimeout(maybeDayParty, 600);

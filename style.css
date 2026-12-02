@@ -1449,10 +1449,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .lb-react{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .lb-react .react-btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18);color:#fff}
 .lb-react .react-btn:not(.has) svg.ic{color:rgba(255,255,255,.8)}
-.lb-reply{display:flex;gap:8px}
-.lb-reply input{flex:1;min-width:0;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff}
-.lb-reply input::placeholder{color:rgba(255,255,255,.55)}
-.lb-reply .btn svg.ic{margin:0}
 /* 4：約會回憶卡 */
 .mem-card{display:flex;flex-direction:column;gap:10px}
 /* 回憶冊：卡片幾乎整個畫面高，裡面用 iframe 放回憶冊本身（它有自己的淺色／深色） */
@@ -2026,3 +2022,6 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .err-dot{position:relative}
 .err-dot::before{content:"";position:absolute;z-index:2;width:8px;height:8px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px var(--surface);pointer-events:none;top:4px;left:calc(50% + 7px)}
 #subNav a.err-dot::before{top:6px;left:calc(50% + 17px)}
+
+/* 自己寫過的那句話：點它可以改（文字下面一條淡淡的虛線提示） */
+.lightbox .cap.can-edit{cursor:pointer;text-decoration:underline dashed rgba(255,255,255,.35);text-underline-offset:5px}
