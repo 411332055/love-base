@@ -3791,8 +3791,9 @@ function lbZoomAnim(fromEl, dir) {
 function lbZoomIn(el) {
   const lb = $("lightbox"),
     img = $("lbImg");
+  // lb-zoom 會關掉大圖原本的淡入動畫；長完以後也要一直留著（拿掉的話那個淡入會重播一次，看起來像閃一下），關大圖時才拿掉
   lb.classList.add("lb-zoom");
-  const done = () => lb.classList.remove("lb-zoom");
+  const done = () => {};
   const go = () => {
     const a = lbZoomAnim(el, "in");
     a ? (a.onfinish = a.oncancel = done) : done();
@@ -3825,6 +3826,7 @@ function closePhoto() {
   closePhotoNow();
 }
 function closePhotoNow() {
+  $("lightbox").classList.remove("lb-zoom");
   clearTimeout(lbSlowTimer);
   clearTimeout(origPreT);
   setTimeout(prefetchPartnerOrigs, 3000); // 看大圖時背景先抓停下來了，關掉後接著抓
