@@ -3104,7 +3104,7 @@ function loadLbFull(id) {
       if (lbId !== id) return;
       if (img) {
         lbFull = img;
-        $("lbImg").src = img;
+        lbSwap(img, id);
       }
       $("lbRetry").hidden = true;
       $("lbCount").textContent = lbBaseCount;
@@ -3117,6 +3117,30 @@ function loadLbFull(id) {
       $("lbRetry").hidden = false;
     });
 }
+// 換成清楚的大圖：先在背景解碼好再換上去（直接換 src，手機解碼那一下會空白，看起來像閃一下）
+function lbSwap(src, id) {
+  const im = new Image();
+  im.src = src;
+  (im.decode ? im.decode() : Promise.resolve())
+    .catch(() => {})
+    .then(() => {
+      if (lbId === id || id === undefined) $("lbImg").src = src;
+    });
+}
+// 大圖的大小照「照片區」算（等比例塞滿）：縮圖只有 420 像素，不算的話縮圖會比較小、換成清楚的那張時突然變大
+function lbFit() {
+  const img = $("lbImg"),
+    st = img.parentElement;
+  if (!img.naturalWidth || !st || $("lightbox").hidden) return;
+  const r = st.getBoundingClientRect(),
+    ratio = img.naturalWidth / img.naturalHeight,
+    w = Math.max(1, Math.min(r.width, r.height * ratio)),
+    h = w / ratio;
+  img.style.width = w.toFixed(1) + "px";
+  img.style.height = h.toFixed(1) + "px";
+}
+$("lbImg").addEventListener("load", lbFit);
+addEventListener("resize", () => requestAnimationFrame(lbFit));
 // list：同一組照片的 id，可以左右切換
 function openPhoto(id, list) {
   const p = findPhoto(id);
@@ -3157,21 +3181,8 @@ function openPhoto(id, list) {
   const wasHidden = $("lightbox").hidden;
   $("lightbox").hidden = false;
   document.documentElement.classList.add("lb-lock");
+  lbFit(); // 縮圖已經在記憶體裡時 load 不一定會再觸發，先算一次
   if (wasHidden && lbOriginEl) lbZoomIn(lbOriginEl);
-  // 左右換張時：下面的日期、一句話、回應輕輕淡進來（不是一下子跳掉）
-  if (!wasHidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    ["lbCap", "lbTalk"].forEach((k) =>
-      $(k).animate(
-        [
-          { opacity: 0.15, transform: "translateY(4px)" },
-          { opacity: 1, transform: "none" },
-        ],
-        {
-          duration: 220,
-          easing: "ease-out",
-        },
-      ),
-    );
   lbOriginEl = null;
   if (!cached) loadLbFull(id);
   // 32：左右兩張的原圖馬上在背景一起抓（不用等這張抓完），滑過去時就是清楚的
@@ -3681,7 +3692,7 @@ async function loadPhotoFile(id, quiet) {
       src = img;
       if (lbId === p.id) {
         lbFull = img;
-        $("lbImg").src = img;
+        lbSwap(img, p.id);
       }
     }
   }
