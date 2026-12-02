@@ -4866,6 +4866,8 @@ function bindPull() {
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", end, { passive: true });
 }
+// 給 tools/make-widget-art.cjs 用：把角色畫成桌面小工具的圖
+window.__face = (n, o) => face(n, o);
 function bootPals() {
   safeRun(bindPull);
   // 背景跟著時間換顏色：每 10 分鐘看一次現在是早上、白天、傍晚還是晚上

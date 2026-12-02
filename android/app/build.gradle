@@ -1,0 +1,35 @@
+plugins { id "com.android.application" }
+
+// 版本號跟著 GitHub 打包的次數走（每次打包都比上一次大，手機才能直接覆蓋安裝）
+def runNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int
+
+android {
+    namespace "tw.lovebase.app"
+    compileSdk 35
+    defaultConfig {
+        applicationId "tw.lovebase.app"
+        minSdk 26
+        targetSdk 35
+        versionCode runNo
+        versionName "1.0." + runNo
+    }
+    // 自己兩個人裝的 App，簽名檔直接放在 repo（不是密碼類的東西，只是讓每一版能覆蓋安裝）
+    signingConfigs {
+        release {
+            storeFile file("../love-base.keystore")
+            storePassword "lovebase"
+            keyAlias "lovebase"
+            keyPassword "lovebase"
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

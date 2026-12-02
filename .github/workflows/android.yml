@@ -1,0 +1,39 @@
+# 三星用的「戀愛基地」App（桌面小工具）：android/ 有改就自動打包，放到 Releases 的 android 版本
+# 下載連結固定：https://github.com/411332055/love-base/releases/download/android/love-base.apk
+name: android
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: android
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      # 雲端專案的公開金鑰（網站 index.html 本來就公開的那個），打包時才放進 App
+      - name: 放入網站設定
+        run: |
+          KEY=$(grep -o 'apiKey: "[^"]*"' index.html | head -1 | sed 's/apiKey: "\(.*\)"/\1/')
+          test -n "$KEY"
+          printf 'package tw.lovebase.app;\nfinal class BuildKeys {\n    static final String API_KEY = "%s";\n    private BuildKeys() {}\n}\n' "$KEY" > android/app/src/main/java/tw/lovebase/app/BuildKeys.java
+      - name: 打包
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+      - name: 放到 Releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk love-base.apk
+          gh release view android >/dev/null 2>&1 || gh release create android --title "戀愛基地 App（三星桌面小工具）" --notes "在三星手機上用瀏覽器打開這頁，下載 love-base.apk 安裝。"
+          gh release upload android love-base.apk --clobber

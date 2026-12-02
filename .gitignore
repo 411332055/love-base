@@ -1,1 +1,5 @@
 node_modules/
+android/app/src/main/java/tw/lovebase/app/BuildKeys.java
+android/.gradle/
+android/build/
+android/app/build/
