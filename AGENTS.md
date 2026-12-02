@@ -4,5 +4,5 @@
 
 最重要的三件事：
 1. 用繁體中文跟使用者說話；不能讓舊資料讀不到或不見；暗號絕對不能寫進 repo。
-2. 只改 `app.js`、`style.css`，改完跑 `node tools/build.mjs`、`node tools/check.js`、`node tools/test/browser-test.mjs`，版本號加 1（`sw.js`、`index.html`、`manifest.webmanifest`）。
+2. 只改 `src/*.js`、`style.css`，改完跑 `node tools/build.mjs`、`node tools/check.js`、`node tools/test/browser-test.mjs`，版本號加 1（`sw.js`、`index.html`、`manifest.webmanifest`）。
 3. 開始前和推送前都要 `git pull`。

@@ -2,161 +2,32 @@
 // 不會連到真的資料庫。每次推送 GitHub 會自動跑（.github/workflows/check.yml）。
 // 本機執行：npm i playwright && npx playwright install chromium && node tools/test/browser-test.mjs
 // 用 iPhone 的瀏覽器核心跑：npx playwright install webkit && BROWSER=webkit node tools/test/browser-test.mjs
-import { chromium, webkit } from "playwright";
-import { createServer } from "node:http";
+import {
+  ROOT,
+  FAKE,
+  ROOM,
+  JPG,
+  SECTIONS,
+  BASE,
+  ENGINE,
+  browser,
+  server,
+  pad,
+  keyOf,
+  seed,
+  phone,
+  go,
+} from "./harness.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const FAKE = readFileSync(join(ROOT, "tools/test/fake-firebase.js"), "utf8");
-const ROOM = "test-only-123";
-const JPG =
-  "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDTooopnvn/2Q==";
-const SECTIONS = [
-  "today",
-  "quests",
-  "photos",
-  "ladder",
-  "calendar",
-  "wishes",
-  "draw",
-  "memories",
-  "book",
-  "tools",
-  "rules",
-];
-
-// ---- 小型靜態伺服器 ----
-const TYPES = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".json": "application/json",
-  ".png": "image/png",
-  ".webmanifest": "application/manifest+json",
-};
-const server = createServer((req, res) => {
-  const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-  const f = join(ROOT, p === "/" ? "index.html" : p);
-  if (!f.startsWith(ROOT) || !existsSync(f)) {
-    res.writeHead(404).end();
-    return;
-  }
-  res.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream" }).end(readFileSync(f));
-}).listen(0);
-const BASE = `http://localhost:${server.address().port}/index.html`;
-
-// ---- 假資料：最近 20 天，兩個人都有寫日記、傳照片 ----
-const pad = (n) => String(n).padStart(2, "0");
-const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-function seed() {
-  const s = {},
-    R = `rooms/${ROOM}/`,
-    put = (c, id, d) => ((s[R + c] = s[R + c] || {})[id] = d),
-    now = new Date();
-  for (let i = 1; i <= 20; i++) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    const dk = keyOf(d),
-      at = d.toISOString();
-    for (const by of ["寒冰", "夏夏"]) {
-      put("diary", `d${i}${by}`, {
-        date: dk,
-        by,
-        mood: "開心",
-        food: "拉麵",
-        funny: "",
-        say: "謝謝你 💕",
-        happy: (i % 10) + 1,
-        s1: "",
-        s2: "",
-        at,
-      });
-      put("done", `x~wrote~${dk}_${by}`, { date: dk, by, at });
-      put("photos", `${dk}_${by}`, { date: dk, by, th: JPG, cap: "", at });
-      put("pics", `${dk}_${by}`, { img: JPG, date: dk, by });
-      put("done", `x~bonus~${dk}_${by}`, { date: dk, xp: 5, by, at });
-    }
-  }
-  put("done", "x~wishes~w1", {
-    text: "一起去看日出",
-    cat: "go",
-    done: false,
-    doneDate: "",
-    by: "夏夏",
-    at: now.toISOString(),
-  });
-  put("done", "x~birthdays~寒冰", { m: 3, d: 14 });
-  const prevD = keyOf(new Date(now - 864e5));
-  put("done", "x~rounds~r0", { q: "最想一起去哪裡旅行？", day: prevD, by: "寒冰", at: now.toISOString() });
-  put("done", "x~answers~a0a", { round: "r0", text: "想去北海道看雪", by: "寒冰", at: now.toISOString() });
-  put("done", "x~answers~a0b", { round: "r0", text: "我想去京都旅行", by: "夏夏", at: now.toISOString() });
-  return s;
-}
 
 let failed = 0;
 const ok = (msg) => console.log("✅ " + msg);
 const fail = (msg) => {
   failed++;
   console.log("❌ " + msg);
-};
-
-const ENGINE = process.env.BROWSER === "webkit" ? "webkit" : "chromium";
-console.log(
-  `（瀏覽器核心：${ENGINE === "webkit" ? "WebKit，跟 iPhone Safari 一樣" : "Chromium，跟 Android Chrome 一樣"}）`,
-);
-const browser = await (ENGINE === "webkit" ? webkit : chromium).launch();
-async function phone({ theme = "dark", name = "寒冰", width = 390, extra = null, keepSplash = false } = {}) {
-  const ctx = await browser.newContext({
-    viewport: { width, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-    colorScheme: theme,
-    serviceWorkers: "block",
-    acceptDownloads: true,
-  });
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.route(/gstatic\.com/, (r) =>
-    r.fulfill({ contentType: "text/javascript", body: r.request().url().includes("app-compat") ? FAKE : "" }),
-  );
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: "" }));
-  await page.addInitScript(
-    ([sd, room, n, ks]) => {
-      if (location.protocol === "about:") return; // 空白頁不用設定
-      window.__SEED = sd;
-      localStorage.setItem("love-base-room", room);
-      localStorage.setItem("love-base-name", n);
-      localStorage.setItem("love-base-seen", "9999");
-      localStorage.setItem(
-        "love-base-badges",
-        '["diary-1","diary-50","diary-200","photo-1","photo-100","photo-500","streak-7","streak-30","streak-100","round-10","round-50","wish-1","wish-10","date-1","cap-1","hug-10","day-100","day-365"]',
-      ); // 徽章都算看過，不跳慶祝卡片擋住按鈕
-      // 開場動畫一天只播一次：測試預設當作今天已經播過（keepSplash 時才測第一次打開）
-      if (!ks && !sessionStorage.getItem("t-splash"))
-        localStorage.setItem("love-base-splash", new Date().toDateString());
-      if (ks && !sessionStorage.getItem("t-splash")) {
-        localStorage.removeItem("love-base-splash");
-        sessionStorage.setItem("t-splash", "1");
-      }
-    },
-    [extra ? extra(seed()) : seed(), ROOM, name, keepSplash],
-  );
-  return { ctx, page, errors };
-}
-const go = async (page, sec) => {
-  await page.evaluate((s) => (location.hash = s), sec);
-  await page.waitForTimeout(350);
-  // 換頁動畫直接跳到結束再量（GitHub 上的 WebKit 沒有畫面，動畫時間幾乎不會走，
-  // 停在「滑進來到一半」會多量出幾十 px；真的手機上 0.26 秒就跑完了）
-  await page.evaluate(() =>
-    document.getAnimations().forEach((a) => {
-      if (a.effect?.getTiming().iterations !== Infinity) a.finish();
-    }),
-  );
 };
 
 // 看得到的東西有沒有超出螢幕右邊（被切掉或可以左右滑）。不看 body.scrollWidth：

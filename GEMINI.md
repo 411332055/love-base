@@ -5,7 +5,7 @@
 
 - 功能和使用方式：`README.md`
 - 來龍去脈、每一種資料的欄位、每個功能的程式位置、介面設計規則、每一版改了什麼：`HANDOFF.md`（動手前先讀最上面的「零、目前狀態」，再查需要的段落）
-- 目前版本：看 `sw.js` 第 2 行（2026-12-02 是 v358）
+- 目前版本：看 `sw.js` 第 2 行（2026-12-02 是 v359）
 
 ## 怎麼跟使用者合作（寒冰一路調出來的習慣）
 
@@ -19,8 +19,8 @@
 
 ## 架構
 
-- 靜態網站，沒有框架、沒有後端。原始碼是 `index.html`（畫面結構和 `FIREBASE_CONFIG`）、`style.css`、`app.js`（幾乎所有程式），`book.js`（回憶冊）。不要再拆更多檔案，也不要改成 module。
-- **網站載入的是壓縮版 `app.min.js`、`style.min.css`**（由 `node tools/build.mjs` 用 esbuild 產生）。只改 `app.js`、`style.css`，改完一定要跑 build，壓縮版要一起提交（自動檢查會擋忘記的）。
+- 靜態網站，沒有框架、沒有後端。原始碼是 `index.html`（畫面結構和 `FIREBASE_CONFIG`）、`style.css`、`src/*.js`（所有程式，依功能拆成 25 個檔案，**照檔名順序接起來就是一整份**，對照表在 `src/README.md`），`book.js`（回憶冊）。不要改成 module（沒有 import/export，大家共用同一個範圍）。
+- **網站載入的是壓縮版 `app.min.js`、`style.min.css`**（由 `node tools/build.mjs` 用 esbuild 產生）。只改 `src/*.js`、`style.css`，改完一定要跑 build，壓縮版要一起提交（自動檢查會擋忘記的）。
 - 由 GitHub Pages 發布：推送到 `main` 分支後，大約一兩分鐘上線。repo 是**公開**的。
 - Firebase 從 gstatic 用 `<script>` 載入 **compat 版 10.12.2**（`firebase.firestore()`、`db.collection(...).doc(...)`）。不要改成 v9 modular 寫法。
 - 資料路徑：`rooms/{暗號}/{集合}/{文件}`。`db` 變數已經指向 `rooms/{暗號}`，程式裡寫 `db.collection("diary")`。沒有登入系統，暗號就是門鎖。
@@ -29,7 +29,7 @@
 ## 不能動的東西（改了舊資料就會出問題）
 
 1. **集合名稱只能用 `done`、`diary`、`photos`、`pics`。** `firestore.rules` 只允許這四個。
-   - 新功能的資料放在 `done`，文件 id 用 `x~種類~id`，並把新種類加進 `app.js` 的 `const store={...}`。
+   - 新功能的資料放在 `done`，文件 id 用 `x~種類~id`，並把新種類加進 `src/` 裡的 `const store={...}`（`src/01-core.js`）。
    - `done` 裡不是 `x~` 開頭的是早期舊資料，讀取時略過就好，**不要刪**。
 2. **不要改已經存在的欄位名稱或 id 格式**（日記的 `date`、`by`、`at`；每日照片 id `日期_名字`；日記照片 `日期_名字_亂數`＋`entry`）。要加欄位可以，但要能處理舊資料沒有那個欄位。
 3. **一份文件最多 12 個欄位**（規則限制），整份不能超過 1 MB。日記已經 12 個欄位，不能再加。
@@ -41,7 +41,7 @@
 
 ## 寫程式的規則
 
-- `app.js` 用 Prettier 排版（`.prettierrc`，寬度 120），一行一個敘述。
+- `src/*.js` 用 Prettier 排版（`.prettierrc`，寬度 120），一行一個敘述。
 - 共用小工具直接用：`addDoc`／`updDoc`／`delDoc`（先更新畫面再背景存檔，失敗自動還原）、`bindForm()`、`savePhoto()`＋`settlePhotos()`、`commit()`、`lsGet`／`lsSet`／`lsDel`、`downloadBlob`、`esc()`／`escLink()`、`toast(文字, 毫秒, {label, fn})`、`celebrate({...})`、`openPop`／`closePop`、`haptic()`、`face(名字, {mood, deco})`（兩個小角色）、`ico("名稱")`（線條圖示）。
 - 使用者打的字放進 HTML 一律 `esc()`。刻意不跳脫的 `innerHTML` 那一行要加註解 `// esc-ok: 原因`（自動檢查會擋）。
 - 顏色都用 CSS 變數；淺色、系統深色、手動深色三個區塊都要改；深淺色各看一次。
@@ -57,7 +57,7 @@
 ## 每次修改都要做
 
 1. 開始前先 `git pull`（Claude 也會推送），推送前再 pull 一次。**pull 出現衝突（CONFLICT）就停下來處理，絕對不要直接 commit**：檔案裡會留下 `<<<<<<<`／`=======`／`>>>>>>>`，推上去網站整個壞掉（v334 發生過，v335 緊急修回）。`app.min.js`、`style.min.css` 的衝突不用手動解，原始檔解完重新 `node tools/build.mjs` 就好；版本號衝突取比較大的再加 1。
-2. **改了 `index.html`、`style.css`、`app.js`、`manifest.webmanifest` 或圖示時，版本號要加 1**：`sw.js` 的 `CACHE`（`love-base-v330` → `love-base-v331`），以及 `index.html`、`manifest.webmanifest` 裡所有 `?v=330`，全部一樣。PowerShell：
+2. **改了 `index.html`、`style.css`、`src/*.js`、`manifest.webmanifest` 或圖示時，版本號要加 1**：`sw.js` 的 `CACHE`（`love-base-v330` → `love-base-v331`），以及 `index.html`、`manifest.webmanifest` 裡所有 `?v=330`，全部一樣。PowerShell：
    ```powershell
    $o=330; $n=$o+1
    (Get-Content sw.js) -replace "love-base-v$o","love-base-v$n" | Set-Content sw.js -Encoding utf8
@@ -71,8 +71,14 @@
    node tools/test/browser-test.mjs
    ```
    三個都要「全部通過」才推送。新功能可以在 `tools/test/browser-test.mjs` 加一項測試。
+   大改（整理程式、動到很多頁的樣式）之後再跑兩個：
+   ```
+   node tools/test/audit.mjs          # 全站健檢：閒置耗電、按鈕全點、彈窗返回鍵、壓力、連按送出、各種螢幕寬度超出畫面（約 2 分鐘）
+   node tools/test/snap.mjs before    # 改之前先截圖
+   node tools/test/snap.mjs after     # 改完再截，跟 before 逐張比對，列出畫面有變的
+   ```
 4. 提交訊息用中文，寫清楚改了什麼和版本號，例如「下拉刷新配合真正更新完成（v324）」。推送後到 GitHub 看「自動檢查」（Chromium＋iPhone WebKit 兩種手機測試）有沒有綠勾；紅叉要馬上修。iPhone 那項偶爾會卡在安裝 WebKit，重跑就好。
-5. 在 `HANDOFF.md` 最後加一段「## v版本 標題」，用幾行寫改了什麼、為什麼、哪些函式。
+5. 在 `HISTORY.md` 最後加一段「### v版本（日期）標題」，用幾行寫改了什麼、為什麼、哪些函式。大系統的改變也更新 `HANDOFF.md` 的「零、目前狀態」。
 6. 改完照上面「怎麼跟使用者合作」回報。
 
 ## 本機環境（Windows，`C:\Users\icebo\love-base`）
@@ -83,7 +89,7 @@
   npx playwright install chromium
   ```
   （要測 iPhone：`npx playwright install webkit`，再用 `$env:BROWSER="webkit"; node tools/test/browser-test.mjs`。）
-- `tools/check.js` 會用 `npx --yes prettier@3 --check app.js` 檢查排版；排版不對就 `npx prettier@3 --write app.js`。
+- `tools/check.js` 會用 `npx --yes prettier@3 --check src/*.js` 檢查排版；排版不對就 `npx prettier@3 --write src/*.js`。
 - 自己開網站看：在 repo 資料夾 `npx --yes http-server -p 8765`，瀏覽器開 `http://localhost:8765`，**用測試暗號 `test-only-123`**。測試腳本用的假資料庫是 `tools/test/fake-firebase.js`。
 
 ## 外面的東西（不在這個 repo 裡跑的）

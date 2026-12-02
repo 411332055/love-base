@@ -3,7 +3,7 @@
 //   今天輪到誰抽題、還沒抽 → 只推播給輪到的那個人；每月 1 號再檢查一次照片空間。
 // 前一天打開網站時，網站自己會先提醒「明天是…」（那則用 x~remind~日期），這裡用另外的 id，兩則都會收到。
 // 暗號從 GitHub Secret「ROOM_CODE」讀取，絕對不能寫進這個檔案或印到紀錄裡。
-// 規則要跟 app.js 的 specialOf() 一樣；LOVE_START、MILE_DAYS 直接從 app.js 讀，避免兩邊不同步。
+// 規則要跟網站程式（src/）的 specialOf() 一樣；LOVE_START、MILE_DAYS 直接從 src/ 讀，避免兩邊不同步。
 import fs from "node:fs";
 import * as wp from "web-push";
 const webpush = wp.default || wp;
@@ -14,7 +14,14 @@ if (ROOM.length < 8) {
   process.exit(0);
 }
 
-const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+// 網站的程式拆在 src/ 裡，照檔名順序接起來
+const srcDir = new URL("../src/", import.meta.url);
+const app = fs
+  .readdirSync(srcDir)
+  .filter((f) => f.endsWith(".js"))
+  .sort()
+  .map((f) => fs.readFileSync(new URL(f, srcDir), "utf8"))
+  .join("\n");
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const API_KEY = html.match(/apiKey:\s*"([^"]+)"/)[1];
 const PROJECT = html.match(/projectId:\s*"([^"]+)"/)[1];
@@ -467,7 +474,7 @@ else {
 }
 
 // 每月封存：60 天前、之後不會再改的紀錄（今天有寫、加分、抽題過關、抽題、回答）一個月打包成一筆 x~arch~YYYY-MM，
-// 原本那幾百筆刪掉。網站讀到時會攤開（app.js 的 unpackArch），XP、連續天數、紀錄、回顧都跟原本一樣。
+// 原本那幾百筆刪掉。網站讀到時會攤開（src/ 的 unpackArch），XP、連續天數、紀錄、回顧都跟原本一樣。
 // 安全順序：先把這個月的封存寫好（連同已經在封存裡的），再讀回來確認每一筆都在，才刪原本的；中途失敗就什麼都不刪。
 {
   const KINDS = ["wrote", "bonus", "passed", "rounds", "answers"];

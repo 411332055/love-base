@@ -40,7 +40,7 @@ XP 是兩個人共用的一個總分，所有加分都要兩個人一起達成�
 ## 抽題
 
 - 寒冰和夏夏**隔天輪流**抽題，一天一題；輪到的人在還沒有人作答前可以「換一題」。
-- 題目來自 `questions.json`，每個月一組主題，目前寫到 2028 年 10 月。某個月沒有題庫時，會改用 `app.js` 裡的基本題庫 `QUESTIONS`。自訂的題目每個月都會一起抽。
+- 題目來自 `questions.json`，每個月一組主題，目前寫到 2028 年 10 月。某個月沒有題庫時，會改用 `src/01-core.js` 裡的基本題庫 `QUESTIONS`。自訂的題目每個月都會一起抽。
 - 新增月份只要在 `questions.json` 加一組 `"年-月": { "theme": "主題", "q": ["題目", ...] }`，不用改程式。
 
 ## 資料備份
@@ -81,8 +81,8 @@ XP 是兩個人共用的一個總分，所有加分都要兩個人一起達成�
 |---|---|
 | `index.html` | 網站的畫面結構 |
 | `style.css` | 外觀樣式（顏色、排版） |
-| `app.js` | 所有功能的程式 |
-| `app.min.js`、`style.min.css` | 網站真正載入的壓縮版（改 `app.js`、`style.css` 後用 `node tools/build.mjs` 產生） |
+| `src/*.js` | 所有功能的程式，依功能拆成 25 個檔案（對照表在 `src/README.md`） |
+| `app.min.js`、`style.min.css` | 網站真正載入的壓縮版（改 `src/*.js`、`style.css` 後用 `node tools/build.mjs` 產生） |
 | `book.js` | 回憶冊（備份成可以看的相簿、存成 PDF） |
 | `sw.js` | 讓網站沒網路也打得開、接收推播通知 |
 | `manifest.webmanifest`、`icon-*.png`、`apple-touch-icon.png` | 加到手機主畫面用的設定和 App 圖示（兩顆線條愛心） |
@@ -94,12 +94,14 @@ XP 是兩個人共用的一個總分，所有加分都要兩個人一起達成�
 | `tools/test/` | 自動手機測試：用假的資料庫在模擬手機上把網站跑一遍 |
 | `tools/remind.mjs` | 每天 00:00 的提醒（今天的紀念日、今天的約會、時光膠囊、輪到誰抽題）和每月 1 號的照片空間檢查 |
 | `tools/make-icons.mjs` | 重新產生 App 圖示和通知圖示（要先裝 Playwright） |
-| `tools/build.mjs` | 把 `app.js`、`style.css` 壓縮成網站載入的版本（要先裝 esbuild） |
+| `tools/build.mjs` | 把 `src/*.js`、`style.css` 壓縮成網站載入的版本（要先裝 esbuild） |
 | `tools/gas/` | Google Apps Script 的程式原稿（通知、每月備份），改了要貼到 Apps Script 才生效 |
 | `.github/workflows/` | 讓 GitHub 自動跑上面三個工具 |
 | `GEMINI.md` | 給 AI 助手的修改規則（Antigravity 會自動讀），請它改網站前先讀 |
 | `AGENTS.md` | 給其他 AI 工具看的簡短版，指向 `GEMINI.md` |
-| `HANDOFF.md` | 專案交接文件：資料結構、程式位置、做過的決定 |
+| `HANDOFF.md` | 專案交接文件：目前狀態、資料結構、程式位置、做過的決定 |
+| `HISTORY.md` | 每一版改了什麼（v316 以後） |
+| `tools/test/audit.mjs`、`tools/test/snap.mjs` | 全站健檢、改版前後截圖比對 |
 
 ## 技術資訊
 

@@ -2,6 +2,13 @@
 // 任何一項沒過就結束並回傳錯誤，GitHub 上那筆提交會出現紅色叉叉。
 const fs = require("fs");
 const { execSync } = require("child_process");
+// 網站的程式拆在 src/ 裡，照檔名順序接起來就是整份（跟 tools/build.mjs 一樣的接法）
+const SRC = fs
+  .readdirSync("src")
+  .filter((f) => f.endsWith(".js"))
+  .sort()
+  .map((f) => "src/" + f);
+const APP = SRC.map((f) => fs.readFileSync(f, "utf8")).join("\n");
 let bad = 0;
 const ok = (msg) => console.log("✅ " + msg);
 const fail = (msg) => {
@@ -10,7 +17,7 @@ const fail = (msg) => {
 };
 
 // 1. 程式語法
-for (const f of ["app.js", "book.js", "sw.js", "tools/remind.mjs"]) {
+for (const f of [...SRC, "book.js", "sw.js", "tools/remind.mjs"]) {
   try {
     execSync(`node --check ${f}`, { stdio: "pipe" });
     ok(`${f} 語法正確`);
@@ -19,7 +26,7 @@ for (const f of ["app.js", "book.js", "sw.js", "tools/remind.mjs"]) {
   }
 }
 
-// 2. 題庫格式、每月題數不少於天數、沒有重複（含 app.js 內建題庫）
+// 2. 題庫格式、每月題數不少於天數、沒有重複（含 src/01-core.js 內建題庫）
 try {
   const q = JSON.parse(fs.readFileSync("questions.json", "utf8"));
   const all = [];
@@ -32,7 +39,7 @@ try {
       fail(`questions.json 的 ${k} 有空白題目`);
     all.push(...(v.q || []));
   }
-  const baseM = fs.readFileSync("app.js", "utf8").match(/const QUESTIONS\s*=\s*(\[[\s\S]*?\n\]);/);
+  const baseM = APP.match(/const QUESTIONS\s*=\s*(\[[\s\S]*?\n\]);/);
   const baseQ = baseM ? Function("return " + baseM[1])() : [];
   const combined = [...all, ...baseQ];
   const dup = combined.filter((x, i) => combined.indexOf(x) !== i);
@@ -69,7 +76,7 @@ else ok(`版本號一致（v${sw}）`);
 // 4. 改了網站檔案卻沒有加版本號（跟上一筆提交比）
 try {
   const changed = execSync("git diff --name-only HEAD~1 HEAD", { stdio: "pipe" }).toString().split("\n");
-  const site = ["index.html", "style.css", "app.js", "book.js", "app.min.js", "style.min.css", "manifest.webmanifest"].filter((f) => changed.includes(f));
+  const site = ["index.html", "style.css", "book.js", "app.min.js", "style.min.css", "manifest.webmanifest"].filter((f) => changed.includes(f));
   if (site.length) {
     const prev = (execSync("git show HEAD~1:sw.js", { stdio: "pipe" })
       .toString()
@@ -86,7 +93,7 @@ try {
   const sha = (t) => require("crypto").createHash("sha1").update(t.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12);
   const rd = (f) => fs.readFileSync(f, "utf8");
   const stale = [
-    [rd("book.js") + "\n" + rd("app.js"), "app.min.js"],
+    [rd("book.js") + "\n" + APP, "app.min.js"],
     [rd("style.css"), "style.min.css"],
   ].filter(([src, out]) => {
     const m = fs.existsSync(out) && fs.readFileSync(out, "utf8").slice(0, 200).match(/src:([0-9a-f]{12})/);
@@ -96,12 +103,12 @@ try {
   else ok("壓縮版（app.min.js、style.min.css）跟原始檔一致");
 }
 
-// 5. app.js 排版
+// 5. 程式排版（src/ 裡每一個檔案）
 try {
-  execSync("npx --yes prettier@3 --check app.js", { stdio: "pipe" });
-  ok("app.js 排版正確");
+  execSync("npx --yes prettier@3 --check src/*.js", { stdio: "pipe" });
+  ok(`程式排版正確（src/ 的 ${SRC.length} 個檔案）`);
 } catch (e) {
-  fail("app.js 排版跟 .prettierrc 不一致，請執行 npx prettier --write app.js");
+  fail("src/ 裡有檔案排版跟 .prettierrc 不一致，請執行 npx prettier --write src/*.js\n" + String(e.stdout || "").slice(0, 400));
 }
 
 // 6. 不能把暗號寫進公開的 repo（任何人都看得到，刪掉也還留在歷史紀錄裡）
@@ -145,10 +152,17 @@ else ok("index.html 的 id 沒有重複");
 
 // 8. 使用者打的字放進網頁前要先 esc()（細節和放行方式寫在 tools/esc-check.js 開頭）
 {
-  const { hits, count } = require("./esc-check.js").escCheck(fs.readFileSync("app.js", "utf8"));
+  // 一個檔案一個檔案檢查，出問題時才知道是哪個檔案的第幾行
+  const hits = [];
+  let count = 0;
+  for (const f of SRC) {
+    const r = require("./esc-check.js").escCheck(fs.readFileSync(f, "utf8"));
+    hits.push(...r.hits.map((h) => f + " " + h));
+    count += r.count;
+  }
   if (hits.length)
     fail(
-      "app.js 有使用者的字沒先用 esc() 處理就放進網頁（確定安全的話在那行加「// esc-ok: 原因」）：\n   " +
+      "src/ 有使用者的字沒先用 esc() 處理就放進網頁（確定安全的話在那行加「// esc-ok: 原因」）：\n   " +
         hits.join("\n   "),
     );
   else ok(`使用者的字放進網頁前都有先處理（檢查了 ${count} 段 HTML）`);
@@ -156,7 +170,7 @@ else ok("index.html 的 id 沒有重複");
 
 // 9. 沒在用的樣式和函式：留著會讓之後改程式的人（或 AI）照著舊寫法寫
 {
-  const js = fs.readFileSync("app.js", "utf8"),
+  const js = APP,
     both = js + "\n" + htmlSrc;
   const css = fs
     .readFileSync("style.css", "utf8")
@@ -183,7 +197,7 @@ else ok("index.html 的 id 沒有重複");
     ).length;
   const deadJs = names.filter((n) => refs(n) < 2 && !used(n, htmlSrc));
   if (deadCss.length) fail(`style.css 有沒在用的樣式，刪掉吧：.${deadCss.join("、.")}`);
-  if (deadJs.length) fail(`app.js 有宣告了卻沒人用的函式／變數，刪掉吧：${deadJs.join("、")}`);
+  if (deadJs.length) fail(`src/ 有宣告了卻沒人用的函式／變數，刪掉吧：${deadJs.join("、")}`);
   if (!deadCss.length && !deadJs.length)
     ok(`沒有沒在用的樣式和函式（${classes.length} 個樣式、${names.length} 個函式／變數）`);
 }

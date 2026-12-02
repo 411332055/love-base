@@ -1,0 +1,210 @@
+# 每一版改了什麼（v316 以後）
+
+更早的整理在 `HANDOFF.md` 的「十、2026-12 加的功能」。最新的在最下面。
+
+## v316 往下拉重新整理改成「彈力繩」
+- 舊的 IIFE 下拉（玻璃膠囊＋文字）跟 bindPull 兩套同時在跑、class 都叫 .ptr → 刪掉舊的，只留 bindPull，class 改 .ptr2/.ptr-*。
+- 只在加到主畫面（isStandalone）時啟用；整個 .wrap 跟著手指往下（--ptr），兩個角色吊在虛線彈力繩上，越拉越緊（指數阻尼），左右晃會盪。
+- 拉過一半：興奮臉、互相靠近；愛心依進度從下往上填滿。拉滿：愛心眼、愛心發光跳動、輕震。
+- 放開：沒拉滿用彈簧（requestAnimationFrame）彈幾下縮回；拉滿愛心炸開、兩人被彈上去後 location.reload()。
+- 測試可設 window.__ptrForce=1（不 reload，改設 __ptrDone）。
+
+## v317 下拉卡頓修正
+- 真正元兇：body 的背景光暈（--tod + --bg-glow 多層漸層）。整個 .wrap 用 transform 移動時，瀏覽器每一格都重新點陣化整片背景（RasterTask 從 79ms → 2300ms）。
+- 改成 html::before（absolute inset:0、z-index:-1、will-change）單獨一層畫背景，body 只留底色；逐像素比對外觀一樣。CPU 降速 4 倍下拉：>34ms 的卡幀從 62 → 0；一般捲動也 0。
+- 另外：觸控事件改成一個畫面只畫一次（requestAnimationFrame）、.wrap 直接設 transform（不改根元素變數，避免整頁重算樣式）、角色旋轉不再加 drop-shadow、愛心發光改成漸層圓（不動畫 filter）、主畫面模式 overscroll-behavior-y:none（不跟 Android 的拉伸效果打架）。
+- 量測腳本概念：Playwright + CDP Input.dispatchTouchEvent 模擬下拉＋左右晃，requestAnimationFrame 記每格間隔。
+
+## v318 下拉原地更新＋效能盤點
+- 下拉拉滿放開：不再 location.reload()；角色彈上去、動畫跑完才 renderVer++ → renderAll() → prerenderIdle() → swReg.update()，toast「都是最新的了」。有新版本走原本的 updateBar 流程。
+- 拉滿的畫面回饋（iPhone 不能震動）：愛心 ptrPop 啵一下再 ptrBeat、角色 ptrWig 抖一下。
+- 效能盤點（CPU 4 倍降速，>34ms 卡幀）：換分頁只有第一次進「日記」「更多」各卡一次（瀏覽器第一次排版，之後 0）；彈窗 2、燈箱 2、左滑刪除 0、下拉 0。
+- 常駐無限動畫全部只動 transform/opacity，沒有一直重畫 filter/陰影的；飄愛心是一次性（4.8 秒移除），不用改。只有特殊日的 dayGlow／稱號 tiGlow 會動 filter，面積小先不動。
+- 量測腳本：/home/claude/work/perfall.cjs（ONLY=tab,pop,lb,swipe,pull）。
+
+## v319 加到行事曆（Android → 三星日曆）
+- Android 改用 intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event（S.title / S.description / l.beginTime / l.endTime / B.allDay），打開手機預設日曆 App（三星日曆）新增畫面；S.browser_fallback_url 退回 Google 日曆網頁。整天行程用 UTC 半夜（Android 規定），有時間用手機當地時間。
+- iPhone 照舊 .ics；電腦照舊 Google 日曆網頁。測試用 window.__calHook 攔截。
+
+## v320 行事曆改回 .ics（Android 也用）
+- v319 的 intent 不行：Chrome 從網頁開 intent 會強制加 BROWSABLE 類別，日曆 App 的 INSERT 畫面沒有宣告，只會走 fallback（Google 日曆網頁）。已移除。
+- 現在 iPhone、Android 都下載 .ics（含 2 小時前提醒）；Android 跳 toast「下載好了，點開檔案選「三星日曆」就加進去了」。電腦照舊 Google 日曆網頁。
+
+## v321 約會日期改成撕頁日曆
+- dayBlock：上方 --plan 色帶寫「12月」＋兩個小孔、中間大日期、下面「週六」（週末粉紅）。字色用 var(--bg) 讓深淺色都清楚；已完成的約會色帶變灰。
+
+## v322 日期改 iPhone 日曆圖示風＋下載後步驟彈窗
+- dayBlock：上「週六」粉紅、中大日期（--fg）、下「12 月」灰；拿掉色帶和小孔。已完成的星期變灰。
+- Android 下載 .ics 後開 #calPop：三步驟（下載好了／滑下通知列點檔案／選三星日曆）＋「改存到 Google 日曆」。網頁沒辦法自動打開下載的檔案（瀏覽器規定）。
+
+## v323 下拉再順一點
+- 繩子改成 200px 虛線 div 用 transform（rotate+scaleY）拉長，不再每格改 SVG path；虛線跟著被拉長像鬆緊帶。角色旋轉中心 transform-origin:50% 15px＝繩子接點，斜了也接得住。
+- 三種表情先畫好用 data-st 切換（不在拉的途中重畫角色）；愛心填滿改 clip-path inset；同樣的值不重設（set 快取）；innerWidth 只在 touchstart 讀。
+- 拉的時候 .wrap.ptr-go：will-change＋只暫停真的在動的（svg、g、.has::after、.title-ic::after）。原本把 class 加在 :root 又配 * 選擇器，一開始拉會整頁 859 個元素重算一次（4 倍降速約 30ms）→ 沒了。
+- 4 倍降速主執行緒：約 1660 → 1350ms；JS 250 → 103ms。
+
+## v324 下拉配合真正更新完成
+- 拉滿放開：停在 HOLD=74（頁面留空隙），兩人左右盪（sin）、興奮臉、愛心滿格一直跳（.ptr2.loading）＝更新中。
+- 同時 syncNow()：disableNetwork→enableNetwork→done 集合 limit(1).get({source:"server"}) 回來才算完成（再等 250ms 讓新資料畫上去），最多 8 秒；正在上傳就不斷線（等 0.6 秒）。也順便 swReg.update()。最少 0.7 秒。
+- 完成：愛心炸開、愛心眼、彈上去 → renderAll＋prerenderIdle＋「都是最新的了」。沒網路：難過臉縮回去＋「沒有網路，等等再拉一次」（不等 0.7 秒）。
+- 測試：__ptrDone 1＝成功、-1＝沒網路。
+
+## v325 新版本提示配合下拉動畫
+- #updateBar 改成兩條虛線繩子吊下來的牌子（ubDrop 掉下來彈兩下），左邊兩個興奮的小人、「基地有新版了／點一下或往下拉」、「更新」。showUpdateBar() 設 window.__updReady。
+- bindPull 拆成 startHold / flyAway / run，window.__ptrRun 給「更新」按鈕用。有新版（且沒在上傳）：吊著晃 0.9 秒 → sessionStorage love-base-upd → reload；新頁面 bindPull 看到旗子就從 HOLD 開始吊著，load 後 0.7 秒愛心炸開彈上去＋「更新好了，現在是新版」。下拉時剛好抓到新版也直接換。
+
+## v326
+- 新版牌子只在真的要換版本（updateNow）時才收起來；正在上傳時下拉只一般刷新、牌子留著。
+
+## v327 桌面小工具（已取消）
+- 做過三星 App＋iPhone Scriptable 小工具，使用者覺得太麻煩，已整個移除（android/、widget/、android.yml、Releases 的 android）。要找回看 git 歷史 commit a62e025 起。
+
+## v329 五項優化
+- 沒在看的分頁：支援 content-visibility 的瀏覽器改成 absolute＋visibility:hidden＋content-visibility:hidden（@supports，舊 iPhone 照舊 display:none）；prerenderIdle 畫完順便排版一次。第一次切「日記」180→59ms、「更多」108→75ms（4 倍降速）。判斷「在畫面上」改用 shownNow(el)（照片牆載入更多、文字框）。
+- 按壓回饋：haptic() 後 pressPop()，剛 pointerdown 的按鈕縮一下再彈（composite:add，不蓋掉原本 transform）；導覽列、分段、幸福指數、側欄不彈。
+- 上傳中：upHtml(prog) 兩個小人扛照片走路（.carry），今天照片大格子裡放大。
+- 空白頁插圖：原本 18 個 .empty 早就有 --ill 插圖，不另外加（試做後移除）。
+- 加到行事曆：iPhone 也跳 #calPop 步驟（標題 #calPopTitle）。
+
+## v330 更新動畫同步
+- 下拉或按「更新」時，新版牌子加 .ub-pull（自己的兩條繩子淡掉，畫面只留小人的兩條）；要換版本時 .ub-out 慢慢縮掉再 hidden。
+- index.html 開頭的小腳本：sessionStorage 有 love-base-upd 就先加 ptr-resume（.wrap 先往下 74px），換版本前後位置接得上；新頁面等 dataReady 才彈上去（最多 6 秒）。
+
+## v331 健檢修正
+- 回憶冊彈窗按返回會先變白：iframe 改 src 會多一筆上一頁紀錄，返回先退 iframe。改用 frameGo(f,url)（contentWindow.location.replace）。打開、關掉都不再增加紀錄（測過舊版第二次返回停在白頁）。
+- 今天頁閒置一直重畫（每秒約 17 次）：提醒列（.nudge-row）小頭像在 svg 裡跳，改成不動；現在 11 頁閒置都 0 次重畫。
+- 很窄的手機（320 寬）：照片牆篩選「有一句話」被切、季節限定配件字被切 → 篩選窄螢幕縮字距；季節配件改兩行（季節／進度或「限定」）。
+- 手指好按：幸福指數天數鈕 25→31px、月曆紀錄／幸福指數 30→36px（這兩組有 overflow:hidden，不能用 ::before 擴大）；想做的事分類圖示、回答「＋」往前一層。
+- 健檢腳本做法：每頁找超出畫面／字被切、閒置 3 秒用 Tracing 數 Paint、按鈕中心上下 20px 用 elementFromPoint 看點不點得到（靠近分頁列的會誤報）。
+
+## v332 回憶冊關閉時閃白
+- 手機上關回憶冊、卡片往下滑時 iframe 一瞬間變白（桌機重現不出來）。三個處理：回憶冊頁面宣告 color-scheme:light dark（外層深色、iframe 沒宣告時 Chrome 會墊白底）、html 也上背景色（手機來不及重畫時補的是這個顏色）、#bookPop.closing 時 iframe visibility:hidden，卡片用自己的深色滑下去。
+
+## v333 全站檢查
+- Chromium（Android 和 iPhone 身分）每頁、每個按鈕（190 個，跳過刪除／登出／暗號／下載備份等）點一遍：沒有程式錯誤、沒有缺檔。
+- 唯一的問題：打開網站還沒碰過畫面時（開場、慶祝、抱抱愛心雨）就呼叫震動，瀏覽器擋下並報錯 → haptic() 開頭看 navigator.userActivation.hasBeenActive，還沒碰過就不震。
+- 10 個浮動卡片（功能表、想你、那年的今天、禮物點子、時光膠囊、扭蛋機、加到行事曆、回憶冊、約會回憶卡、看這一天）深淺色截圖、溢出檢查、按一次返回就關：全部正常。
+- 測試小提醒：history.length 會包含「下一頁」的紀錄，按返回後不會變小；要看有沒有多餘紀錄，要看再按一次返回會不會回到上一頁。
+
+## v334 珍藏、時光膠囊附照片、小角色狀態與約會日互動
+- **珍藏日記與照片**：存在 `done` 的 `x~favs~d_日記id`／`p_照片id`（`store.favs`、`isFav`、`toggleFav`、`syncLbFav`），不改日記欄位數也不改規則。日記卡片右上角與照片大圖工具列加星號珍藏鈕，照片牆縮圖左上角顯示金星標記，全部日記與照片牆（含輪播）支援「珍藏」篩選（照片牆篩選「有一句話」縮短為「有寫字」避免 5 顆按鈕被截斷）。
+- **時光膠囊附照片**：封存表單可附最多 3 張照片並預覽刪除，存進既有 `photos`/`pics`（`entry: "cap_" + capId`，膠囊記 `hasPh`）。`mergePhotos`/`savePhoto`/`loadCalPhotos` 透過 `isCapPhoto` 將膠囊照片分流進 `capPhotos`，避免未到期前漏到照片牆、月曆或回顧；拆開後由 `loadCapPhotos` 載入縮圖並支援點開大圖（`findPhoto`）。
+- **小角色即時狀態**：存在 `store.prefs` 的 `st`/`stAt`（當天有效，隔天自動清空）。今天頁 `.stk-who` 自己名字旁有狀態膠囊，點開 `#statePop` 可選 6 種預設表情或自訂 16 字；對方即時看到狀態膠囊與小角色對應表情，點小角色對話泡泡（`avSay`）也會帶出狀態。
+- **約會日小角色互動**：今天有未完成約會時，`renderDateToday` 最上方顯示 `.date-pals` 兩隻興奮小角色＋「今天一起出門」（進場播一次不閒置重畫，點一下跳起來飄愛心），今天頁小角色列也會加上中間小愛心。
+- `tools/test/browser-test.mjs` 新增第 13 組測試涵蓋以上 4 項功能。
+## v336 八項優化（v335 是緊急修復：v334 合併衝突標記被提交，先回到 420a514）
+1. **打開更快**：量開站（CPU 4 倍降速）最花時間的是 `bindPull` 先畫好六個角色表情（118ms）→ 改成 `fillPals()` 等手機有空（requestIdleCallback）再畫，要下拉前沒畫好就當場畫。程式執行 338→226ms、資料畫好 1.66→1.27 秒。拆回憶冊程式量過幾乎沒差（瓶頸不在下載），沒做。
+2. **出錯自動記錄**：`reportErr(msg, where, err)`。`window` 的 error／unhandledrejection（掛在 `let db` 後面，最早就開始聽）和 `safeRun` 抓到的錯都記到 `done/x~errs~日期_代號`（msg、where、stack、day、ver、dev、by、at）；同一天同一個訊息只一筆、一次打開最多 8 種；網路不通、沒連線、權限這類不記。設定頁版本號下面 `#errLog`（`renderErrLog`）：最近兩週沒錯就一行打勾，有錯列最多 5 筆＋「清除紀錄」（使用者自己按才刪）。`store.errs`。
+3. **照片從縮圖長出來**：點 `[data-open]` 時記 `lbOriginEl`，`openPhoto` 打開燈箱後 `lbZoomIn`：`lbZoomAnim` 用 transform＋clip-path 從縮圖的位置和形狀長大（.34 秒）；`closePhoto` 找現在這張的縮圖（`lbThumbFor`，左右滑換過也找得到）縮回去（.26 秒）再 `closePhotoNow`。往下滑關、刪照片、看這一天（`lbNoZoom`）直接關。
+4. **拍立得顯影**：照片牆 `#wall` 的照片第一次載好時（document 的 load／error capture → `phDevMark`）從糊、灰、亮變清楚；顯影過的 id 記在 `phDev`，重畫直接 `class="dev"`，不會一直閃。
+5. **換頁卡片一張接一張浮出來**：`.wrap>section.current:not(.settled)>*` 的 `cardIn`（錯開最多 .12 秒）；`setView` 換頁後 650ms 加 `settled`（之後重畫不重播），剛打開網站的那頁直接 settled（開場已經有動畫）。
+6. **對方在線上**：`x~presence~名字`（by、at、away）。`presenceStart()`（資料到了才開始）每 60 秒存一次、切到背景存 away、每 20 秒檢查一次；對方 95 秒內有更新而且不是 away → 今天頁最上面卡片右上角 `#onlineChip`「夏夏也在」（小角色揮手兩下、綠點呼吸，都只動 transform／opacity）。窄手機（≤380）改排在標題下面。只有 presence 變的快照不 `renderAll`，只 `renderPresence`；`pendingSync.done` 不算 presence（不然「正在傳上雲端」會一直閃）。每月封存不會打包它（remind.mjs 只封存固定種類）。
+7. **今天頁照時間排**：`todSlot()` 早上（5～11）先抱抱、白天（11～18）先傳照片、晚上（18～5）先寫日記；做完的沉到下面。晚上還沒做完：`#today.todo-first` 把 `.day-card` 排到最上面。`bootPals` 每 10 分鐘的計時器順便 `renderTodo`。
+8. **用說的寫日記**：「今天想記下的事」旁 `#dMic`（只有支援 SpeechRecognition 的手機才出現），zh-TW、即時打進 `#dSay`，插在離開輸入框前的游標位置（`lastAt`），會觸發 input（草稿照存）；不准用麥克風或服務不能用就提示並藏起按鈕。iPhone 加到主畫面時能不能用要實測。
+- `haptic()`：還沒碰過畫面（`navigator.userActivation.hasBeenActive`）不震（v333）。
+
+## v337 看大圖的工具列和換張
+- 工具列：只有自己的照片才有的「寫一句話」(#lbCapEdit) 放最左、「刪除」(#lbDel) 放最右（CSS order），不適用時 [hidden] 改成 visibility:hidden 留位置；「看這一天」也一樣。中間珍藏／看這一天／下載／分享不管看誰的照片位置都一樣，左右滑換張不再跳。
+- 手機（hover:none、pointer:coarse）不顯示左右箭頭（會蓋住照片兩邊），電腦照樣有。
+- 換張時 #lbCap、#lbTalk 用 WAAPI 淡進來（.22 秒）。
+
+## v338 照片分頁不閃、看大圖左右滑不上下跳
+- 點「照片」分頁會閃兩次：v336 加的「換頁卡片浮出」從透明開始（整頁先暗一下）＋「拍立得顯影」（沒在看的分頁照片沒先載，一進去全部從透明顯影）。→ cardIn 只往上浮不從透明開始；拍立得顯影整個拿掉（phDev 刪除）。
+- 看大圖左右滑照片上下跳：.lightbox 原本 justify-content:center，下面一句話／回應字多字少會把照片推上推下（量過差 24px）。→ 從上面排（flex-start）、.stage 固定高 max(140px,min(54dvh,100dvh-鍵盤-330px))、.lb-talk 字多自己捲、.lb-act margin-top:auto 貼底。量過 8 張照片中心差 0px。
+
+## v339 看大圖：打開不跳、不閃，表情和輸入框不會滑
+- 打開後大圖變大一下：縮圖只有 420 像素，用原本大小顯示比照片區小，換成清楚的才撐滿。→ lbFit() 依照片比例和照片區大小算出寬高（img 的 load、resize、打開時都算），縮圖和清楚的一樣大。
+- 打開後暗一下：直接換 src，手機解碼大圖那一下空白。→ lbSwap(src,id) 先 new Image().decode() 再換。
+- 換張時下面整片暗一下：v337 加的 #lbCap／#lbTalk 淡入，拿掉。
+- 點輸入框時表情、輸入框往上滑：v338 讓整個 .lb-talk 可以捲，手機上剛好超出幾像素就變成可以滑。→ .lb-talk 不捲，只有 .replies（最高 96px）自己捲；照片區改 min(52dvh, 100dvh-鍵盤-360px) 多留空間。
+- 驗證：每一格記大圖大小（只有放大動畫最後幾格在變）、沒有沒畫出來的格、換 8 張中心差 0、工具列在畫面內。
+
+### v340（2026-12-02）點開照片會閃一下
+- 原因：大圖放大動畫結束時把 `lb-zoom` class 拿掉，`.lightbox .stage` 原本的淡入動畫（lbStage，從透明開始）就重播一次 → 照片長完又閃一下。
+- 修法：`lb-zoom` 一直留到關大圖（`closePhotoNow` 才拿掉）。用每格記錄透明度的測試確認打開後不再變暗。
+
+### v341（2026-12-02）更新動畫一整段接起來
+- 有「有新版」牌子時往下拉：小人改吊在牌子自己的兩條繩子上（`measureUb()` 量牌子繩子位置，`ub`/`m` 控制），繩子從同一個點往下拉長，跟牌子的繩子同一格換手（`.ptr2.ubm` 不淡入淡出）。
+- 放開換版本：牌子縮掉、繩子 0.5 秒內滑回中間、搖晃停下（`calm`），內容淡出；重新載入前把小人那一格存到 sessionStorage `love-base-ptr`。
+- 新頁面：index.html 一開始就把那一格小人畫出來（不會消失一下），`.wrap` 先藏著（`ptr-resume` 有 opacity:0，8 秒保險），資料好了內容淡入、小人彈上去。看不到灰色讀取格子。
+
+### v342（2026-12-02）照片改存 WebP、出錯小紅點
+- `canvasToDataUrl`：先試 WebP（同畫質小約兩成），瀏覽器存不了（iPhone Safari 會變 PNG）就記住 `webpOk=false` 改存 JPEG。舊照片不動。下載／分享／打包 zip 的副檔名改看實際格式（`imgExt()`）。
+- `renderErrDot()`：最近兩週有沒看過的錯誤 →「更多」分頁和「設定」右上角紅點；只有 NAMES[0]（寒冰）看得到；打開設定頁就記為看過（localStorage `love-base-err-seen`）。
+- 檢查過但沒改：iPhone 震動（iosHaptic 早就有）、左右滑換分頁（早就有）、動畫曲線（已經統一成三組）、啟動速度（4 倍慢的手機約 1 秒就好）、淺色模式 10 頁（正常）、離線日記標示（早就有）。
+
+### v343（2026-12-02）更新動畫的繩子修正
+- 有牌子時繩子改兩段：r1/r2 上段吊到小人頭上，r3/r4 下段從小人腳下接到牌子上緣；線不會從小人身上穿過去。
+- 換版本時牌子收起來：`ubLive` 每格重新量牌子位置，`lowK` 讓下段繩子 280ms 內收回小人腳下，不會垂在半空中蓋到卡片。
+
+### v344（2026-12-02）拉到一半往上滑時繩子跟著頁面
+- 拉到一半又往上滑、頁面捲動：以前小人和繩子留在原地，繩子穿過牌子和卡片。現在 draw() 扣掉捲動量（`scroll0`／`ub.sy0`），小人、繩子跟著牌子一起往上；吊在牌子上時 scroll 事件也立刻重畫。
+
+### v345（2026-12-02）只換版本號
+- 讓寒冰的手機跳出「有新版」牌子，測試 v344 的更新動畫（繩子跟著捲動）。功能沒變。
+
+### v346（2026-12-02）更新完會告訴你這次改了什麼
+- 新檔 `news.json`：`{"v":版本號,"text":"一句話"}`。「有新版」牌子的小字改成「新：這句」（`whatsNew()` 不走快取抓最新的），換好新版小人彈上去後提示「更新好了：這句」。
+- **以後每次換版本號都要順便改 news.json**（GEMINI.md 已寫進步驟）。
+
+### v347（2026-12-02）滑照片不閃、「更新好了」吊牌
+- 大圖左右滑放開後：以前 lbStep 換圖後馬上拿掉預覽，新圖還沒解碼好那一格會露出上一張（手機上大圖解碼慢才看得到，電腦模擬抓不到）。現在 lbImg 先 visibility:hidden，`im.decode()` 好了才在同一格顯示並拿掉預覽（500ms 保險）。
+- 更新完：原本的提示會被右下角愛心按鈕擋住、內容也看不懂。改成同一塊吊牌再掉下來寫「更新好了／新：news.json 那句」，6 秒自己收、按「好」也收（`showUpdatedBar`、`hideUpdatedBar`、`ubReset`）。
+- news.json 的那句要寫這版真正改了什麼（v346 寫成「更新完會告訴你這次改了什麼」，寒冰以為沒講）。
+
+### v348（2026-12-02）照片滑很快不會閃出別張
+- 原因：放開後 240ms 換張動畫期間又開始滑，paint() 的 setPeek 把還蓋在中間的預覽換成「再下一張」→ 中間閃出別張；而且換張時 openPhoto 的 lbResetZoom 會把新手勢清掉。
+- 修法：`switching` 期間 paint 不動預覽；這期間放開的那一下記在 `queued`，換好馬上接著換；`lbKeepTouch` 讓換張時不清掉手指正在做的手勢，換好後跟上手指位置。
+- 測試：大張不同照片、每次放開 120ms 後就滑下一次，舊版閃 2 次還會亂跳，新版 0 次、6 次都有換到。
+
+### v349（2026-12-02）大圖滑到底自動載入更早的照片、更新通知只講一次
+- 照片牆只先載最新 30 張，以前從大圖滑只能滑這 30 張（篩選「我的」只剩 19 張）。現在從照片牆打開的大圖（`lbFrom` 是 #wall），滑到剩 5 張內、雲端還有更早的（`photoHasMore`），就 `lbExtend()` 呼叫 loadMorePhotos，載好後從照片牆重抓清單接在後面，更新「n / 總數」；這批剛好沒有符合篩選的就再載下一批。
+- 「有新版」吊牌不再寫新內容，只在換好後的「更新好了」吊牌講一次（寒冰覺得同一句出現兩次）。「更新好了」吊牌還掛著時往下拉：先收起來，小人不吊在它上面。
+
+### v350（2026-12-02）回話改成按按鈕、照片總數一開始就完整、背景讀完所有照片
+- 大圖下面不再一直擺打字框。工具列第一格同一個按鈕：自己的照片還沒寫字 →「寫一句話」；其他 →「回一句話」。按了才在同一個位置（#lbCapForm，`dataset.mode` cap/reply）出現打字框，送出就收起。自己寫過的那句話（`.cap.can-edit`）點它可以改。`sendLbReply()` 送回話。
+- `bgLoadPhotos()`：資料好了以後在背景一次 30 張慢慢讀完所有更早的照片（`phServer` 確認拿到雲端版本才開始；沒網路／省數據就等；看大圖時暫停）。讀完把各篩選的張數記在 localStorage `love-base-ph-count`，下次一打開，大圖右上角就用完整總數（`lbTotal()`、`lbCountText()`）。
+- `phPass(p, f)`：照片牆篩選條件抽出來共用。`loadMorePhotos(quiet)` 改看 `photoHasMore`（照片頁沒打開過也能在背景讀）。
+- 順帶：成就的照片張數、月曆以前只算載入的照片，現在會是完整的。
+
+### v351（2026-12-02）背景讀照片在真手機上沒啟動
+- 原因：真的 Firestore 先給手機快取的照片（fromCache），雲端確認時照片沒變就只送一次「狀態變了」的通知，subPhotos 在 `!docChanges().length` 就 return 了，`phServer` 永遠沒設成 true → 背景讀照片一直在等。假 Firebase 每次都是 fromCache:false，所以測不到。
+- 修法：`phServer = true` 移到那個 return 前面。測試改成模擬「先快取、再雲端確認且沒變」：v350 讀不動（30 張），v351 讀完 61 張。
+- 還沒記過總數時大圖寫「1 / 30+」。
+
+### v352（2026-12-02）照片整個重讀一天最多一次、假 Firebase 改得跟真的一樣
+- v350 的背景讀照片每次打開都把全部照片讀一次，照片多了會吃掉 Firestore 免費額度（一天 5 萬次讀取）。現在 `bgLoadPhotos()` 20 小時內讀過就不讀（`PH_FULL_EVERY`）；張數用 `phCountNow(f)`＝上次記下的張數＋之後新傳的（`love-base-ph-count` 多記 `at`、`newest`）。成就的照片張數也用它（取較大的）。
+- `tools/test/fake-firebase.js` 的 onSnapshot 改成跟真的 Firestore 一樣：先給 fromCache:true，120ms 後再給一次 fromCache:false、`docChanges()` 是空的（v351 那種只在真手機出現的問題以後測得到）。整套測試在這個模式下全部通過。
+
+### v353（2026-12-02）大圖按鈕排整齊
+- 對方的照片沒有「刪除」：以前留一個看不見的空位，按鈕全擠在左邊。現在刪除藏起來就直接拿掉，剩下的平均排開（只有中間的「看這一天」藏起來時留空位）。
+- 按「回一句話／寫一句話」後按鈕不再消失（旁邊的按鈕會跟著移），改成留在原位亮粉紅色（`.on`），再按一次收起打字框（`lbCloseText()`）。
+
+### 測試：大圖按鈕排列＋兩種系統的截圖（2026-12-02，網站本身沒改，不用換版本號）
+- browser-test.mjs 最後加一段：量大圖下面按鈕（自己／對方的照片）是不是平均排開、置中，按「回一句話」後按鈕不移位、再按一次收起來。Android（Chromium）和 iPhone（WebKit）兩套都會跑。
+- 有設環境變數 `SHOTS=資料夾` 就把照片牆、大圖、今天、日記、互動、月曆、成就存成圖。GitHub 自動檢查會打包成「截圖-android」「截圖-iphone」，在那次檢查頁面最下面 Artifacts 下載（留 7 天）。Claude 的環境下載不了附件：設了 `SHOTS_LOG=1` 截圖會以 `SHOT|名字|位置|base64` 印在記錄裡，用 `gh run view <id> --log` 拼回來。
+
+### v354（2026-12-02）自己的照片也能回留言、大圖張數讀完馬上更新
+- 自己的照片沒寫字、但對方留過言：按鈕改成「回一句話」，照片下面多一行「✏️ 點這裡幫照片寫一句話」（`.cap-add`，點照片下面的字＝寫／改說明）。
+- `lbSyncList()`：照片牆多載了照片就更新大圖清單和張數。背景讀照片看大圖時不再暫停，每批讀完同步（更新後第一次看：1 / 30+ → 1 / 60+ → 1 / 61）。
+
+### v355（2026-12-02）換裝間配件＋節日裝扮用到整個網站
+- `face()` 沒給 deco 就自動用 `avDeco(n)`（12 月聖誕帽圍巾、生日帽、跨年眼鏡、情人節愛心），以前很多地方寫 `deco: ""` 拿掉了：下拉刷新、上傳中扛照片、對方也在、月曆幸福指數、想你、更新吊牌…。只有換裝間的配件預覽格子還是 `deco: ""`（看清楚那一件）。
+- `avatar()`（日記署名、表情回應、回顧的小頭像）從線條圖示改成小角色 `.av.av-mini`：戴著換裝間配件和節日裝扮，不動（`animation:none`）、不能點。
+
+### v356（2026-12-02）區塊順序用拖的、月曆左右滑換月、小按鈕放大
+- 設定的區塊順序：拿掉「往前／往後」小按鈕（25px 高），改成每列左邊有把手（`.lay-grip`，44px），按住上下拖（pointer 事件，`layDrag()`），其他列滑開讓位，放開才存；把手聚焦時鍵盤上下鍵也能移。
+- 月曆格子 `#calGrid` 左右滑換月（月曆跟手指走、放開滑出去再從另一邊滑進來）；已經到最早／最晚的月份就只拉一點彈回。換頁手勢不搶 `#calGrid`。touchmove／end 聽在整個頁面上（滑到一半格子重畫也不會斷）。
+- 小按鈕：心願分類 36px、幸福指數「7 天…」36px、回答的「＋表情」34px，看不見的可按範圍再往外擴。
+- browser-test 加：拖曳排序（兩種核心都測，用滑鼠的 pointer 事件）、月曆滑動（只有 Chromium 能模擬手指）。
+
+### v357（2026-12-02）全站壓力測試＋小螢幕修正
+- 壓力測試（work/stress.cjs）：大圖開關 40 次、分頁快速切 80 次、彈窗開關 30 次，畫面元素數、記憶體、事件監聽都沒有越長越多；日記、心願連按三次送出只存一筆；沒有程式錯誤。
+- 無障礙檢查（axe-core，深色＋淺色 10 頁）：只有今天頁「今天還差什麼」標題層級跳級（h3 前面沒有 h2，影響很小，沒改）；文字對比全部通過。
+- 320px 寬（最小的 iPhone SE）：照片牆右邊那張超出畫面 7px。v357 以為是膠帶、改錯了；v358 才找到真正原因：格子是 `repeat(3,1fr)`，照片卡片的內容比格子寬時格子會被撐開 → 改成 `minmax(0,1fr)`。
+
+### v359（2026-12-02）整理程式（畫面和功能完全不變）
+- **app.js 拆成 `src/` 的 25 個檔案**（照功能分，對照表 `src/README.md`）。build 照檔名順序接起來，壓縮出來的 app.min.js 跟拆之前一個字都不差（只有第一行的來源指紋不同）。check.js、remind.mjs、esc-check 都改讀 src/。
+- **樣式整理**：刪掉 51 條被後面同一個選擇器蓋掉、根本沒作用的設定，合併 5 組重複的選擇器（只合併中間沒有別的規則動到同類屬性的，順序才不會變）。48 張截圖前後比對一樣。
+- **測試工具放進專案**：`tools/test/harness.mjs`（共用的伺服器、假資料、模擬手機；`still:true` 時間停住、亂數固定，截圖比對用）、`audit.mjs`（全站健檢）、`snap.mjs`（改版前後截圖比對）。
+- **文件**：HANDOFF.md 只留目前狀態和參考資料，每一版的紀錄移到這份 HISTORY.md。
