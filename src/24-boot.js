@@ -163,7 +163,6 @@ function renderOpen() {
   if (needRender("wishes")) {
     safeRun(migrateWishPlans);
     safeRun(renderDates);
-    safeRun(renderWishes);
   }
   if (needRender("draw")) {
     safeRun(renderDraw);
@@ -244,7 +243,6 @@ function bindSearch(id, render) {
   sync();
 }
 bindSearch("dSearch", renderEntries);
-bindSearch("wSearch", renderWishes);
 bindSearch("lSearch", renderLog);
 $("filter")
   .querySelectorAll("button")

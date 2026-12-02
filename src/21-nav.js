@@ -121,17 +121,22 @@ function renderLayoutList() {
       commitLayout();
       box.querySelector(`[data-lay="${id}"] .lay-grip`)?.focus();
     };
-    g.onpointerdown = (ev) => layDrag(ev, box, g.parentElement);
+    g.onpointerdown = (ev) =>
+      dragSort(ev, box, ".lay-row", g.parentElement, (from, to) => {
+        layout.order.splice(to, 0, layout.order.splice(from, 1)[0]);
+        commitLayout();
+      });
   });
 }
-// 拖曳中：拿起來的那一列跟著手指走，其他列滑開讓位；放開才存
-function layDrag(ev, box, row) {
+// 拖曳排序（區塊順序、約會行程共用）：拿起來的那一列跟著手指走，其他列滑開讓位，放開才呼叫 onDrop(原本第幾個, 放到第幾個)
+function dragSort(ev, box, rowSel, row, onDrop) {
   if (ev.button > 0) return;
   ev.preventDefault();
-  const rows = [...box.querySelectorAll(".lay-row")],
+  const rows = [...box.querySelectorAll(":scope>" + rowSel)],
     from = rows.indexOf(row),
     rects = rows.map((r) => r.getBoundingClientRect()),
-    h = rects[from].height + (rects[1] ? rects[1].top - rects[0].bottom : 0),
+    gap = rects[1] ? Math.max(0, rects[1].top - rects[0].bottom) : 0,
+    h = rects[from].height + gap,
     y0 = ev.clientY;
   let to = from,
     raf = 0,
@@ -140,16 +145,18 @@ function layDrag(ev, box, row) {
   box.classList.add("dragging");
   haptic(12);
   try {
-    row.querySelector(".lay-grip").setPointerCapture(ev.pointerId);
+    (ev.currentTarget || ev.target).setPointerCapture(ev.pointerId);
   } catch (e) {}
   const paint = () => {
     raf = 0;
     row.style.transform = `translate3d(0,${dy.toFixed(1)}px,0)`;
-    const mid = rects[from].top + rects[from].height / 2 + dy;
+    // 往上拖：拿起來那列的上緣過了某一列的一半就換；往下拖：下緣過了一半就換（每一列高度不一樣也準）
+    const top = rects[from].top + dy,
+      bot = rects[from].bottom + dy;
     let n = from;
     rects.forEach((r, i) => {
-      if (i < from && mid < r.top + r.height / 2) n = Math.min(n, i);
-      if (i > from && mid > r.top + r.height / 2) n = Math.max(n, i);
+      if (i < from && top < r.top + r.height / 2) n = Math.min(n, i);
+      if (i > from && bot > r.top + r.height / 2) n = Math.max(n, i);
     });
     if (n !== to) {
       to = n;
@@ -163,7 +170,7 @@ function layDrag(ev, box, row) {
   };
   const move = (e) => {
     const first = rects[0].top - rects[from].top,
-      lastR = rects[rects.length - 1].top - rects[from].top;
+      lastR = rects[rects.length - 1].bottom - rects[from].bottom;
     dy = Math.max(first - 8, Math.min(lastR + 8, e.clientY - y0));
     if (!raf) raf = requestAnimationFrame(paint);
   };
@@ -172,25 +179,22 @@ function layDrag(ev, box, row) {
     removeEventListener("pointerup", up);
     removeEventListener("pointercancel", up);
     cancelAnimationFrame(raf);
-    const id = row.dataset.lay;
-    // 放到新位置：拿起來的那列滑進空位，其他列已經在位置上，滑完才重畫清單
+    // 拿起來的那列滑進空位（每一列高度不一樣：往下放就對齊目標那列的底，往上放就對齊頂）
+    const end = to > from ? rects[to].bottom - rects[from].bottom : to < from ? rects[to].top - rects[from].top : 0;
     row.style.transition = "transform .18s cubic-bezier(.22,1,.36,1)";
-    row.style.transform = `translate3d(0,${(to - from) * h}px,0)`;
+    row.style.transform = `translate3d(0,${end.toFixed(1)}px,0)`;
     setTimeout(() => {
       rows.forEach((r) => (r.style.transform = r.style.transition = ""));
       row.classList.remove("lifting");
       box.classList.remove("dragging");
-      if (to !== from) {
-        layout.order.splice(from, 1);
-        layout.order.splice(to, 0, id);
-        commitLayout();
-      }
+      if (to !== from) onDrop(from, to);
     }, 190);
   };
   addEventListener("pointermove", move);
   addEventListener("pointerup", up);
   addEventListener("pointercancel", up);
 }
+
 function commitLayout() {
   lsSet(LAYOUT_KEY, JSON.stringify(layout));
   applyLayout();

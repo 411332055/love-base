@@ -6,10 +6,10 @@
 //   2. 按鈕全點：每一頁看得到的按鈕都點一次，有沒有程式錯誤（會跳過刪除、登出、下載這類）
 //   3. 彈窗：功能表裡每一個卡片打開後，手機返回鍵按一次就關
 //   4. 壓力：大圖開關、分頁快切、彈窗開關很多次，畫面元素和事件數量有沒有越來越多
-//   5. 連按送出：日記、心願連按三次只存一筆
+//   5. 連按送出：行程「加入」連按三次只多一站
 //   6. 超出畫面：320、360、412 寬 × 深色、淺色，每一頁有沒有東西超出螢幕右邊
 // 全部沒問題最後印「健檢全部通過」，有問題的會列出來（結束碼 1）。
-import { ENGINE, browser, server, phone, go, BASE } from "./harness.mjs";
+import { ENGINE, browser, server, phone, go, BASE, ROOM } from "./harness.mjs";
 
 let bad = 0;
 const ok = (m) => console.log("✅ " + m);
@@ -133,7 +133,18 @@ if (ENGINE === "chromium") {
 
 // 4. 壓力＋5. 連按送出
 {
-  const { ctx, page, errors } = await phone();
+  const { ctx, page, errors } = await phone({
+    extra: (sd) => {
+      sd[`rooms/${ROOM}/done`]["x~dates~audit"] = {
+        date: "2099-01-01",
+        title: "健檢",
+        stops: [],
+        done: false,
+        by: "寒冰",
+      };
+      return sd;
+    },
+  });
   await open(page, "photos");
   const count = () => page.evaluate(() => document.getElementsByTagName("*").length);
   const n0 = await count();
@@ -160,16 +171,24 @@ if (ENGINE === "chromium") {
   n1 - n0 > 400
     ? fail(`用久了畫面元素越來越多（${n0} → ${n1}），可能有東西沒清掉`)
     : ok(`壓力：大圖開關 30 次、分頁切 60 次、彈窗 20 次，元素 ${n0} → ${n1}`);
+  // 連按三次「加入」：行程只多一站
   await go(page, "wishes");
-  const w0 = await page.evaluate(() => store.wishes.length);
-  await page.evaluate(() => {
-    const t = document.getElementById("wText");
-    t.value = "連按測試";
-    for (let i = 0; i < 3; i++) t.form.requestSubmit();
+  const one = await page.evaluate(() => {
+    const f = document.querySelector(".stop-add");
+    if (!f) return -1;
+    const d = store.dates.find((x) => x.id === f.dataset.did),
+      n0 = (d.stops || []).length;
+    f.querySelector("[name=x]").value = "連按測試";
+    for (let i = 0; i < 3; i++) f.requestSubmit();
+    return n0;
   });
   await page.waitForTimeout(1200);
-  const w1 = await page.evaluate(() => store.wishes.filter((w) => w.text === "連按測試").length);
-  w1 === 1 ? ok("連按三次送出心願只存一筆") : fail(`連按三次送出心願存了 ${w1} 筆（原本 ${w0} 筆）`);
+  if (one >= 0) {
+    const n = await page.evaluate(
+      () => store.dates.flatMap((d) => d.stops || []).filter((st) => st.text === "連按測試").length,
+    );
+    n === 1 ? ok("連按三次加入行程只多一站") : fail(`連按三次加入行程多了 ${n} 站`);
+  }
   if (errors.length) fail("壓力測試有程式錯誤：" + errors.join(" | "));
   await ctx.close();
 }

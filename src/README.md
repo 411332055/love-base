@@ -26,11 +26,11 @@
 | 14-diary.js | 日記卡片、列表、表單 |
 | 15-voice.js | 用說的寫日記 |
 | 16-draw.js | 每日抽題 |
-| 17-wishes.js | 願望清單 |
-| 18-dates.js | 約會計畫、加到行事曆 |
+| 17-swipe-dates.js | 約會用的小工具（`upcomingDates`、`mdw`）、清單左滑刪除 |
+| 18-dates.js | 約會行程（交通方式 `GO`、導航 `navTo`、當天下一站 `nowBanner`、拖曳排序）、加到行事曆、回憶卡；後半段還有自訂題庫、時光膠囊、一週前的今天、幸福指數曲線、浮動卡片 `openPop`、抽回憶 |
 | 19-calendar.js | 回憶月曆（含左右滑換月）、幸福指數 |
 | 20-backup.js | 備份、還原、空間管理、回憶書 |
-| 21-nav.js | 外觀設定、選單、分頁、版面排序（拖曳）、換頁手勢 |
+| 21-nav.js | 外觀設定、選單、分頁、版面排序、拖曳排序 `dragSort()`（區塊順序和行程共用）、換頁手勢 |
 | 22-apps-script-orig.js | 貼到 Google Apps Script 的程式（備份、原圖）、照片原圖存雲端、「有新版」／「更新好了」吊牌 |
 | 23-push.js | 手機推播通知 |
 | 24-boot.js | 畫面重繪 `renderAll()`、出錯紀錄、啟動 |

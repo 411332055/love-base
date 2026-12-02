@@ -1,6 +1,7 @@
 /* ===== 約會計畫 ===== */
-// 一次約會 = 一個日期 + 一站一站的行程（時間可不填）。行程可以自己打，也可以從願望清單挑；
-// 約會結束按「變成回憶」，排進去的願望會自動完成（完成日就是約會那天），月曆那天也看得到行程。
+// 一次約會 = 一個日期 + 一站一站的行程（時間可不填）。每一站可以選「從上一站怎麼去」（機車、開車、大眾運輸、走路），
+// 按住右邊的把手拖曳排序。約會當天卡片最上面是「下一站」：倒數、一鍵從現在的位置導航過去、到了按「到了」。
+// 約會結束按「變成回憶」，月曆那天也看得到行程。
 const newStopId = () => Math.random().toString(36).slice(2, 8);
 // Google 地圖：每一站可以直接開地圖搜尋；貼 Google 地圖的分享連結也認得（直接開那個地點）。
 // 整個約會可以開「路線」：第一站到最後一站，中間的當經過點。不用金鑰，手機會直接開 Google 地圖 App。
@@ -16,12 +17,115 @@ function mapOf(st) {
   return p ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p) : "";
 }
 function routeOf(stops) {
-  const ps = (stops || []).map(placeOf).filter(Boolean).slice(0, 10);
+  const ss = (stops || []).filter(placeOf).slice(0, 10),
+    ps = ss.map(placeOf);
   if (ps.length < 2) return "";
   const u = new URLSearchParams({ api: "1", origin: ps[0], destination: ps[ps.length - 1] });
   if (ps.length > 2) u.set("waypoints", ps.slice(1, -1).join("|"));
+  // 每一段都選了同一種交通方式，整天的路線就用那個方式算
+  const modes = new Set(ss.slice(1).map((st) => st.go || ""));
+  if (modes.size === 1 && GO[[...modes][0]]) u.set("travelmode", GO[[...modes][0]][1]);
   return "https://www.google.com/maps/dir/?" + u.toString();
 }
+// 交通方式：每一站記「從上一站怎麼去」（st.go），開 Google 地圖時就用那個方式算路線（機車是 Google 地圖的機車路線）
+const GO = {
+  moto: [
+    "機車",
+    "two-wheeler",
+    '<path d="M18 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M6 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M8 17h5a6 6 0 0 1 5 -5v-5a2 2 0 0 0 -2 -2h-1"/>',
+  ],
+  car: [
+    "開車",
+    "driving",
+    '<path d="M7 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5"/>',
+  ],
+  transit: [
+    "大眾運輸",
+    "transit",
+    '<path d="M6 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M18 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 17h-2v-11a1 1 0 0 1 1 -1h14a5 7 0 0 1 5 7v5h-2m-4 0h-8"/><path d="M16 5l1.5 7l4.5 0"/><path d="M2 10l15 0"/><path d="M7 5l0 5"/><path d="M12 5l0 5"/>',
+  ],
+  walk: [
+    "走路",
+    "walking",
+    '<path d="M13 4m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 21l3 -4"/><path d="M16 21l-2 -4l-3 -3l1 -6"/><path d="M6 12l2 -3l4 -1l3 3l3 1"/>',
+  ],
+};
+const goIco = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${GO[k][2]}</svg>`;
+const NAV_IC =
+  '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18.5l7.27 2.46a.55 .55 0 0 0 .7 -.69l-7.97 -17.27l-7.97 17.27a.55 .55 0 0 0 .7 .69z"/></svg>';
+// 導航到這一站：給 from 就是「從上一站到這一站」的路線；不給就是從手機現在的位置出發，直接開始導航
+function navTo(st, from) {
+  const to = placeOf(st),
+    link = String(st.text || "").match(MAPS_RE);
+  if (!to) return link ? link[0] : ""; // 只貼了地圖連結：打開那個地點，再按 Google 地圖的「路線」
+  const u = new URLSearchParams({ api: "1", destination: to });
+  if (from && placeOf(from)) u.set("origin", placeOf(from));
+  if (GO[st.go]) u.set("travelmode", GO[st.go][1]);
+  if (!from) u.set("dir_action", "navigate");
+  return "https://www.google.com/maps/dir/?" + u.toString();
+}
+// 這一站上面那一小段：怎麼從上一站過來（編輯中可以點開選；看的時候只顯示選好的）
+const legHtml = (st, prev, edit) => {
+  const g = GO[st.go],
+    nav = navTo(st, prev);
+  if (!edit) return g ? `<span class="tl-leg ro">${goIco(st.go)}${g[0]}</span>` : "";
+  return (
+    `<span class="tl-leg"><button type="button" class="leg-btn${g ? " on" : ""}" data-leg aria-expanded="false" aria-label="從上一站怎麼去${g ? "：" + g[0] : ""}">` +
+    `${g ? goIco(st.go) + g[0] : "＋ 怎麼去"}</button>` +
+    (nav
+      ? `<a class="leg-nav" href="${esc(nav)}" target="_blank" rel="noopener noreferrer" aria-label="從上一站到這一站的路線">${NAV_IC}路線</a>`
+      : "") +
+    `<span class="leg-pick" hidden>${Object.keys(GO)
+      .map(
+        (k) => `<button type="button" data-gomode="${k}" aria-pressed="${st.go === k}">${goIco(k)}${GO[k][0]}</button>`,
+      )
+      .join("")}</span></span>`
+  );
+};
+// 約會當天：下一站（第一個還沒按「到了」的）、倒數、導航過去、到了
+function cdText(t) {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number),
+    now = new Date(),
+    mins = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m) - now) / 6e4);
+  if (mins <= 0) return `${t}，時間到了`;
+  return `${t}，還有 ${mins >= 60 ? Math.floor(mins / 60) + " 小時" + (mins % 60 ? " " + (mins % 60) + " 分" : "") : mins + " 分鐘"}`;
+}
+function nowBanner(d) {
+  const stops = d.stops || [];
+  if (!stops.length) return "";
+  const nx = stops.find((st) => !st.ok),
+    n = stops.filter((st) => st.ok).length;
+  if (!nx)
+    return `<div class="dc-now all">${ico("check")}<b>行程都走完了！</b><span>回家後記得按「變成回憶」</span></div>`;
+  const nav = navTo(nx);
+  return (
+    `<div class="dc-now"><span class="dn-k">${n ? `下一站 · 第 ${n + 1}／${stops.length} 站` : "第一站"}</span>` +
+    `<b class="dn-x">${GO[nx.go] ? goIco(nx.go) : ""}${esc(stopName(nx))}</b>` +
+    (nx.t ? `<span class="dn-cd" data-cd="${esc(nx.t)}">${esc(cdText(nx.t))}</span>` : "") +
+    `<span class="dn-acts">${nav ? `<a class="btn small" href="${esc(nav)}" target="_blank" rel="noopener noreferrer">${NAV_IC}導航過去</a>` : ""}` +
+    `<button type="button" class="btn ghost small" data-arrive="${esc(nx.id)}" data-did="${esc(d.id)}">${ico("check")}到了</button></span></div>`
+  );
+}
+// 倒數每 30 秒更新一次（只改那幾個字，不重畫）
+setInterval(() => {
+  document.querySelectorAll("[data-cd]").forEach((el) => {
+    const t = cdText(el.dataset.cd);
+    if (el.textContent !== t) el.textContent = t;
+  });
+}, 30000);
+// 「到了」：再按一次取消（按錯的時候）
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-arrive]");
+  if (!b) return;
+  const d = store.dates.find((x) => x.id === b.dataset.did),
+    sid = b.dataset.arrive;
+  if (!d) return;
+  haptic(18);
+  const was = (d.stops || []).find((x) => x.id === sid)?.ok;
+  mutateStops(d, (cur) => cur.map((x) => (x.id === sid ? { ...x, ok: x.ok ? null : nowIso() } : x)));
+  if (!was) popFloat(b, "💞");
+});
 // 顯示的時候把地圖連結藏起來（用 📍 按鈕開），只留店名
 const stopName = (st) => (MAPS_RE.test(String(st.text || "")) ? placeOf(st) || "地圖上的地點" : String(st.text || ""));
 const mapBtn = (st) =>
@@ -32,8 +136,6 @@ const routeBtn = (d) =>
   routeOf(d.stops)
     ? `<a class="btn ghost small" href="${esc(routeOf(d.stops))}" target="_blank" rel="noopener noreferrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4z"/><path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"/></svg>路線</a>`
     : "";
-const wishDates = (wid) => upcomingDates().filter((d) => (d.stops || []).some((st) => st.wish === wid));
-let pendingWish = null; // 按「排進約會」但還沒有約會時，先記著，開好約會就自動放進去
 function dateWhen(k) {
   const n = Math.round((fromKey(k) - today()) / 864e5);
   return n === 0 ? "就是今天" : n === 1 ? "明天" : n > 1 ? `還有 ${n} 天` : "已經過了";
@@ -69,12 +171,6 @@ function mutateStops(d, fn) {
     updDoc("dates", d.id, { stops: localNext });
   });
 }
-function addWishToDate(d, w) {
-  if ((d.stops || []).some((st) => st.wish === w.id)) return toast("這個願望已經在行程裡了");
-  const item = { id: newStopId(), t: "", text: String(w.text || ""), wish: w.id };
-  mutateStops(d, (cur) => (cur.some((st) => st.wish === w.id) ? cur : insertStop(cur, item)));
-  toast(`🗓️ 排進 ${mdw(d.date)} 的約會了`);
-}
 function scrollToDate(id) {
   const el = document.querySelector(`.date-card[data-did="${CSS.escape(id)}"]`);
   if (!el) return;
@@ -83,52 +179,12 @@ function scrollToDate(id) {
   void el.offsetWidth;
   el.classList.add("flash");
 }
-// 願望旁的「＋ 排進約會」：列出還沒到的約會讓她選；沒有約會就請她先開一個
-function openDatePicker(b) {
-  const w = store.wishes.find((x) => x.id === b.dataset.todate);
-  if (!w) return;
-  const wrap = b.closest(".wish-extra"),
-    old = wrap.querySelector(".date-choose");
-  if (old) return old.remove();
-  const ds = upcomingDates();
-  const box = document.createElement("div");
-  box.className = "date-choose";
-  box.innerHTML =
-    (ds.length ? "<span>排進哪一次？</span>" : "") +
-    ds
-      .map(
-        (d) =>
-          `<button type="button" class="btn ghost small" data-did="${esc(d.id)}">${esc(mdw(d.date))}` +
-          `${d.title ? " " + esc(String(d.title).slice(0, 10)) : ""}</button>`,
-      )
-      .join("") +
-    `<button type="button" class="btn ghost small" data-new>＋ 新約會</button>`;
-  wrap.append(box);
-  box.querySelectorAll("[data-did]").forEach(
-    (x) =>
-      (x.onclick = () => {
-        const d = store.dates.find((y) => y.id === x.dataset.did);
-        if (d) addWishToDate(d, w);
-      }),
-  );
-  box.querySelector("[data-new]").onclick = () => {
-    showDateNew(true);
-    pendingWish = w.id;
-    $("dnHint").hidden = false;
-    $("dnHint").textContent = `選好日期按「＋ 新約會」，「${String(w.text).slice(0, 20)}」會自動排進去`;
-    $("dates").scrollIntoView({ behavior: "smooth", block: "start" });
-    setTimeout(() => $("dnDate").showPicker?.(), 350);
-  };
-}
 // 「＋ 新約會」：平常只有一個按鈕，按下去才展開選日期、取名字
 function showDateNew(on) {
   $("dateNew").hidden = !on;
   $("dnOpen").hidden = on;
   $("dnOpen").setAttribute("aria-expanded", String(on));
-  if (!on) {
-    pendingWish = null;
-    $("dnHint").hidden = true;
-  }
+  if (!on) $("dnHint").hidden = true;
 }
 $("dnOpen").onclick = () => {
   showDateNew(true);
@@ -168,11 +224,9 @@ bindForm(
       toast("先選約會日期");
       return null;
     }
-    const w = pendingWish && store.wishes.find((x) => x.id === pendingWish);
-    const stops = w ? [{ id: newStopId(), t: "", text: String(w.text || ""), wish: w.id }] : [];
     return {
       c: "dates",
-      doc: { date, title: $("dnTitle").value.trim(), stops, done: false, by: myName(), at: nowIso() },
+      doc: { date, title: $("dnTitle").value.trim(), stops: [], done: false, by: myName(), at: nowIso() },
     };
   },
   () => {
@@ -245,10 +299,6 @@ document.addEventListener("click", (ev) => {
 function dateMemory(d) {
   const day = d.date;
   updDoc("dates", d.id, { done: true, doneAt: nowIso() });
-  const ws = (d.stops || [])
-    .map((st) => st.wish && store.wishes.find((w) => w.id === st.wish && !w.done))
-    .filter(Boolean);
-  ws.forEach((w) => updDoc("wishes", w.id, { done: true, doneDate: day, doneBy: d.id }));
   toast(`💞 變成回憶了，月曆 ${mdw(day)} 看得到`);
   setTimeout(() => openMemCard(d.id), 500);
   notifyPartner(
@@ -259,10 +309,17 @@ function dateMemory(d) {
   );
 }
 // 行程用時間軸顯示：左邊時間、中間圓點連成一條線、右邊地點，📍 開 Google 地圖
-const stopRow = (st, inner = "") =>
-  `<span class="tl-t">${esc(st.t || "")}</span><span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}${inner}`;
+const stopRow = (st, inner = "", leg = "") =>
+  `${leg}<span class="tl-t">${esc(st.t || "")}</span><span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}${inner}`;
 const stopsHtml = (d) =>
-  (d.stops || []).length ? `<ol class="stops tl">${d.stops.map((st) => `<li>${stopRow(st)}</li>`).join("")}</ol>` : "";
+  (d.stops || []).length
+    ? `<ol class="stops tl">${d.stops
+        .map((st, i) => {
+          const leg = i ? legHtml(st, d.stops[i - 1], false) : "";
+          return `<li class="${[leg ? "has-leg" : "", st.ok ? "ok" : ""].join(" ").trim()}">${stopRow(st, "", leg)}</li>`;
+        })
+        .join("")}</ol>`
+    : "";
 // 約會卡左上角的日期：像 iPhone 日曆圖示，上面小小的星期（粉紅），中間大日期，下面月份
 const dayBlock = (k, input = "") => {
   const d = fromKey(k);
@@ -277,8 +334,7 @@ function renderDates() {
   const open = upcomingDates(),
     past = store.dates.filter((d) => d.done).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   // 內容沒變就不重畫，正在打字的行程才不會被清掉
-  const sig =
-    tk + JSON.stringify([open, past.map((d) => d.id + d.date), store.wishes.map((w) => w.id + !!w.done + w.text)]);
+  const sig = tk + JSON.stringify([open, past.map((d) => d.id + d.date)]);
   if (sig === datesSig && box.children.length) return;
   datesSig = sig;
   const keep = {};
@@ -289,9 +345,7 @@ function renderDates() {
   });
   const card = (d) => {
     const stops = d.stops || [],
-      late = d.date < tk,
-      used = new Set(stops.map((st) => st.wish)),
-      pick = store.wishes.filter((w) => !w.done && !used.has(w.id));
+      late = d.date < tk;
     return (
       `<article class="date-card${d.date === tk ? " is-today" : ""}" data-did="${esc(d.id)}">` +
       `<header class="dc-head">${dayBlock(d.date, `<input type="date" data-ddate value="${esc(d.date)}" aria-label="改約會日期">`)}` +
@@ -299,20 +353,24 @@ function renderDates() {
       `${stops.length ? ` · ${stops.length} 站` : ""}</span></div>` +
       `<button type="button" class="dc-more" data-more aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button></header>` +
       `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost small" type="button" data-dtitle="${esc(d.id)}">改名稱</button><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
+      (d.date === tk ? nowBanner(d) : "") +
       (stops.length
         ? `<ol class="stops tl edit">${stops
             .map(
               (st, i) =>
-                `<li data-sid="${esc(st.id)}"${openStop === st.id ? ' class="open"' : ""}>` +
+                `<li data-sid="${esc(st.id)}" class="${[openStop === st.id ? "open" : "", i ? "has-leg" : "", st.ok ? "ok" : ""].join(" ").trim()}">` +
                 `<button type="button" class="tl-hit" data-open aria-expanded="${openStop === st.id}" aria-label="編輯「${esc(stopName(st))}」"></button>` +
                 stopRow(
                   st,
-                  `<div class="tl-edit"><label class="stop-t pick${st.t ? "" : " empty-t"}">${st.t ? "改時間" : "＋時間"}` +
+                  `<button type="button" class="tl-grip" aria-label="按住拖曳排序：${esc(stopName(st))}">${ico("grip")}</button>` +
+                    `<div class="tl-edit"><label class="stop-t pick${st.t ? "" : " empty-t"}">${st.t ? "改時間" : "＋時間"}` +
                     `<input type="time" value="${esc(st.t || "")}" aria-label="第 ${i + 1} 站的時間"></label>` +
                     `<button type="button" class="btn ghost small" data-sedit>改內容</button>` +
-                    `<button type="button" class="btn ghost small" data-mv="-1" ${i ? "" : "disabled"}>上移</button>` +
-                    `<button type="button" class="btn ghost small" data-mv="1" ${i < stops.length - 1 ? "" : "disabled"}>下移</button>` +
+                    (d.date === tk
+                      ? `<button type="button" class="btn ghost small" data-arrive="${esc(st.id)}" data-did="${esc(d.id)}">${st.ok ? "還沒到" : "到了"}</button>`
+                      : "") +
                     `<button type="button" class="btn ghost small" data-rm>刪除</button></div>`,
+                  i ? legHtml(st, stops[i - 1], true) : "",
                 ) +
                 `</li>`,
             )
@@ -322,15 +380,6 @@ function renderDates() {
       `<label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label>` +
       `<input name="x" maxlength="80" required placeholder="加一站" aria-label="下一站（地點、要做的事，或 Google 地圖連結）">` +
       `<button class="btn small" type="submit">加入</button></form>` +
-      (pick.length
-        ? `<div class="dc-ideas" aria-label="從想做的事挑">${pick
-            .slice(0, 12)
-            .map(
-              (w) =>
-                `<button type="button" data-pw="${esc(w.id)}">${catOf(w) ? catIco(w) : "＋ "}${esc(String(w.text).slice(0, 18))}</button>`,
-            )
-            .join("")}</div>`
-        : "") +
       `<div class="date-foot">${routeBtn(d)}<button type="button" class="btn ghost small" data-addcal>${ico("calendar")}加到行事曆</button>` +
       `${d.date <= tk ? `<button type="button" class="btn small" data-memo>${ico("heart")}變成回憶</button>` : ""}</div>` +
       `</article>`
@@ -458,20 +507,45 @@ function renderDates() {
         b.setAttribute("aria-expanded", String(!m.hidden));
       }),
   );
-  box.querySelectorAll("[data-mv]").forEach(
+  // 交通方式：點「＋ 怎麼去」展開四個選項，選了就存（再點一次同一個＝取消）
+  box.querySelectorAll("[data-leg]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const pick = b.parentNode.querySelector(".leg-pick"),
+          on = pick.hidden;
+        box.querySelectorAll(".leg-pick").forEach((p) => (p.hidden = true));
+        pick.hidden = !on;
+        b.setAttribute("aria-expanded", String(on));
+      }),
+  );
+  box.querySelectorAll("[data-gomode]").forEach(
     (b) =>
       (b.onclick = () => {
         const d = dOf(b),
           sid = b.closest("li").dataset.sid,
-          step = +b.dataset.mv;
+          k = b.dataset.gomode;
         if (!d) return;
-        mutateStops(d, (cur) => {
-          const a = cur.slice(),
-            i = a.findIndex((x) => x.id === sid),
-            j = i + step;
-          if (i < 0 || j < 0 || j >= a.length) return cur;
-          [a[i], a[j]] = [a[j], a[i]];
-          return a;
+        haptic(12);
+        mutateStops(d, (cur) => cur.map((x) => (x.id === sid ? { ...x, go: x.go === k ? null : k } : x)));
+      }),
+  );
+  // 按住右邊的把手上下拖：換順序（有填時間的不會自動重排，照你拖的順序）
+  box.querySelectorAll(".tl-grip").forEach(
+    (g) =>
+      (g.onpointerdown = (ev) => {
+        const ol = g.closest("ol"),
+          d = dOf(g);
+        if (!d) return;
+        dragSort(ev, ol, "li", g.closest("li"), (from, to) => {
+          const ids = [...ol.children].map((li) => li.dataset.sid);
+          ids.splice(to, 0, ids.splice(from, 1)[0]);
+          mutateStops(d, (cur) => {
+            const rank = (x) => {
+              const r = ids.indexOf(x.id);
+              return r < 0 ? 1e9 : r;
+            };
+            return cur.slice().sort((a, b) => rank(a) - rank(b));
+          });
         });
       }),
   );
@@ -510,18 +584,10 @@ function renderDates() {
       f.querySelector("[name=t]").value = "";
       f.querySelector("[name=x]").value = "";
       showT();
-      const item = { id: newStopId(), t, text: x, wish: null };
+      const item = { id: newStopId(), t, text: x };
       mutateStops(d, (cur) => insertStop(cur, item));
     });
   });
-  box.querySelectorAll("[data-pw]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const d = dOf(b),
-          w = store.wishes.find((x) => x.id === b.dataset.pw);
-        if (d && w) addWishToDate(d, w);
-      }),
-  );
   box.querySelectorAll("[data-addcal]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -542,10 +608,6 @@ function renderDates() {
         const d = dOf(b);
         if (!d) return;
         updDoc("dates", d.id, { done: false, doneAt: null });
-        // 這次約會實現的願望也改回還沒實現
-        store.wishes
-          .filter((w) => w.done && w.doneBy === d.id)
-          .forEach((w) => updDoc("wishes", w.id, { done: false, doneDate: null, doneBy: null }));
       }),
   );
   box.querySelectorAll("[data-cal]").forEach(
@@ -653,6 +715,7 @@ function renderDateToday() {
         (d) =>
           `<div class="date-today-h"><b>今天要約會${d.title ? "：" + esc(d.title) : ""}</b>` +
           `<span class="row">${routeBtn(d)}<a class="btn ghost small" href="#wishes" data-gotodate="${esc(d.id)}">看行程${ico("chevR")}</a></span></div>` +
+          nowBanner(d) +
           (stopsHtml(d) || `<div class="sub">行程還沒排，一起排一下吧</div>`),
       )
       .join("");

@@ -80,7 +80,7 @@ for (const [theme, width] of [
     const emo = await page.evaluate(() => {
       const re = /[\p{Extended_Pictographic}✓✕‹›↑↓]/u, // 字型符號當圖示也不行
         skip =
-          "dd,.wish .t b,.stop-x,.reply,.dc-ideas,blockquote,.cap,.ph-cap,.q,.card,.entry p,.entry div,.rev-row span,#mBest p,.note,.recap-i";
+          "dd,.wish .t b,.stop-x,.dn-x,.reply,blockquote,.cap,.ph-cap,.q,.card,.entry p,.entry div,.rev-row span,#mBest p,.note,.recap-i";
       const w = document.createTreeWalker(document.querySelector(".wrap>section.current"), NodeFilter.SHOW_TEXT),
         out = [];
       let n;
@@ -238,36 +238,9 @@ for (const [theme, width] of [
   hugOk ? ok("按住「想你」多寫一句正常") : fail("想你（多寫一句）沒有存進資料庫");
 
   await go(page, "wishes");
-  await page.fill("#wText", "測試願望");
-  await page.click("#wSave");
-  await page.waitForTimeout(400);
-  const wish = await page.evaluate(
-    (p) =>
-      Object.entries(window.__store[p] || {}).find(([id, w]) => id.startsWith("x~wishes~") && w.text === "測試願望"),
-    room("done"),
-  );
-  if (!wish) fail("許願沒有存進資料庫");
-  else {
-    const wid = wish[0].split("~")[2];
-    // 願望不能直接打勾：沒有打勾的按鈕，要排進約會才會實現
-    const noTick = await page.evaluate(
-      (id) => !document.querySelector(`#wishList button.check`) && !!document.querySelector(`[data-todate="${id}"]`),
-      wid,
-    );
-    noTick
-      ? ok("記下想一起做的事正常，要排進約會才算做過（沒有直接打勾）")
-      : fail("想做的事還可以直接打勾，或沒有「排進約會」");
-    // 分類：記下來時不用選，之後點左邊的圖示再選
-    const cat0 = await page.evaluate(([p, id]) => window.__store[p][id].cat, [room("done"), wish[0]]);
-    await page.click(`#wishList [data-cat="${wid}"]`);
-    await page.click(`#wishList [data-setcat="eat"][data-wid="${wid}"]`);
-    await page.waitForTimeout(300);
-    const cat1 = await page.evaluate(([p, id]) => window.__store[p][id].cat, [room("done"), wish[0]]);
-    !cat0 && cat1 === "eat"
-      ? ok("想做的事記下來後再點圖示分類正常")
-      : fail(`分類不正常（一開始 ${cat0}，選了之後 ${cat1}）`);
-    // 約會計畫：開一個明天的約會 → 從願望排進去 → 自己加一站（有時間的照時間排）→ 月曆明天有圓點
-    // → 改到今天 → 今天頁看得到行程 → 變成回憶：願望自動完成、月曆看得到行程
+  {
+    // 約會計畫：開一個明天的約會 → 加幾站（有時間的照時間排）→ Google 地圖 → 交通方式 → 拖曳排序 → 月曆明天有圓點
+    // → 改到今天 → 今天頁看得到「下一站」→ 按「到了」→ 變成回憶、月曆看得到行程 → 還沒結束 → 刪除、復原
     const tmrD = new Date();
     tmrD.setDate(tmrD.getDate() + 1);
     const tmrK = keyOf(tmrD),
@@ -296,25 +269,20 @@ for (const [theme, width] of [
     reclosed ? ok("開好約會後自動收起來") : fail("開好約會後表單沒有收起來");
     let de = await dEntry();
     const did = de && de[0].split("~")[2];
-    await page.click(`[data-todate="${wid}"]`);
-    await page.click(`.date-choose [data-did="${did}"]`);
-    await page.waitForTimeout(300);
     const card = `.date-card[data-did="${did}"]`;
-    await page.fill(`${card} .stop-add [name=x]`, "吃晚餐");
-    await page.fill(`${card} .stop-add [name=t]`, "18:30");
-    await page.click(`${card} .stop-add button`);
-    await page.waitForTimeout(300);
-    await page.fill(`${card} .stop-add [name=x]`, "吃午餐");
-    await page.fill(`${card} .stop-add [name=t]`, "12:00");
-    await page.click(`${card} .stop-add button`);
-    await page.waitForTimeout(300);
+    const addStop = async (x, t = "") => {
+      await page.fill(`${card} .stop-add [name=x]`, x);
+      if (t) await page.fill(`${card} .stop-add [name=t]`, t);
+      await page.click(`${card} .stop-add button`);
+      await page.waitForTimeout(300);
+    };
+    await addStop("看電影");
+    await addStop("吃晚餐", "18:30");
+    await addStop("吃午餐", "12:00");
     de = await dEntry();
     const order = (de?.[1].stops || []).map((st) => st.text).join(">");
-    const fromWish = (de?.[1].stops || []).some((st) => st.wish === wid);
     // Google 地圖：每站有 📍，兩站以上有「路線」（第一站出發、最後一站到、中間經過）；貼地圖分享連結會直接用那個連結
-    await page.fill(`${card} .stop-add [name=x]`, "鼎泰豐 https://maps.app.goo.gl/AbCdEf123");
-    await page.click(`${card} .stop-add button`);
-    await page.waitForTimeout(300);
+    await addStop("鼎泰豐 https://maps.app.goo.gl/AbCdEf123");
     const maps = await page.evaluate((c) => {
       const el = document.querySelector(c),
         pins = [...el.querySelectorAll(".stops .stop-map")].map((a) => a.href),
@@ -327,13 +295,41 @@ for (const [theme, width] of [
       maps.pins.some((u) => u.includes("query=" + encodeURIComponent("吃午餐"))) &&
       maps.pins.includes("https://maps.app.goo.gl/AbCdEf123") &&
       maps.route.startsWith("https://www.google.com/maps/dir/?api=1") &&
-      maps.route.includes("origin=" + encodeURIComponent("測試願望").replace(/%20/g, "+")) &&
+      maps.route.includes("origin=" + encodeURIComponent("看電影")) &&
       maps.route.includes("waypoints=") &&
       maps.shown.trim() === "鼎泰豐";
     mapsOk
       ? ok("Google 地圖：每一站有 📍、整天有路線、貼地圖連結只顯示店名")
       : fail("Google 地圖連結不對：" + JSON.stringify(maps));
-    // 加到行事曆（Android）：開 Google 日曆新增畫面，有時間的話從第一站到最後一站
+    // 交通方式：第 2 站點「＋ 怎麼去」選機車 → 存起來、那一段的路線用機車算
+    await page.click(`${card} .stops li:nth-child(2) [data-leg]`);
+    await page.click(`${card} .stops li:nth-child(2) [data-gomode="moto"]`);
+    await page.waitForTimeout(400);
+    de = await dEntry();
+    const leg = await page.evaluate(
+      (c) => document.querySelector(`${c} .stops li:nth-child(2) .leg-nav`)?.href || "",
+      card,
+    );
+    de?.[1].stops[1].go === "moto" && leg.includes("travelmode=two-wheeler") && leg.includes("origin=")
+      ? ok("交通方式：選機車會存起來，那一段的路線用機車算")
+      : fail(`交通方式不正常（存的 ${de?.[1].stops[1].go}，路線 ${leg.slice(0, 120)}）`);
+    // 拖曳排序：把最後一站（鼎泰豐）拖到最上面
+    {
+      const g = await page.locator(`${card} .stops li:last-child .tl-grip`).boundingBox(),
+        top = await page.locator(`${card} .stops li:first-child`).boundingBox();
+      await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+      await page.mouse.down();
+      for (let i = 1; i <= 10; i++) {
+        await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + (top.y + 4 - g.y - g.height / 2) * (i / 10));
+        await page.waitForTimeout(20);
+      }
+      await page.mouse.up();
+      await page.waitForTimeout(600);
+      de = await dEntry();
+      const o2 = (de?.[1].stops || []).map((st) => st.text.split(" ")[0]).join(">");
+      o2 === "鼎泰豐>看電影>吃午餐>吃晚餐" ? ok("行程按住把手拖到最上面，順序跟著變") : fail(`行程拖曳排序不對：${o2}`);
+    }
+    // 加到行事曆（電腦）：開 Google 日曆新增畫面，有時間的話從第一站到最後一站
     const calUrl = await page.evaluate((c) => {
       let u = "";
       const o = window.open;
@@ -369,15 +365,15 @@ for (const [theme, width] of [
     calIcs.includes("BEGIN:VEVENT") && calIcs.includes("DTSTART:") && calIcs.includes("BEGIN:VALARM")
       ? ok("約會加到行事曆（Android）：下載 .ics，三星日曆點開就能加")
       : fail("Android 行事曆沒有下載 .ics：" + calIcs.slice(0, 120));
-    // 編輯按鈕平常收起來，點那一站才出現
-    const hidden0 = await page.isHidden(`${card} .stops li:last-child .tl-edit`);
-    await page.click(`${card} .stops li:last-child [data-open]`);
-    const shown1 = await page.isVisible(`${card} .stops li:last-child .tl-edit [data-rm]`);
+    // 編輯按鈕平常收起來，點那一站才出現；刪掉第一站（鼎泰豐）
+    const hidden0 = await page.isHidden(`${card} .stops li:first-child .tl-edit`);
+    await page.click(`${card} .stops li:first-child [data-open]`);
+    const shown1 = await page.isVisible(`${card} .stops li:first-child .tl-edit [data-rm]`);
     hidden0 && shown1
       ? ok("行程的編輯按鈕平常收著，點一站才出現")
       : fail(`點一站編輯不正常（平常藏 ${hidden0}，點了出現 ${shown1}）`);
     await page.evaluate((c) => {
-      const b = document.querySelector(`${c} .stops li:last-child [data-rm]`);
+      const b = document.querySelector(`${c} .stops li:first-child [data-rm]`);
       b.click();
       b.click();
     }, card);
@@ -389,21 +385,38 @@ for (const [theme, width] of [
       const b = document.querySelector(`#calGrid [data-d="${k}"]`);
       return !!b && !b.disabled && !!b.querySelector(".d-plan");
     }, tmrK);
+    // 改到今天 → 今天頁「第一站」＋導航（從現在位置出發）→ 按「到了」變成下一站
     await go(page, "wishes");
     await page.fill(`${card} input[data-ddate]`, tdK);
     await page.dispatchEvent(`${card} input[data-ddate]`, "change");
     await page.waitForTimeout(300);
     await go(page, "today");
-    const todayShows = await page.evaluate(() => {
-      const b = document.getElementById("dateToday");
-      return !b.hidden && b.textContent.includes("吃午餐") && b.textContent.includes("測試約會");
+    const now1 = await page.evaluate(() => {
+      const b = document.getElementById("dateToday"),
+        n = b.querySelector(".dc-now");
+      return {
+        shows: !b.hidden && b.textContent.includes("吃午餐") && b.textContent.includes("測試約會"),
+        k: n?.querySelector(".dn-k")?.textContent || "",
+        x: n?.querySelector(".dn-x")?.textContent || "",
+        nav: n?.querySelector("a")?.href || "",
+      };
     });
+    await page.click("#dateToday [data-arrive]");
+    await page.waitForTimeout(400);
+    const now2 = await page.evaluate(() => document.querySelector("#dateToday .dc-now .dn-x")?.textContent || "");
+    now1.shows &&
+    now1.k === "第一站" &&
+    now1.x === "看電影" &&
+    now1.nav.includes("dir_action=navigate") &&
+    !now1.nav.includes("origin=") &&
+    now2 === "吃午餐"
+      ? ok("約會當天：今天頁有「第一站」、導航從現在位置出發，按「到了」換成下一站")
+      : fail(`約會當天下一站不對：${JSON.stringify(now1)}，按到了之後 ${now2}`);
     await go(page, "wishes");
     await page.click(`${card} [data-memo]`);
     await page.click(`${card} [data-memo]`);
     await page.waitForTimeout(400);
     de = await dEntry();
-    const wishDone = await page.evaluate(([p, id]) => window.__store[p][id], [room("done"), wish[0]]);
     await go(page, "calendar");
     await page.evaluate((k) => {
       const t = document.getElementById("calToday");
@@ -413,39 +426,42 @@ for (const [theme, width] of [
     }, tdK);
     await page.waitForTimeout(300);
     const calShows = await page.evaluate(() => document.getElementById("calDetail").textContent.includes("吃晚餐"));
+    await page.evaluate(() => closePop());
     await go(page, "wishes");
-    order === "測試願望>吃午餐>吃晚餐" && // 沒時間的那站留在原位，有時間的照時間排
-    fromWish &&
+    order === "看電影>吃午餐>吃晚餐" && // 沒時間的那站留在原位，有時間的照時間排
     cellOk &&
-    todayShows &&
     de?.[1].done &&
-    wishDone?.done &&
-    wishDone.doneDate === tdK &&
     calShows
-      ? ok("約會計畫：開約會、從願望排進去、照時間排、月曆、今天頁、變成回憶都正常")
-      : fail(
-          `約會計畫不正常（順序 ${order}，從願望 ${fromWish}，月曆 ${cellOk}，今天頁 ${todayShows}，` +
-            `變成回憶 ${de?.[1].done}，願望完成 ${wishDone?.done}/${wishDone?.doneDate}，月曆行程 ${calShows}）`,
-        );
-    // 按「還沒結束」：約會回到還沒結束，這次實現的願望也改回還沒實現
+      ? ok("約會計畫：開約會、照時間排、月曆、變成回憶都正常")
+      : fail(`約會計畫不正常（順序 ${order}，月曆 ${cellOk}，變成回憶 ${de?.[1].done}，月曆行程 ${calShows}）`);
+    // 按「還沒結束」：約會回到還沒結束
     await page.evaluate((id) => {
       document.getElementById("dateDoneBox").open = true;
       document.querySelector(`.date-card.done[data-did="${id}"] [data-undo]`).click();
     }, did);
     await page.waitForTimeout(400);
-    const undone = await page.evaluate(([p, id]) => !window.__store[p][id].done, [room("done"), wish[0]]);
-    undone ? ok("約會按「還沒結束」，願望也會改回還沒實現") : fail("約會改回還沒結束，願望卻還是實現的");
-    // 完成的願望收在「已完成」裡，直接按它的刪除（要按兩次確認）
-    await page.evaluate((id) => {
-      const b = document.querySelector(`.wish .del[data-id="${id}"]`);
+    de = await dEntry();
+    !de?.[1].done ? ok("約會按「還沒結束」會改回來") : fail("約會按「還沒結束」沒有改回來");
+    // 刪除約會（要按兩次確認）→ 提示上的「復原」能救回來
+    await page.waitForSelector(`${card} .dc-menu .del`, { state: "attached", timeout: 5000 }).catch(() => {});
+    const dbg = await page.evaluate((c) => {
+      const b = document.querySelector(`${c} .dc-menu .del`);
+      if (!b)
+        return (
+          [...document.querySelectorAll(".date-card")].map((x) => x.outerHTML.slice(0, 200)).join("\n") +
+          " view=" +
+          view
+        );
       b.click();
       b.click();
-    }, wid);
+      return "";
+    }, card);
+    if (dbg) fail("找不到約會的刪除按鈕：" + dbg.slice(0, 200));
     await page.waitForTimeout(300);
-    const trashed = await page.evaluate(([p, id]) => !!window.__store[p][id].trashed, [room("done"), wish[0]]);
+    const trashed = !!(await dEntry())?.[1].trashed;
     await page.click("#toast .toast-act");
     await page.waitForTimeout(400);
-    const back = await page.evaluate(([p, id]) => !window.__store[p][id].trashed, [room("done"), wish[0]]);
+    const back = !(await dEntry())?.[1].trashed;
     trashed && back
       ? ok("刪除後按提示上的「復原」能救回來")
       : fail(`刪除／復原不正常（刪除 ${trashed}，復原 ${back}）`);
@@ -821,11 +837,15 @@ for (const [theme, width] of [
     d1[0].say = "這個給你看 " + URL_LONG;
     d1[1].funny = "哈".repeat(80);
     d1[2].mood = "😂".repeat(40);
-    s[R + "done"]["x~wishes~w2"] = {
-      text: "一起去這間店" + URL_LONG,
-      cat: "eat",
+    // 行程裡有很長的網址（約會當天：上面還有「下一站」），也不能把畫面撐寬
+    s[R + "done"]["x~dates~dLong"] = {
+      date: today,
+      title: "長網址約會",
+      stops: [
+        { id: "l1", t: "10:00", text: "一起去這間店" + URL_LONG },
+        { id: "l2", t: "", text: "第二站" + URL_LONG, go: "moto" },
+      ],
       done: false,
-      doneDate: "",
       by: "寒冰",
       at: now.toISOString(),
     };

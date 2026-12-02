@@ -240,7 +240,6 @@ textarea{resize:none;min-height:44px;overflow:hidden;line-height:1.55}
 .filter button[aria-pressed="true"]{background:transparent;color:var(--pink);font-weight:700;box-shadow:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .filter button[aria-pressed="true"]{color:color-mix(in srgb,var(--pink) 72%,#fff)}}
 :root[data-theme="dark"] .filter button[aria-pressed="true"]{color:color-mix(in srgb,var(--pink) 72%,#fff)}
-.wish .nw{white-space:nowrap}
 
 .entry dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:14px}
 .entry dt{color:var(--muted)}
@@ -266,21 +265,7 @@ form.diary.editing{border:1.5px solid var(--pink)}
 .anniv .num{font-size:40px;font-weight:600;line-height:1;margin-inline:4px}
 .ph-slot-ic{display:block;margin-bottom:6px}
 .ph-slot-ic svg.ic{width:34px;height:34px;margin:0;stroke-width:var(--sw-l)}
-.ideas h3 .idea-ic{color:var(--plan)}
 /* 想做的事的分類：線條圖示，各有顏色 */
-.idea-cats{display:flex;flex-wrap:wrap;gap:8px}
-.idea-cats.cat-pick{padding:2px 0 0 38px}
-.idea-cats button[data-wf=""]{padding-left:14px}
-.idea-cats button{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer}
-.idea-cats button svg.ic{color:var(--ic);margin:0}
-@media (max-width:380px){.idea-cats{gap:6px}.idea-cats button{padding:6px 9px}.idea-cats button[data-wf=""]{padding-left:11px}}
-.idea-cats button[aria-pressed="true"]{border-color:var(--ic);color:var(--ic);background:color-mix(in srgb,var(--ic) 12%,transparent)}
-.idea-cat{flex:none;border:0;background:none;padding:0;cursor:pointer}
-span.idea-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--ic) var(--ic-tint),transparent);color:var(--ic)}
-span.idea-ic svg.ic{margin:0;width:16px;height:16px}
-span.idea-ic.none{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
-.dc-ideas span.idea-ic{width:20px;height:20px;border-radius:6px;margin-right:4px;background:none}
-.dc-ideas span.idea-ic svg.ic{width:15px;height:15px}
 .empty svg.ic{margin:0 0 0 .3em;color:var(--pink)}
 .cal-sp svg.ic{width:11px;height:11px;margin:0;color:var(--pink)}
 /* 提示訊息在所有浮動卡片（35）和照片大圖（40）上面，不然在卡片裡操作時跳出的「復原」「再試一次」會被蓋住按不到
@@ -293,7 +278,6 @@ form.wishform{display:flex;gap:8px}
 .wish{display:grid;grid-template-columns:1fr;gap:6px;align-items:center;background:var(--glass-bg);border:.5px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--card-shadow)}
 .wish .t{display:flex;align-items:flex-start;gap:10px;min-width:0;overflow-wrap:anywhere}
 .wish .t b{font-size:14px;padding-top:4px}
-.wish.planned{border-color:color-mix(in srgb,var(--plan) 40%,var(--line))}
 a.plan-pill{text-decoration:none}
 .wish.done{background:linear-gradient(135deg,var(--ok-soft),color-mix(in srgb,var(--ok-soft) 55%,var(--surface)));border-color:color-mix(in srgb,var(--ok) 32%,var(--line))}
 .todo-i.ok .tick{background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 88%,#fff),var(--ok));border-color:var(--ok);color:#fff;box-shadow:inset 0 1px 1px rgba(255,255,255,.65),0 3px 8px -2px color-mix(in srgb,var(--ok) 45%,transparent)}
@@ -789,7 +773,6 @@ details>summary:active{transform:scale(.98);opacity:.75;transition-duration:.08s
 /* 日記、願望、回應裡的網址：可以點，長網址會自動換行 */
 a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;word-break:break-all;font-weight:600}
 /* 願望：約定日期膠囊、完成後「看那天」 */
-.wish-extra{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 /* 往左滑刪除：紅色刪除鈕藏在卡片後面右側 */
 .swipe{position:relative;border-radius:16px;overflow:hidden;isolation:isolate}
 .swipe>.wish{position:relative;z-index:1;transition:transform .28s cubic-bezier(.22,1,.36,1);touch-action:pan-y}
@@ -800,8 +783,6 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 .wish-del{margin-left:auto;display:none;padding:4px 8px}
 .wish-del svg.ic{margin:0;width:16px;height:16px}
 @media (hover:hover) and (pointer:fine){.wish-del{display:inline-flex;opacity:0;transition:opacity .15s}.wish:hover .wish-del,.wish-del:focus-visible{opacity:1}.swipe-del{display:none}}
-.wish-by{font-size:13px;color:var(--muted)}
-.wish-extra .del{margin-left:auto}
 .ideas{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .ideas h3{margin:0;font-size:16px}
 .ideas>.sub{margin:-6px 0 0}
@@ -911,9 +892,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .stop-add input[name=x]{flex:1;min-width:0}
 .stop-add .btn{flex:none}
 /* 想做的事：一排小膠囊，點一下就排進來 */
-.dc-ideas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px -16px 0;padding:0 16px}
-.dc-ideas::-webkit-scrollbar{display:none}
-.dc-ideas button{flex:none;display:inline-flex;align-items:center;border:1px dashed color-mix(in srgb,var(--plan) 40%,var(--line));background:transparent;color:var(--fg);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
 .date-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .date-foot [data-memo]{margin-left:auto}
 .date-today{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:10px}
@@ -1905,7 +1883,6 @@ html::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 /* 這兩組切換鈕會把超出去的部分切掉（overflow:hidden），所以直接把按鈕本身加高一點 */
 #hRange button{padding-top:8px!important;padding-bottom:8px!important}
 .cal-mode button{padding-top:10px;padding-bottom:10px}
-.idea-cat{position:relative;z-index:2}
 .ans-react .react-btn{position:relative;z-index:2}
 /* 回憶冊關起來時：裡面的頁面先藏起來，卡片用自己的深色背景滑下去（手機來不及重畫 iframe 時會閃白） */
 #bookPop.closing #bookFrame{visibility:hidden}
@@ -2039,7 +2016,42 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 /* 小按鈕放大一點、看不見的按得到範圍至少 44px */
 .react-more{min-height:34px}
 .react-more::before{content:"";position:absolute;inset:-6px -3px}
-.idea-cat{min-width:36px;min-height:36px;display:inline-grid;place-items:center}
-.idea-cat::before{content:"";position:absolute;inset:-4px}
 #hRange button{min-height:36px}
 #calGrid{touch-action:pan-y;will-change:auto}
+/* ===== 約會行程：交通方式、拖曳、約會當天的下一站 ===== */
+.tl li.has-leg{grid-template-rows:auto auto}
+.tl li.has-leg>.tl-leg{grid-column:2/-1;grid-row:1;margin:-2px 0 8px}
+.tl li.has-leg>.tl-t,.tl li.has-leg>.stop-x,.tl li.has-leg>.stop-map,.tl li.has-leg>.tl-grip{grid-row:2}
+.tl li.has-leg::before{top:52px}
+.tl li.has-leg:last-child::after{height:52px}
+.tl-leg{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px}
+.tl-leg.ro{color:var(--muted);font-weight:600;gap:4px}
+.tl-leg svg.ic{width:16px;height:16px;margin:0}
+.leg-btn,.leg-nav,.leg-pick button{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 11px;border-radius:99px;font:inherit;font-weight:700;font-size:12.5px;text-decoration:none;cursor:pointer}
+.leg-btn{border:1px dashed color-mix(in srgb,var(--plan) 45%,var(--line));background:transparent;color:var(--muted)}
+.leg-btn.on{border-style:solid;color:var(--plan);background:color-mix(in srgb,var(--plan) 10%,transparent)}
+.leg-nav{border:0;background:color-mix(in srgb,var(--plan) 12%,transparent);color:var(--plan)}
+.leg-pick{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.leg-pick[hidden]{display:none}
+.leg-pick button{border:1px solid var(--line);background:var(--sunk);color:var(--fg)}
+.leg-pick button[aria-pressed="true"]{border-color:var(--plan);color:var(--plan);background:color-mix(in srgb,var(--plan) 12%,var(--sunk))}
+.tl.edit li{grid-template-columns:46px 1fr auto 34px;column-gap:24px}
+.tl.edit li.has-leg::before{top:52px}
+.tl-grip{position:relative;z-index:2;align-self:center;display:grid;place-items:center;width:34px;height:44px;margin:-10px -6px -10px 0;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.tl-grip svg.ic{width:18px;height:18px;margin:0}
+.tl.dragging>li{transition:transform .18s cubic-bezier(.22,1,.36,1)}
+.tl>li.lifting{z-index:3;transition:none;background:var(--surface);border-radius:12px;box-shadow:0 10px 24px -8px rgba(0,0,0,.45)}
+.tl>li.lifting .tl-grip{color:var(--plan)}
+.tl li.ok::before{background:#34c759;box-shadow:0 0 0 3px rgba(52,199,89,.22)}
+.tl li.ok .stop-x{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.dc-now{display:grid;gap:4px;margin:4px 0 10px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--plan) 12%,var(--sunk));border:1px solid color-mix(in srgb,var(--plan) 30%,var(--line))}
+.dc-now .dn-k{font-size:12px;font-weight:700;color:var(--plan)}
+.dc-now .dn-x{display:flex;align-items:center;gap:6px;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.dc-now .dn-x svg.ic{flex:none;width:18px;height:18px;color:var(--plan)}
+.dc-now .dn-cd{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dc-now .dn-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.dc-now .dn-acts svg.ic{width:16px;height:16px}
+.dc-now.all{grid-template-columns:auto 1fr;align-items:center;column-gap:8px;background:rgba(52,199,89,.12);border-color:rgba(52,199,89,.35)}
+.dc-now.all>svg.ic{grid-row:span 2;width:22px;height:22px;color:#34c759}
+.dc-now.all span{font-size:13px;color:var(--muted)}
+.dc-now .dn-acts a.btn{color:#fff}
