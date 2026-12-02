@@ -428,3 +428,6 @@
 ## v325 新版本提示配合下拉動畫
 - #updateBar 改成兩條虛線繩子吊下來的牌子（ubDrop 掉下來彈兩下），左邊兩個興奮的小人、「基地有新版了／點一下或往下拉」、「更新」。showUpdateBar() 設 window.__updReady。
 - bindPull 拆成 startHold / flyAway / run，window.__ptrRun 給「更新」按鈕用。有新版（且沒在上傳）：吊著晃 0.9 秒 → sessionStorage love-base-upd → reload；新頁面 bindPull 看到旗子就從 HOLD 開始吊著，load 後 0.7 秒愛心炸開彈上去＋「更新好了，現在是新版」。下拉時剛好抓到新版也直接換。
+
+## v326
+- 新版牌子只在真的要換版本（updateNow）時才收起來；正在上傳時下拉只一般刷新、牌子留著。

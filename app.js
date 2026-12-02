@@ -4763,6 +4763,7 @@ function bindPull() {
   };
   // 有新版本：吊著晃一下就重新載入；新頁面一打開會接著從「吊著」開始，然後彈上去（換版本也是同一段動畫）
   const updateNow = () => {
+    $("updateBar").hidden = true; // 真的要換版本了才把牌子收起來
     try {
       sessionStorage.setItem("love-base-upd", "1");
     } catch (e) {}
@@ -4772,7 +4773,6 @@ function bindPull() {
     if (busy) return;
     haptic(25);
     startHold();
-    $("updateBar").hidden = true;
     if (window.__updReady && !busyOps && !hasActiveUpload()) return updateNow();
     // 真的去更新；最少給 0.7 秒（太快會像閃一下），雲端回話了才收尾
     const minWait = new Promise((r) => setTimeout(r, navigator.onLine ? 700 : 0)); // 沒網路就不用假裝在等
