@@ -1,5 +1,5 @@
 /* ===== 約會計畫 ===== */
-// 一次約會 = 一個日期 + 一站一站的行程（時間可不填）。每一站可以選「從上一站怎麼去」（機車、開車、大眾運輸、走路），
+// 一次約會 = 一個日期 + 一站一站的行程（時間可不填）。「想一起做的事」可以按「＋ 排進約會」放進來，約會變成回憶時自動完成。每一站可以選「從上一站怎麼去」（機車、開車、大眾運輸、走路），
 // 按住右邊的把手拖曳排序。約會當天卡片最上面是「下一站」：倒數、一鍵從現在的位置導航過去、到了按「到了」。
 // 約會結束按「變成回憶」，月曆那天也看得到行程。
 const newStopId = () => Math.random().toString(36).slice(2, 8);
@@ -136,6 +136,8 @@ const routeBtn = (d) =>
   routeOf(d.stops)
     ? `<a class="btn ghost small" href="${esc(routeOf(d.stops))}" target="_blank" rel="noopener noreferrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4z"/><path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"/></svg>路線</a>`
     : "";
+const wishDates = (wid) => upcomingDates().filter((d) => (d.stops || []).some((st) => st.wish === wid));
+let pendingWish = null; // 按「排進約會」但還沒有約會時，先記著，開好約會就自動放進去
 function dateWhen(k) {
   const n = Math.round((fromKey(k) - today()) / 864e5);
   return n === 0 ? "就是今天" : n === 1 ? "明天" : n > 1 ? `還有 ${n} 天` : "已經過了";
@@ -171,6 +173,12 @@ function mutateStops(d, fn) {
     updDoc("dates", d.id, { stops: localNext });
   });
 }
+function addWishToDate(d, w) {
+  if ((d.stops || []).some((st) => st.wish === w.id)) return toast("這個願望已經在行程裡了");
+  const item = { id: newStopId(), t: "", text: String(w.text || ""), wish: w.id };
+  mutateStops(d, (cur) => (cur.some((st) => st.wish === w.id) ? cur : insertStop(cur, item)));
+  toast(`🗓️ 排進 ${mdw(d.date)} 的約會了`);
+}
 function scrollToDate(id) {
   const el = document.querySelector(`.date-card[data-did="${CSS.escape(id)}"]`);
   if (!el) return;
@@ -179,12 +187,52 @@ function scrollToDate(id) {
   void el.offsetWidth;
   el.classList.add("flash");
 }
+// 願望旁的「＋ 排進約會」：列出還沒到的約會讓她選；沒有約會就請她先開一個
+function openDatePicker(b) {
+  const w = store.wishes.find((x) => x.id === b.dataset.todate);
+  if (!w) return;
+  const wrap = b.closest(".wish-extra"),
+    old = wrap.querySelector(".date-choose");
+  if (old) return old.remove();
+  const ds = upcomingDates();
+  const box = document.createElement("div");
+  box.className = "date-choose";
+  box.innerHTML =
+    (ds.length ? "<span>排進哪一次？</span>" : "") +
+    ds
+      .map(
+        (d) =>
+          `<button type="button" class="btn ghost small" data-did="${esc(d.id)}">${esc(mdw(d.date))}` +
+          `${d.title ? " " + esc(String(d.title).slice(0, 10)) : ""}</button>`,
+      )
+      .join("") +
+    `<button type="button" class="btn ghost small" data-new>＋ 新約會</button>`;
+  wrap.append(box);
+  box.querySelectorAll("[data-did]").forEach(
+    (x) =>
+      (x.onclick = () => {
+        const d = store.dates.find((y) => y.id === x.dataset.did);
+        if (d) addWishToDate(d, w);
+      }),
+  );
+  box.querySelector("[data-new]").onclick = () => {
+    showDateNew(true);
+    pendingWish = w.id;
+    $("dnHint").hidden = false;
+    $("dnHint").textContent = `選好日期按「＋ 新約會」，「${String(w.text).slice(0, 20)}」會自動排進去`;
+    $("dates").scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => $("dnDate").showPicker?.(), 350);
+  };
+}
 // 「＋ 新約會」：平常只有一個按鈕，按下去才展開選日期、取名字
 function showDateNew(on) {
   $("dateNew").hidden = !on;
   $("dnOpen").hidden = on;
   $("dnOpen").setAttribute("aria-expanded", String(on));
-  if (!on) $("dnHint").hidden = true;
+  if (!on) {
+    pendingWish = null;
+    $("dnHint").hidden = true;
+  }
 }
 $("dnOpen").onclick = () => {
   showDateNew(true);
@@ -224,9 +272,11 @@ bindForm(
       toast("先選約會日期");
       return null;
     }
+    const w = pendingWish && store.wishes.find((x) => x.id === pendingWish);
+    const stops = w ? [{ id: newStopId(), t: "", text: String(w.text || ""), wish: w.id }] : [];
     return {
       c: "dates",
-      doc: { date, title: $("dnTitle").value.trim(), stops: [], done: false, by: myName(), at: nowIso() },
+      doc: { date, title: $("dnTitle").value.trim(), stops, done: false, by: myName(), at: nowIso() },
     };
   },
   () => {
@@ -299,6 +349,11 @@ document.addEventListener("click", (ev) => {
 function dateMemory(d) {
   const day = d.date;
   updDoc("dates", d.id, { done: true, doneAt: nowIso() });
+  // 排進這次約會的「想一起做的事」自動完成（完成日就是約會那天）
+  const ws = (d.stops || [])
+    .map((st) => st.wish && store.wishes.find((w) => w.id === st.wish && !w.done))
+    .filter(Boolean);
+  ws.forEach((w) => updDoc("wishes", w.id, { done: true, doneDate: day, doneBy: d.id }));
   toast(`💞 變成回憶了，月曆 ${mdw(day)} 看得到`);
   setTimeout(() => openMemCard(d.id), 500);
   notifyPartner(
@@ -334,7 +389,8 @@ function renderDates() {
   const open = upcomingDates(),
     past = store.dates.filter((d) => d.done).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   // 內容沒變就不重畫，正在打字的行程才不會被清掉
-  const sig = tk + JSON.stringify([open, past.map((d) => d.id + d.date)]);
+  const sig =
+    tk + JSON.stringify([open, past.map((d) => d.id + d.date), store.wishes.map((w) => w.id + !!w.done + w.text)]);
   if (sig === datesSig && box.children.length) return;
   datesSig = sig;
   const keep = {};
@@ -608,6 +664,10 @@ function renderDates() {
         const d = dOf(b);
         if (!d) return;
         updDoc("dates", d.id, { done: false, doneAt: null });
+        // 這次約會實現的願望也改回還沒實現
+        store.wishes
+          .filter((w) => w.done && w.doneBy === d.id)
+          .forEach((w) => updDoc("wishes", w.id, { done: false, doneDate: null, doneBy: null }));
       }),
   );
   box.querySelectorAll("[data-cal]").forEach(

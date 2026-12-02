@@ -443,6 +443,7 @@ for (const [theme, width] of [
     de = await dEntry();
     !de?.[1].done ? ok("約會按「還沒結束」會改回來") : fail("約會按「還沒結束」沒有改回來");
     // 刪除約會（要按兩次確認）→ 提示上的「復原」能救回來
+    await go(page, "wishes");
     await page.waitForSelector(`${card} .dc-menu .del`, { state: "attached", timeout: 5000 }).catch(() => {});
     const dbg = await page.evaluate((c) => {
       const b = document.querySelector(`${c} .dc-menu .del`);
@@ -465,6 +466,61 @@ for (const [theme, width] of [
     trashed && back
       ? ok("刪除後按提示上的「復原」能救回來")
       : fail(`刪除／復原不正常（刪除 ${trashed}，復原 ${back}）`);
+
+    // 想一起做的事：記下來 → 點圖示分類 → 「＋ 排進約會」放進這次約會 → 變成回憶時自動完成 → 還沒結束時改回 → 刪除、復原
+    await page.fill("#wText", "測試願望");
+    await page.click("#wSave");
+    await page.waitForTimeout(400);
+    const wish = await page.evaluate(
+      (p) =>
+        Object.entries(window.__store[p] || {}).find(([id, w]) => id.startsWith("x~wishes~") && w.text === "測試願望"),
+      room("done"),
+    );
+    if (!wish) fail("想一起做的事沒有存進資料庫");
+    else {
+      const wid = wish[0].split("~")[2],
+        wOf = () => page.evaluate(([p, id]) => window.__store[p][id], [room("done"), wish[0]]);
+      const noTick = await page.evaluate(
+        (id) => !document.querySelector(`#wishList button.check`) && !!document.querySelector(`[data-todate="${id}"]`),
+        wid,
+      );
+      await page.click(`#wishList [data-cat="${wid}"]`);
+      await page.click(`#wishList [data-setcat="eat"][data-wid="${wid}"]`);
+      await page.waitForTimeout(300);
+      const cat1 = (await wOf()).cat;
+      noTick && cat1 === "eat"
+        ? ok("想一起做的事：記下來、點圖示分類正常，要排進約會才算做過")
+        : fail(`想一起做的事不正常（有排進約會按鈕 ${noTick}，分類 ${cat1}）`);
+      await page.click(`[data-todate="${wid}"]`);
+      await page.click(`.date-choose [data-did="${did}"]`);
+      await page.waitForTimeout(400);
+      de = await dEntry();
+      const inDate = (de?.[1].stops || []).some((st) => st.wish === wid);
+      await page.click(`${card} [data-memo]`);
+      await page.click(`${card} [data-memo]`);
+      await page.waitForTimeout(400);
+      const w1 = await wOf();
+      await page.evaluate((id) => {
+        document.getElementById("dateDoneBox").open = true;
+        document.querySelector(`.date-card.done[data-did="${id}"] [data-undo]`).click();
+      }, did);
+      await page.waitForTimeout(400);
+      const w2 = await wOf();
+      inDate && w1.done && w1.doneDate === tdK && !w2.done
+        ? ok("排進約會的想做的事：變成回憶時自動完成，按「還沒結束」改回來")
+        : fail(`排進約會的想做的事不對（排進去 ${inDate}，完成 ${w1.done}/${w1.doneDate}，改回 ${!w2.done}）`);
+      await page.evaluate((id) => {
+        const b = document.querySelector(`.wish .del[data-id="${id}"]`);
+        b.click();
+        b.click();
+      }, wid);
+      await page.waitForTimeout(300);
+      const wt = !!(await wOf()).trashed;
+      await page.click("#toast .toast-act");
+      await page.waitForTimeout(400);
+      const wb = !(await wOf()).trashed;
+      wt && wb ? ok("想做的事刪除後能復原") : fail(`想做的事刪除／復原不正常（刪除 ${wt}，復原 ${wb}）`);
+    }
   }
 
   await go(page, "calendar");

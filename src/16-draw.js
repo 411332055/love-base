@@ -303,7 +303,7 @@ function bindForm(form, btn, build, after) {
   });
 }
 // 中文選字按 Enter 時不要送出
-["cqForm", "hugForm", "replyForm", "photoCapForm", "lbCapForm", "gateForm"].forEach((f) =>
+["wishForm", "cqForm", "hugForm", "replyForm", "photoCapForm", "lbCapForm", "gateForm"].forEach((f) =>
   $(f).addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && (ev.isComposing || ev.keyCode === 229)) ev.preventDefault();
   }),

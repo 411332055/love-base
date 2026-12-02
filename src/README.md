@@ -26,8 +26,8 @@
 | 14-diary.js | 日記卡片、列表、表單 |
 | 15-voice.js | 用說的寫日記 |
 | 16-draw.js | 每日抽題 |
-| 17-swipe-dates.js | 約會用的小工具（`upcomingDates`、`mdw`）、清單左滑刪除 |
-| 18-dates.js | 約會行程（交通方式 `GO`、導航 `navTo`、當天下一站 `nowBanner`、拖曳排序）、加到行事曆、回憶卡；後半段還有自訂題庫、時光膠囊、一週前的今天、幸福指數曲線、浮動卡片 `openPop`、抽回憶 |
+| 17-wishes.js | 想一起做的事（清單、分類、記下來）、約會用的小工具（`upcomingDates`、`mdw`）、清單左滑刪除 |
+| 18-dates.js | 約會行程（「＋ 排進約會」`openDatePicker`、交通方式 `GO`、導航 `navTo`、當天下一站 `nowBanner`、拖曳排序）、加到行事曆、回憶卡；後半段還有自訂題庫、時光膠囊、一週前的今天、幸福指數曲線、浮動卡片 `openPop`、抽回憶 |
 | 19-calendar.js | 回憶月曆（含左右滑換月）、幸福指數 |
 | 20-backup.js | 備份、還原、空間管理、回憶書 |
 | 21-nav.js | 外觀設定、選單、分頁、版面排序、拖曳排序 `dragSort()`（區塊順序和行程共用）、換頁手勢 |
