@@ -475,3 +475,10 @@
 ## v330 更新動畫同步
 - 下拉或按「更新」時，新版牌子加 .ub-pull（自己的兩條繩子淡掉，畫面只留小人的兩條）；要換版本時 .ub-out 慢慢縮掉再 hidden。
 - index.html 開頭的小腳本：sessionStorage 有 love-base-upd 就先加 ptr-resume（.wrap 先往下 74px），換版本前後位置接得上；新頁面等 dataReady 才彈上去（最多 6 秒）。
+
+## v331 健檢修正
+- 回憶冊彈窗按返回會先變白：iframe 改 src 會多一筆上一頁紀錄，返回先退 iframe。改用 frameGo(f,url)（contentWindow.location.replace）。打開、關掉都不再增加紀錄（測過舊版第二次返回停在白頁）。
+- 今天頁閒置一直重畫（每秒約 17 次）：提醒列（.nudge-row）小頭像在 svg 裡跳，改成不動；現在 11 頁閒置都 0 次重畫。
+- 很窄的手機（320 寬）：照片牆篩選「有一句話」被切、季節限定配件字被切 → 篩選窄螢幕縮字距；季節配件改兩行（季節／進度或「限定」）。
+- 手指好按：幸福指數天數鈕 25→31px、月曆紀錄／幸福指數 30→36px（這兩組有 overflow:hidden，不能用 ::before 擴大）；想做的事分類圖示、回答「＋」往前一層。
+- 健檢腳本做法：每頁找超出畫面／字被切、閒置 3 秒用 Tracing 數 Paint、按鈕中心上下 20px 用 elementFromPoint 看點不點得到（靠近分頁列的會誤報）。

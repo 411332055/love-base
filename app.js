@@ -4279,7 +4279,7 @@ function renderWardrobe() {
         SEASON_WEAR.map(([id, label, season], i) =>
           sg.has(id)
             ? `<button type="button" class="wd-it" data-wear="${id}" aria-pressed="${curL.includes(id)}">${face(me, { wear: id, deco: "" })}<span>${label}</span><em>${SLOT_NAME[WEAR_SLOT[id]]}</em></button>`
-            : `<button type="button" class="wd-it locked${i === nowI ? " now" : ""}" disabled>${face(me, { wear: id, deco: "" })}<span>${i === nowI ? `${season}・${cnt} / ${SEASON_NEED} 篇` : `${ico("lock")}${season}限定`}</span>${i === nowI ? `<i class="wd-bar"><b style="width:${Math.min(100, (cnt / SEASON_NEED) * 100).toFixed(0)}%"></b></i>` : ""}</button>`,
+            : `<button type="button" class="wd-it locked${i === nowI ? " now" : ""}" disabled>${face(me, { wear: id, deco: "" })}<span>${i === nowI ? season : `${ico("lock")}${season}`}</span><em>${i === nowI ? `${cnt} / ${SEASON_NEED} 篇` : "限定"}</em>${i === nowI ? `<i class="wd-bar"><b style="width:${Math.min(100, (cnt / SEASON_NEED) * 100).toFixed(0)}%"></b></i>` : ""}</button>`,
         ).join("") +
         `</div>`
       );
@@ -7503,8 +7503,7 @@ function closePop(id, fromHistory = false) {
       pop.hidden = true;
       pop.classList.remove("closing");
       if (pop.id === "bookPop") {
-        const f = $("bookFrame");
-        if (f) f.src = "about:blank";
+        frameGo($("bookFrame"), "about:blank");
         if (bookNow.url) URL.revokeObjectURL(bookNow.url);
         bookNow = { m: "", html: "", url: "" };
       }
@@ -8146,8 +8145,18 @@ async function openBook(m) {
   if (bookNow.url) URL.revokeObjectURL(bookNow.url);
   bookNow = { m, html, url: URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" })) };
   $("bookPopT").textContent = m.length === 4 ? `${m} 年度回憶冊` : `${+m.slice(0, 4)} 年 ${+m.slice(5)} 月回憶冊`;
-  $("bookFrame").src = bookNow.url;
+  frameGo($("bookFrame"), bookNow.url);
   openPop("bookPop");
+}
+// 換 iframe 裡的頁面但「不留在上一頁紀錄裡」：直接改 src 會多一筆紀錄，
+// 手機按返回／從邊緣滑回時會先把 iframe 退回空白頁（整片變白），要再按一次才關掉
+function frameGo(f, url) {
+  if (!f) return;
+  try {
+    f.contentWindow.location.replace(url);
+  } catch (e) {
+    f.src = url;
+  }
 }
 // 存成 PDF：把回憶冊放進目前這一頁、列印時只印它（手機的列印畫面選「存成 PDF」）
 // 回憶冊的樣式加上 #printBook 前綴，不會影響網站本身

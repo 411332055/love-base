@@ -1899,3 +1899,14 @@ html::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 @keyframes ubOut{0%{opacity:1;max-height:90px}100%{opacity:0;max-height:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-width:0}}
 /* 剛換好新版本：網頁一打開就先停在「被拉下來」的位置，接著動畫接手（不會先平的再跳下去） */
 :root.ptr-resume .wrap{transform:translate3d(0,74px,0)}
+/* 很窄的手機（320 寬）：照片牆的篩選四個字要擠得下 */
+@media (max-width:360px){.ph-tools{gap:6px}.ph-tools .filter button{font-size:13px;padding-inline:2px;letter-spacing:-.3px}.ph-tools>.btn,.ph-tools>button:not(.filter button){flex:none}}
+/* 今天頁提醒列前面的小頭像不要一直跳：它在 svg 裡面動，整列每一格都要重畫，閒置也一直耗電 */
+.nudge-row .av g,.nudge-row .av svg{animation:none!important}
+/* 手指好按（補）：幸福指數的天數、月曆的紀錄／幸福指數切換、想做的事的分類圖示、回答下面的「＋」 */
+/* 這兩組切換鈕會把超出去的部分切掉（overflow:hidden），所以直接把按鈕本身加高一點 */
+#hRange button{padding-top:8px!important;padding-bottom:8px!important}
+.cal-mode button{padding-top:10px;padding-bottom:10px}
+.idea-cat{position:relative;z-index:2}
+.idea-cat::before{content:"";position:absolute;inset:-8px}
+.ans-react .react-btn{position:relative;z-index:2}
