@@ -431,3 +431,8 @@
 
 ## v326
 - 新版牌子只在真的要換版本（updateNow）時才收起來；正在上傳時下拉只一般刷新、牌子留著。
+
+## v327 桌面小工具
+- 三星：android/（純 Android API、Java、沒有額外套件）。MainActivity 輸入暗號（只存手機 SharedPreferences）、打開基地；LoveWidget 2×2：在一起天數（手機算）＋兩人今天日記（Firestore REST runQuery diary where date==今天，trashed 不算）。每 30 分鐘、半夜 0:01、點小人時更新；點天數開基地。
+- 打包：.github/workflows/android.yml（android/、widget/ 有改才跑）→ Releases tag android 的 love-base.apk（固定下載網址）。API key 打包時從 index.html 抽出寫成 BuildKeys.java（gitignore）。簽名檔 android/love-base.keystore 放 repo（密碼 lovebase，只為了能覆蓋安裝）。打包前用 test-only-123 真的打一次雲端查詢。
+- iPhone：widget/love-widget.js（Scriptable），Parameter 填暗號，API key 從網站首頁讀。角色圖 widget/p{0,1}_{happy,sleepy}[_dark].png 由 tools/make-widget-art.cjs 產生（用 window.__face）。
