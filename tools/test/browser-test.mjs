@@ -683,11 +683,18 @@ for (const [theme, width] of [
       btnText: document.getElementById("noticesMore").textContent,
     }));
   const ns1 = await noticeState();
-  await page.click("#noticesMore");
-  await page.waitForTimeout(150);
+  // 等按鈕的字真的換了再看（iPhone 的 WebKit 比較慢，固定等 150ms 會看到上一步的樣子）
+  const tapMore = async () => {
+    const before = await page.textContent("#noticesMore");
+    await page.click("#noticesMore");
+    await page
+      .waitForFunction((t) => document.getElementById("noticesMore").textContent !== t, before, { timeout: 3000 })
+      .catch(() => {});
+    await page.waitForTimeout(100);
+  };
+  await tapMore();
   const ns2 = await noticeState();
-  await page.click("#noticesMore");
-  await page.waitForTimeout(150);
+  await tapMore();
   const ns3 = await noticeState();
   ns1.shown === 2 &&
   ns1.folded >= 1 &&
