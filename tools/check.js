@@ -73,6 +73,44 @@ else if (vers.size !== 1 || !vers.has(sw))
   fail(`版本號不一致：sw.js 是 v${sw}，index.html／manifest 是 ${[...vers].map((v) => "v" + v).join("、")}`);
 else ok(`版本號一致（v${sw}）`);
 
+// 3b. news.json 版本號跟 sw.js 一致、文字有寫（手機跳「有新版」吊牌時會顯示這句）
+try {
+  const news = JSON.parse(fs.readFileSync("news.json", "utf8"));
+  if (String(news.v) !== sw) fail(`news.json 的版本號是 v${news.v}，跟 sw.js（v${sw}）不一樣`);
+  else if (typeof news.text !== "string" || !news.text.trim()) fail("news.json 沒有寫這版改了什麼（text）");
+  else ok(`news.json 版本號一致（v${news.v}：${news.text}）`);
+} catch (e) {
+  fail("news.json 不是正確的 JSON：" + e.message);
+}
+
+// 3c. style.css 的「系統深色」與「手動深色」兩套顏色變數要完全一致（免得改顏色漏改一邊）
+{
+  const cssRaw = fs.readFileSync("style.css", "utf8");
+  const sysM = cssRaw.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root[^{]*\{([^}]+)\}/);
+  const manM = cssRaw.match(/:root\[data-theme="dark"\]\s*\{([^}]+)\}/);
+  const readVars = (s) => {
+    const m = new Map();
+    for (const x of (s || "").matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)) m.set(x[1], x[2].trim());
+    return m;
+  };
+  if (!sysM || !manM) fail("style.css 找不到系統深色或手動深色變數區塊");
+  else {
+    const vSys = readVars(sysM[1]),
+      vMan = readVars(manM[1]);
+    const onlySys = [...vSys.keys()].filter((k) => !vMan.has(k));
+    const onlyMan = [...vMan.keys()].filter((k) => !vSys.has(k));
+    const diff = [...vSys.keys()].filter((k) => vMan.has(k) && vSys.get(k) !== vMan.get(k));
+    if (onlySys.length || onlyMan.length || diff.length) {
+      const msg = [
+        onlySys.length ? `只在系統深色：${onlySys.join("、")}` : "",
+        onlyMan.length ? `只在手動深色：${onlyMan.join("、")}` : "",
+        diff.length ? `數值不同：${diff.join("、")}` : "",
+      ].filter(Boolean);
+      fail("style.css 兩套深色變數不同步（系統深色與手動深色都要改）：" + msg.join("；"));
+    } else ok(`style.css 系統深色與手動深色變數一致（${vSys.size} 個）`);
+  }
+}
+
 // 4. 改了網站檔案卻沒有加版本號（跟上一筆提交比）
 try {
   const changed = execSync("git diff --name-only HEAD~1 HEAD", { stdio: "pipe" }).toString().split("\n");

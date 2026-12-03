@@ -281,3 +281,9 @@
 - 寒冰截圖：想一起做的事「改字」時排版全亂（輸入框被塞進一行一件的格子，字變成一個字一行）。改成放在下面那一整行（`.wish-extra`）。另外改字、編輯一站、打路上多久的時候，清單不重畫（以前資料一同步，打到一半的字和鍵盤會不見）。
 - 時間軸的圓點改成畫在站名旁邊（`.tl .stop-x::before`），交通選單打開時圓點不會跑到選單旁邊；最後一站的線從站名往上畫。站名 `pointer-events:none`，點站名一樣打開編輯（測試抓到：一開始改完點站名沒反應）。
 - 小毛病：彈出卡片關到一半（淡出 0.26 秒）不再擋手指（`.pop-wrap.closing`）；打開後馬上關掉不會卡在「關到一半」。
+
+### v373（2026-12-03）維護與程式整理（畫面和功能完全不變）
+- **拆大檔案**：`src/18-dates.js`（原 2,045 行）拆出 `18b-capsules-memories.js`（自訂題庫、時光膠囊、回顧、浮動卡片、月曆工具）；`src/21-nav.js`（原 1,818 行）拆出 `21b-replies-nudges.js`（今天日記、回應、提醒條、禮物點子）；`src/22-apps-script-orig.js`（原 1,504 行）拆出 `22b-book-sync-hug.js`（回憶書、重連、新版吊牌、想你彈窗、週回顧）。同步更新 `src/README.md`、`GEMINI.md`、`HANDOFF.md`（並清掉過時的 `app.js` 敘述）。
+- **自動檢查補 2 道防呆**：`tools/check.js` 新增檢查 `news.json` 版本號與 `sw.js` 一致，以及 `style.css` 系統深色與手動深色變數完全同步。
+- **樣式整理**：`style.css` 安全合併 20 組重複分散的頂層選擇器（保留有覆蓋順序關聯的規則），前後 48 張截圖比對確認畫面一致。
+- **程式碼整理**：把 `face()`、`renderWishes()`、`renderDates()`、`bindPull()` 四個超長函式拆出清楚的輔助函式（`faceDecoSvg`／`faceWearSvg`、`wishRowHtml`／`openWishEdit`／`bindWishEvents`、`dateCardHtml`／`openDateTitleEdit`／`openStopEditor`／`bindStopAddForm`／`bindDateEvents`、`ptrInitDom`／`ptrMeasureUb`／`ptrBurstHearts`）；統一剩下 7 處直接呼叫 `localStorage` 的地方改用 `lsGet`/`lsSet`/`lsDel`/`lsJson`（`lsSet` 改回傳布林值）；集中命名下拉刷新與圓鈕捲動收起的手感常數。

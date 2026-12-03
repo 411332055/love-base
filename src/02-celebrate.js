@@ -312,11 +312,7 @@ const commit = (p, ms = 2500) => {
 const saveToast = (okMsg, synced = lastCommitSynced) => (synced ? toast(okMsg) : toast(QUEUED_HINT, 4500));
 const xRef = (c, id) => db.collection("done").doc(`x~${c}~${id}`);
 // 44：以前的版本存在手機裡、現在已經用不到的東西，打開時順手清掉
-["love-base-focus", "love-base-focus2"].forEach((k) => {
-  try {
-    localStorage.removeItem(k);
-  } catch (e) {}
-});
+["love-base-focus", "love-base-focus2"].forEach(lsDel);
 // ===== 每月封存 =====
 // 每天 00:00 的自動提醒（tools/remind.mjs）會把 60 天前、之後不會再改的紀錄（今天有寫、加分、抽題過關、抽題、回答）
 // 打包成一個月一筆 x~arch~YYYY-MM：{ items: { "種類~id": 原本的欄位 } }，原本那幾百筆就刪掉。

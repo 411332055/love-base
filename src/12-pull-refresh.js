@@ -3,26 +3,30 @@
 // 拉到一半兩個人轉向對方、中間的愛心慢慢填滿；拉滿愛心發光、變愛心眼、輕震一下；
 // 放開：拉滿就被彈上去、愛心炸開、重新整理網頁；沒拉滿就像彈力繩一樣彈幾下縮回去。
 // 只在「加到主畫面」打開時才有（瀏覽器本身就有下拉更新，兩個會打架）。
-function bindPull() {
-  const R = document.documentElement,
-    FULL = 96, // 拉到這麼長（像素）就算拉滿
-    MAX = 150,
-    wrap = document.querySelector(".wrap"),
-    // 剛換好新版本：index.html 已經先把換版本前那一格的小人畫出來了，直接接著用（不會消失一下）
-    reuse = document.querySelector(".ptr2"),
+// 下拉重新整理的常數：拉滿距離、最大拉伸、更新中懸掛高度、最少動畫時間與換版逾時
+const PTR_FULL = 96,
+  PTR_MAX = 150,
+  PTR_HOLD = 74,
+  PTR_SWAY_MAX = 40,
+  PTR_MIN_WAIT_MS = 700,
+  PTR_RELOAD_MS = 900,
+  PTR_DATA_TIMEOUT_MS = 6000,
+  PTR_SHOW_FALLBACK_MS = 7000;
+
+// 建立（或沿用剛換版前畫好的）.ptr2 元素與繩子、小人、愛心參照
+function ptrInitDom() {
+  const reuse = document.querySelector(".ptr2"),
     el = reuse || document.createElement("div");
   el.className = el.className || "ptr2";
   el.setAttribute("aria-hidden", "true");
-  // 三種表情先畫好、拉的時候只切換（不在拉的途中重畫角色）；繩子是會被拉長的虛線（只用 transform，不重畫）
-  const moods = (n) =>
-    ["normal", "excited", "love"].map((m) => `<span class="pm pm-${m}">${face(n, { mood: m })}</span>`).join("");
-  if (!reuse)
+  if (!reuse) {
     el.innerHTML =
       `<i class="ptr-r r1"></i><i class="ptr-r r2"></i><i class="ptr-r r3"></i><i class="ptr-r r4"></i>` +
       `<div class="ptr-p p1"></div><div class="ptr-p p2"></div>` +
       `<div class="ptr-h"><svg viewBox="0 0 24 24"><path class="hb" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>` +
       `<svg class="hfill" viewBox="0 0 24 24"><path class="hf" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></div>`; // esc-ok: 自己畫的角色和固定圖形
-  if (!reuse) document.body.append(el);
+    document.body.append(el);
+  }
   const p1 = el.querySelector(".p1"),
     p2 = el.querySelector(".p2"),
     r1 = el.querySelector(".r1"),
@@ -36,10 +40,51 @@ function bindPull() {
         r2.after(r);
       }
       return r;
-    }),
-    heart = el.querySelector(".ptr-h"),
-    fill = el.querySelector(".hfill");
-  // 角色的三種表情很花時間畫（打開網站時佔掉最多時間），等手機有空再畫；真的要用到前還沒畫就當場畫
+    });
+  return { el, p1, p2, r1, r2, r3, r4, heart: el.querySelector(".ptr-h"), fill: el.querySelector(".hfill") };
+}
+// 量「有新版」牌子兩條繩子在畫面上的位置（跟 style.css 的 .update-bar::before/::after 一樣：左右 22%、往上 90px）
+function ptrMeasureUb(r1, lastWd) {
+  const bar = $("updateBar");
+  if (!bar || bar.hidden) return null;
+  const r = bar.getBoundingClientRect(),
+    st = parseFloat(getComputedStyle(r1).top) || 0,
+    iw = r.width - 2,
+    top = r.top + 1 - st - (lastWd || 0); // 頁面往下移之前的位置
+  return { x1: r.left + 2 + 0.22 * iw, x2: r.right - 2 - 0.22 * iw, top, ay: top - 90, st, sy0: scrollY };
+}
+// 愛心炸開動畫（拉滿更新完成時）
+function ptrBurstHearts(heart) {
+  const r = heart.getBoundingClientRect();
+  for (let i = 0; i < 9; i++) {
+    const h = document.createElement("i");
+    h.className = "ptr-bit";
+    h.innerHTML = ico("heart");
+    h.style.left = r.left + r.width / 2 + "px";
+    h.style.top = r.top + r.height / 2 + "px";
+    document.body.append(h);
+    const a = (i / 9) * Math.PI * 2,
+      dist = 50 + Math.random() * 30;
+    h.animate(
+      [
+        { transform: "translate(-50%,-50%) scale(.4)", opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${Math.cos(a) * dist}px),calc(-50% + ${Math.sin(a) * dist}px)) scale(1)`,
+          opacity: 0,
+        },
+      ],
+      { duration: 700, easing: "cubic-bezier(.2,.7,.3,1)" },
+    ).onfinish = () => h.remove();
+  }
+}
+
+function bindPull() {
+  const R = document.documentElement,
+    wrap = document.querySelector(".wrap"),
+    { el, p1, p2, r1, r2, r3, r4, heart, fill } = ptrInitDom();
+  // 三種表情先畫好、拉的時候只切換（不在拉的途中重畫角色）；等手機有空再畫，真的要用到前還沒畫就當場畫
+  const moods = (n) =>
+    ["normal", "excited", "love"].map((m) => `<span class="pm pm-${m}">${face(n, { mood: m })}</span>`).join("");
   const fillPals = () => {
     if (p1.firstChild) return;
     p1.innerHTML = moods(NAMES[0]); // esc-ok: 自己畫的角色
@@ -89,20 +134,10 @@ function bindPull() {
     );
   };
   const mix = (a, b, t) => a + (b - a) * t;
-  // 量牌子兩條繩子在畫面上的位置（跟 style.css 的 .update-bar::before/::after 一樣：左右 22%、往上 90px）
-  const measureUb = () => {
-    const bar = $("updateBar");
-    if (!bar || bar.hidden) return null;
-    const r = bar.getBoundingClientRect(),
-      st = parseFloat(getComputedStyle(r1).top) || 0,
-      iw = r.width - 2,
-      top = r.top + 1 - st - (last.wd || 0); // 頁面往下移之前的位置
-    return { x1: r.left + 2 + 0.22 * iw, x2: r.right - 2 - 0.22 * iw, top, ay: top - 90, st, sy0: scrollY };
-  };
   const draw = () => {
     const cx = W / 2,
       gap = 34,
-      p = Math.max(0, Math.min(1, d / FULL)),
+      p = Math.max(0, Math.min(1, d / PTR_FULL)),
       hp = loading ? 1 : Math.max(0, (p - 0.3) / 0.7),
       lean = p > 0.45 ? (p - 0.45) * 40 : 0, // 拉過一半兩個人轉向對方
       g = ub && m > 0 ? ub : null;
@@ -177,29 +212,6 @@ function bindPull() {
     };
     raf = requestAnimationFrame(step);
   };
-  const burst = () => {
-    const r = heart.getBoundingClientRect();
-    for (let i = 0; i < 9; i++) {
-      const h = document.createElement("i");
-      h.className = "ptr-bit";
-      h.innerHTML = ico("heart");
-      h.style.left = r.left + r.width / 2 + "px";
-      h.style.top = r.top + r.height / 2 + "px";
-      document.body.append(h);
-      const a = (i / 9) * Math.PI * 2,
-        dist = 50 + Math.random() * 30;
-      h.animate(
-        [
-          { transform: "translate(-50%,-50%) scale(.4)", opacity: 1 },
-          {
-            transform: `translate(calc(-50% + ${Math.cos(a) * dist}px),calc(-50% + ${Math.sin(a) * dist}px)) scale(1)`,
-            opacity: 0,
-          },
-        ],
-        { duration: 700, easing: "cubic-bezier(.2,.7,.3,1)" },
-      ).onfinish = () => h.remove();
-    }
-  };
   // ===== 放開之後（也給「馬上更新」用）=====
   // 1. 吊在半空中（頁面留一點空隙），兩個人輕輕左右盪、愛心一直跳 → 這段就是「更新中」
   const ubPull = (on) => {
@@ -211,7 +223,7 @@ function bindPull() {
     if (on && !ub) {
       lowK = 1;
       ubLive = false;
-      ub = measureUb();
+      ub = ptrMeasureUb(r1, last.wd);
       m = ub ? 1 : 0;
     }
     if (!on && ub) {
@@ -225,7 +237,6 @@ function bindPull() {
     el.classList.toggle("ubm", !!ub);
     if (bar) bar.classList.toggle("ub-pull", on);
   };
-  const HOLD = 74;
   const startHold = () => {
     fillPals();
     busy = true;
@@ -239,7 +250,7 @@ function bindPull() {
     const hold = (now) => {
       const dt = Math.min(32, now - lastT) / 1000;
       lastT = now;
-      v += (-(d - HOLD) * 170 - v * 12) * dt;
+      v += (-(d - PTR_HOLD) * 170 - v * 12) * dt;
       d += v * dt;
       sway =
         9 *
@@ -269,7 +280,7 @@ function bindPull() {
     el.classList.remove("loading");
     force = "full";
     haptic(18);
-    burst();
+    ptrBurstHearts(heart);
     el.classList.add("fly");
     spring(-140, () => {
       finish(1);
@@ -306,7 +317,7 @@ function bindPull() {
         sessionStorage.setItem("love-base-ptr", el.outerHTML); // 新頁面一打開就先畫這一格
       } catch (e) {}
       window.__noReload ? (window.__reloaded = 1) : location.reload();
-    }, 900);
+    }, PTR_RELOAD_MS);
   };
   const run = () => {
     if (busy) return;
@@ -315,7 +326,7 @@ function bindPull() {
     startHold();
     if (window.__updReady && !busyOps && !hasActiveUpload()) return updateNow();
     // 真的去更新；最少給 0.7 秒（太快會像閃一下），雲端回話了才收尾
-    const minWait = new Promise((r) => setTimeout(r, navigator.onLine ? 700 : 0)); // 沒網路就不用假裝在等
+    const minWait = new Promise((r) => setTimeout(r, navigator.onLine ? PTR_MIN_WAIT_MS : 0)); // 沒網路就不用假裝在等
     try {
       swReg && swReg.update(); // 有新版本的話會跳出新版的牌子
     } catch (e) {}
@@ -347,7 +358,7 @@ function bindPull() {
     if (sessionStorage.getItem("love-base-upd")) {
       sessionStorage.removeItem("love-base-upd");
       sessionStorage.removeItem("love-base-ptr");
-      d = HOLD;
+      d = PTR_HOLD;
       startHold();
       // 開頁前已經先把頁面往下移、內容先藏起來了（index.html），現在交給動畫接手；內容等資料好了才淡進來
       wrap.style.opacity = "0";
@@ -359,11 +370,11 @@ function bindPull() {
         wrap.style.opacity = "";
         wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
       };
-      setTimeout(show, 7000); // 保險：怎樣都會出現
+      setTimeout(show, PTR_SHOW_FALLBACK_MS); // 保險：怎樣都會出現
       // 等資料真的載好（畫面不再是讀取中的樣子）再彈上去：換版本前後是同一段動畫，中間不會重來一次
       const t0 = Date.now();
       const wait = () =>
-        (typeof dataReady !== "undefined" && dataReady) || Date.now() - t0 > 6000
+        (typeof dataReady !== "undefined" && dataReady) || Date.now() - t0 > PTR_DATA_TIMEOUT_MS
           ? setTimeout(
               () => (
                 show(),
@@ -413,11 +424,11 @@ function bindPull() {
         return;
       }
       // 越拉越緊：手指拉越遠，繩子長得越慢；一個畫面只畫一次（觸控事件比畫面更新還密）
-      d = MAX * (1 - Math.exp(-dy / 170));
+      d = PTR_MAX * (1 - Math.exp(-dy / 170));
       wrap.classList.add("ptr-go");
       fillPals();
       ubPull(true); // 新版的牌子：繩子先收起來，畫面上只留兩個小人的兩條繩子
-      sway = Math.max(-40, Math.min(40, dx * 0.35));
+      sway = Math.max(-PTR_SWAY_MAX, Math.min(PTR_SWAY_MAX, dx * 0.35));
       if (!raf) raf = requestAnimationFrame(() => ((raf = 0), draw()));
     },
     { passive: true },
@@ -427,7 +438,7 @@ function bindPull() {
     sy = null;
     (cancelAnimationFrame(raf), (raf = 0));
     if (d < 0.5) return wrap.classList.remove("ptr-go");
-    if (d >= FULL) return run();
+    if (d >= PTR_FULL) return run();
     spring(0, () => ubPull(false));
   };
   document.addEventListener("touchend", end, { passive: true });

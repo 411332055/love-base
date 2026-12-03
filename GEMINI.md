@@ -5,7 +5,7 @@
 
 - 功能和使用方式：`README.md`
 - 來龍去脈、每一種資料的欄位、每個功能的程式位置、介面設計規則、每一版改了什麼：`HANDOFF.md`（動手前先讀最上面的「零、目前狀態」，再查需要的段落）
-- 目前版本：看 `sw.js` 第 2 行（2026-12-03 是 v372）
+- 目前版本：看 `sw.js` 第 2 行（2026-12-03 是 v373）
 
 ## 怎麼跟使用者合作（寒冰一路調出來的習慣）
 
@@ -19,7 +19,7 @@
 
 ## 架構
 
-- 靜態網站，沒有框架、沒有後端。原始碼是 `index.html`（畫面結構和 `FIREBASE_CONFIG`）、`style.css`、`src/*.js`（所有程式，依功能拆成 25 個檔案，**照檔名順序接起來就是一整份**，對照表在 `src/README.md`），`book.js`（回憶冊）。不要改成 module（沒有 import/export，大家共用同一個範圍）。
+- 靜態網站，沒有框架、沒有後端。原始碼是 `index.html`（畫面結構和 `FIREBASE_CONFIG`）、`style.css`、`src/*.js`（所有程式，依功能拆成 28 個檔案，**照檔名順序接起來就是一整份**，對照表在 `src/README.md`），`book.js`（回憶冊）。不要改成 module（沒有 import/export，大家共用同一個範圍）。
 - **網站載入的是壓縮版 `app.min.js`、`style.min.css`**（由 `node tools/build.mjs` 用 esbuild 產生）。只改 `src/*.js`、`style.css`，改完一定要跑 build，壓縮版要一起提交（自動檢查會擋忘記的）。
 - 由 GitHub Pages 發布：推送到 `main` 分支後，大約一兩分鐘上線。repo 是**公開**的。
 - Firebase 從 gstatic 用 `<script>` 載入 **compat 版 10.12.2**（`firebase.firestore()`、`db.collection(...).doc(...)`）。不要改成 v9 modular 寫法。

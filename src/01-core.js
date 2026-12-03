@@ -464,7 +464,10 @@ function lsGet(k) {
 function lsSet(k, v) {
   try {
     localStorage.setItem(k, v);
-  } catch (e) {}
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 function lsDel(k) {
   try {

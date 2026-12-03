@@ -52,15 +52,10 @@ function renderErrDot() {
   if (!store.errs) return;
   const since = key(addDays(today(), -14)),
     recent = store.errs.filter((x) => (x.day || "") >= since).map((x) => x.id);
-  let seen = [];
-  try {
-    seen = JSON.parse(localStorage.getItem(ERR_SEEN_KEY) || "[]");
-  } catch (e) {}
+  let seen = lsJson(ERR_SEEN_KEY, []);
   if (view === "tools" && recent.some((id) => !seen.includes(id))) {
     seen = recent;
-    try {
-      localStorage.setItem(ERR_SEEN_KEY, JSON.stringify(seen));
-    } catch (e) {}
+    lsSet(ERR_SEEN_KEY, JSON.stringify(seen));
   }
   const on = myName() === NAMES[0] && recent.some((id) => !seen.includes(id));
   document
@@ -205,9 +200,7 @@ function renderAll() {
   });
 }
 function saveLocal() {
-  try {
-    localStorage.setItem(LS, JSON.stringify({ entries, ...store, trash }));
-  } catch (e) {
+  if (!lsSet(LS, JSON.stringify({ entries, ...store, trash }))) {
     toast("這台裝置的儲存空間滿了，剛剛的內容沒有存到");
   }
 }

@@ -104,111 +104,88 @@ function mapQuery(w) {
 }
 // 想一起做的事（以前叫願望，資料還是 x~wishes~）：很簡單的一張清單，排約會時從這裡挑；
 // 約會「變成回憶」時排進去的那幾件會自動標成去過了
-function renderWishes() {
-  const box = $("wishList"),
-    q = $("wSearch").value.trim().toLowerCase();
-  // 正在改字（輸入框還在打）：先不重畫，不然打到一半的字和鍵盤會不見；存檔或取消後會再畫
-  if (document.activeElement?.matches?.("#wishList .inline-edit input")) return;
-  $("wSearch").parentNode.hidden = store.wishes.length < 10 && !q;
-  $("wPick").hidden = true; // 下面確定還沒排的有兩件以上才打開
-  if (!store.wishes.length) {
-    $("wSearchN").textContent = "";
-    box.innerHTML = '<div class="empty">想到想去的地方、想吃的店、想一起做的事，就記在這裡。</div>';
-    return;
-  }
-  renderWCatPick();
-  const wishes = store.wishes.filter(
-    (w) =>
-      (!wFilter || w.cat === wFilter) &&
-      (!q ||
-        [w.text, w.by, w.doneDate, catOf(w)?.[0] || "未分類"].some((v) =>
-          String(v || "")
-            .toLowerCase()
-            .includes(q),
-        )),
+const WISH_SEARCH_MIN = 10,
+  WISH_MAP_BACK_MS = 400,
+  WISH_PICK_MS = 1500;
+function shortWishDone(d) {
+  const v = String(d || "");
+  return v.slice(0, 4) === String(new Date().getFullYear()) && v.length >= 10
+    ? `${+v.slice(5, 7)}/${+v.slice(8, 10)}`
+    : v;
+}
+// 畫單一筆想一起做的事（分類圖示｜內容與小字｜地圖｜排進約會｜展開列）
+function wishRowHtml(w, back) {
+  const pd = !w.done && wishDates(w.id)[0],
+    [place, mapCat] = mapQuery(w);
+  return (
+    `<div class="swipe"><button class="swipe-del del" type="button" data-id="${esc(w.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
+    `<div class="wish${w.done ? " done" : pd ? " planned" : ""}${wishPicked === w.id ? " picked" : ""}">` +
+    `<button type="button" class="idea-cat" data-cat="${esc(w.id)}" aria-expanded="${catOpen === w.id}" aria-label="分類：${catOf(w)?.[0] || "未分類"}，點一下選分類、改字、刪除">${catIco(w)}</button>` +
+    `<span class="t"><b>${escLink(w.text)}</b><span class="w-sub">${avatar(w.by)}${esc(w.by || "")}` + // esc-ok: avatar() 只畫兩個人的小角色，名字有 esc
+    (w.done
+      ? ` · <span class="nw">${esc(shortWishDone(w.doneDate))} ${w.doneBy ? "約會去過了" : "完成"}</span>`
+      : pd
+        ? `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(pd.id)}">${ico("calendar")}${esc(mdw(pd.date))}${pd.date === key(today()) ? " 就是今天" : " 約會"}</a>`
+        : "") +
+    `</span></span>` +
+    (place && !w.done
+      ? `<a class="w-act w-map" data-wc="${mapCat}" data-wmap="${esc(w.id)}" href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(place))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖找「${esc(place)}」">${ico("pin")}</a>`
+      : "") +
+    (w.done
+      ? isDay(w.doneDate)
+        ? `<button type="button" class="w-act" data-wday="${esc(w.doneDate)}" aria-label="看那天">${ico("chevR")}</button>`
+        : ""
+      : `<button type="button" class="w-act w-plan" data-todate="${esc(w.id)}" aria-label="排進約會"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 21h-6.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M16 19h6"/><path d="M19 16v6"/></svg></button>`) +
+    `<div class="wish-extra">` +
+    (back === w.id && !w.done && catOpen !== w.id && wishDateOpen !== w.id
+      ? `<div class="map-back">${ico("pin")}<span>找到地方了嗎？在 Google 地圖按「分享」→「複製連結」</span>` +
+        `<button type="button" class="btn small" data-wpaste="${esc(w.id)}">貼上</button>` +
+        `<button type="button" class="btn ghost small" data-wnoback>不用了</button></div>`
+      : "") +
+    (catOpen === w.id
+      ? `<div class="idea-cats cat-pick">${Object.entries(WCAT)
+          .map(
+            ([k, [l, i, c]]) =>
+              `<button type="button" data-setcat="${k}" data-wid="${esc(w.id)}" aria-pressed="${w.cat === k}" style="--ic:${c}">${ico(i)}${l}</button>`,
+          )
+          .join(
+            "",
+          )}<button type="button" data-wedit="${esc(w.id)}">${ico("pencil")}改字</button><button type="button" class="del" data-id="${esc(w.id)}">${ico("trash")}刪除</button></div>`
+      : "") +
+    `</div></div></div>`
   );
-  $("wSearchN").textContent = q && wishes.length ? `找到 ${wishes.length} 件` : "";
-  if (!wishes.length) {
-    box.innerHTML = `<div class="empty">找不到「${esc(q)}」。</div>`;
-    return;
-  }
-  // 還沒排進約會的在前面（新的在上面），排進去的放後面（照約會日期）：一眼就知道哪些還沒安排
-  const inDate = (w) => wishDates(w.id)[0]?.date || "";
-  const open = wishes
-    .filter((w) => !w.done)
-    .sort((a, b) =>
-      inDate(a) && inDate(b) ? inDate(a).localeCompare(inDate(b)) : inDate(a) ? 1 : inDate(b) ? -1 : byAt(b, a),
-    );
-  const closed = wishes.filter((w) => w.done).sort((a, b) => String(b.doneDate).localeCompare(String(a.doneDate)));
-  const shortDone = (d) => {
-    const v = String(d || "");
-    return v.slice(0, 4) === String(new Date().getFullYear()) && v.length >= 10
-      ? `${+v.slice(5, 7)}/${+v.slice(8, 10)}`
-      : v;
+}
+// 打開想一起做的事「改字」行內表單
+function openWishEdit(card, w) {
+  const pick = card.querySelector(".cat-pick");
+  if (pick) pick.remove();
+  catOpen = null; // 之後重畫也不要再把分類那排打開
+  if (card.querySelector(".inline-edit")) return;
+  const f = document.createElement("form");
+  f.className = "inline-edit";
+  f.innerHTML = `<input maxlength="120" required aria-label="修改想一起做的事"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
+  const inp = f.querySelector("input");
+  inp.value = String(w.text || "");
+  card.querySelector(".wish-extra").append(f); // 放在下面那一整行，不要擠進一行一件的格子裡
+  inp.focus();
+  inp.setSelectionRange(inp.value.length, inp.value.length);
+  f.querySelector("[data-cancel]").onclick = () => {
+    catOpen = null;
+    renderWishes();
   };
-  // 一行一件：分類圖示｜內容（下面一小行：誰寫的、排進哪次約會／哪天做過）｜地圖｜排進約會
-  const back = CAN_PASTE ? mapBackId() : null;
-  const item = (w) => {
-    const pd = !w.done && wishDates(w.id)[0],
-      [place, mapCat] = mapQuery(w);
-    return (
-      `<div class="swipe"><button class="swipe-del del" type="button" data-id="${esc(w.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
-      `<div class="wish${w.done ? " done" : pd ? " planned" : ""}${wishPicked === w.id ? " picked" : ""}">` +
-      `<button type="button" class="idea-cat" data-cat="${esc(w.id)}" aria-expanded="${catOpen === w.id}" aria-label="分類：${catOf(w)?.[0] || "未分類"}，點一下選分類、改字、刪除">${catIco(w)}</button>` +
-      `<span class="t"><b>${escLink(w.text)}</b><span class="w-sub">${avatar(w.by)}${esc(w.by || "")}` + // esc-ok: avatar() 只畫兩個人的小角色，名字有 esc
-      (w.done
-        ? ` · <span class="nw">${esc(shortDone(w.doneDate))} ${w.doneBy ? "約會去過了" : "完成"}</span>`
-        : pd
-          ? `<a class="plan-pill on" href="#wishes" data-gotodate="${esc(pd.id)}">${ico("calendar")}${esc(mdw(pd.date))}${pd.date === key(today()) ? " 就是今天" : " 約會"}</a>`
-          : "") +
-      `</span></span>` +
-      (place && !w.done
-        ? `<a class="w-act w-map" data-wc="${mapCat}" data-wmap="${esc(w.id)}" href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(place))}" target="_blank" rel="noopener noreferrer" aria-label="在 Google 地圖找「${esc(place)}」">${ico("pin")}</a>`
-        : "") +
-      (w.done
-        ? isDay(w.doneDate)
-          ? `<button type="button" class="w-act" data-wday="${esc(w.doneDate)}" aria-label="看那天">${ico("chevR")}</button>`
-          : ""
-        : `<button type="button" class="w-act w-plan" data-todate="${esc(w.id)}" aria-label="排進約會"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 21h-6.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M16 19h6"/><path d="M19 16v6"/></svg></button>`) +
-      `<div class="wish-extra">` +
-      (back === w.id && !w.done && catOpen !== w.id && wishDateOpen !== w.id
-        ? `<div class="map-back">${ico("pin")}<span>找到地方了嗎？在 Google 地圖按「分享」→「複製連結」</span>` +
-          `<button type="button" class="btn small" data-wpaste="${esc(w.id)}">貼上</button>` +
-          `<button type="button" class="btn ghost small" data-wnoback>不用了</button></div>`
-        : "") +
-      (catOpen === w.id
-        ? `<div class="idea-cats cat-pick">${Object.entries(WCAT)
-            .map(
-              ([k, [l, i, c]]) =>
-                `<button type="button" data-setcat="${k}" data-wid="${esc(w.id)}" aria-pressed="${w.cat === k}" style="--ic:${c}">${ico(i)}${l}</button>`,
-            )
-            .join(
-              "",
-            )}<button type="button" data-wedit="${esc(w.id)}">${ico("pencil")}改字</button><button type="button" class="del" data-id="${esc(w.id)}">${ico("trash")}刪除</button></div>`
-        : "") +
-      `</div></div></div>`
-    );
+  f.onsubmit = (ev) => {
+    ev.preventDefault();
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.blur(); // 離開輸入框，清單才會重畫
+    catOpen = null;
+    if (text !== w.text) updDoc("wishes", w.id, { text });
+    else renderWishes();
   };
-  // 不知道要做什麼：從還沒排進約會的裡面隨機挑一件，直接問要排進哪一次約會
-  const free = open.filter((w) => !inDate(w));
-  box.innerHTML =
-    open.map(item).join("") +
-    (closed.length
-      ? `<details class="month" id="wishDoneBox" ${wishDoneOpen || q || !open.length ? "open" : ""}>` +
-        `<summary>一起做過了<span>${closed.length} 件</span></summary>` +
-        `<div class="month-body">${closed.map(item).join("")}</div></details>`
-      : "");
-  const doneBox = $("wishDoneBox");
-  if (doneBox)
-    doneBox.addEventListener("toggle", () => {
-      if (!q && open.length) wishDoneOpen = doneBox.open;
-    });
-  box.querySelectorAll("[data-wday]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        openDay(b.dataset.wday);
-      }),
-  );
+}
+// 綁定想一起做的事清單上的所有按鈕與互動
+function bindWishEvents(box, free, q) {
+  box.querySelectorAll("[data-wday]").forEach((b) => (b.onclick = () => openDay(b.dataset.wday)));
   box.querySelectorAll("[data-todate]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -221,7 +198,7 @@ function renderWishes() {
   box.querySelectorAll("[data-wmap]").forEach((a) =>
     a.addEventListener("click", () => {
       setMapBack(a.dataset.wmap);
-      setTimeout(renderWishes, 400); // 回來時那一件下面就有「貼上」
+      setTimeout(renderWishes, WISH_MAP_BACK_MS); // 回來時那一件下面就有「貼上」
     }),
   );
   box.querySelectorAll("[data-wpaste]").forEach(
@@ -255,10 +232,9 @@ function renderWishes() {
     wishDateOpen = wishPicked = w.id;
     catOpen = null;
     renderWishes();
-    setTimeout(() => (wishPicked = null), 1500);
+    setTimeout(() => (wishPicked = null), WISH_PICK_MS);
     const row = box.querySelector(`[data-todate="${CSS.escape(w.id)}"]`)?.closest(".wish");
-    if (!row) return;
-    row.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   box.querySelectorAll("[data-gotodate]").forEach(
     (a) =>
@@ -288,35 +264,61 @@ function renderWishes() {
     (b) =>
       (b.onclick = () => {
         const w = store.wishes.find((x) => x.id === b.dataset.wedit);
-        if (!w) return;
-        const card = b.closest(".wish"),
-          pick = card.querySelector(".cat-pick");
-        if (pick) pick.remove();
-        catOpen = null; // 之後重畫也不要再把分類那排打開
-        if (card.querySelector(".inline-edit")) return;
-        const f = document.createElement("form");
-        f.className = "inline-edit";
-        f.innerHTML = `<input maxlength="120" required aria-label="修改想一起做的事"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
-        const inp = f.querySelector("input");
-        inp.value = String(w.text || "");
-        card.querySelector(".wish-extra").append(f); // 放在下面那一整行，不要擠進一行一件的格子裡
-        inp.focus();
-        inp.setSelectionRange(inp.value.length, inp.value.length);
-        f.querySelector("[data-cancel]").onclick = () => {
-          catOpen = null;
-          renderWishes();
-        };
-        f.onsubmit = (ev) => {
-          ev.preventDefault();
-          const text = inp.value.trim();
-          if (!text) return;
-          inp.blur(); // 離開輸入框，清單才會重畫
-          catOpen = null;
-          if (text !== w.text) updDoc("wishes", w.id, { text });
-          else renderWishes();
-        };
+        if (w) openWishEdit(b.closest(".wish"), w);
       }),
   );
+}
+function renderWishes() {
+  const box = $("wishList"),
+    q = $("wSearch").value.trim().toLowerCase();
+  // 正在改字（輸入框還在打）：先不重畫，不然打到一半的字和鍵盤會不見；存檔或取消後會再畫
+  if (document.activeElement?.matches?.("#wishList .inline-edit input")) return;
+  $("wSearch").parentNode.hidden = store.wishes.length < WISH_SEARCH_MIN && !q;
+  $("wPick").hidden = true; // 下面確定還沒排的有兩件以上才打開
+  if (!store.wishes.length) {
+    $("wSearchN").textContent = "";
+    box.innerHTML = '<div class="empty">想到想去的地方、想吃的店、想一起做的事，就記在這裡。</div>';
+    return;
+  }
+  renderWCatPick();
+  const wishes = store.wishes.filter(
+    (w) =>
+      (!wFilter || w.cat === wFilter) &&
+      (!q ||
+        [w.text, w.by, w.doneDate, catOf(w)?.[0] || "未分類"].some((v) =>
+          String(v || "")
+            .toLowerCase()
+            .includes(q),
+        )),
+  );
+  $("wSearchN").textContent = q && wishes.length ? `找到 ${wishes.length} 件` : "";
+  if (!wishes.length) {
+    box.innerHTML = `<div class="empty">找不到「${esc(q)}」。</div>`;
+    return;
+  }
+  // 還沒排進約會的在前面（新的在上面），排進去的放後面（照約會日期）：一眼就知道哪些還沒安排
+  const inDate = (w) => wishDates(w.id)[0]?.date || "";
+  const open = wishes
+    .filter((w) => !w.done)
+    .sort((a, b) =>
+      inDate(a) && inDate(b) ? inDate(a).localeCompare(inDate(b)) : inDate(a) ? 1 : inDate(b) ? -1 : byAt(b, a),
+    );
+  const closed = wishes.filter((w) => w.done).sort((a, b) => String(b.doneDate).localeCompare(String(a.doneDate)));
+  const back = CAN_PASTE ? mapBackId() : null;
+  const free = open.filter((w) => !inDate(w));
+  box.innerHTML =
+    open.map((w) => wishRowHtml(w, back)).join("") +
+    (closed.length
+      ? `<details class="month" id="wishDoneBox" ${wishDoneOpen || q || !open.length ? "open" : ""}>` +
+        `<summary>一起做過了<span>${closed.length} 件</span></summary>` +
+        `<div class="month-body">${closed.map((w) => wishRowHtml(w, back)).join("")}</div></details>`
+      : "");
+  const doneBox = $("wishDoneBox");
+  if (doneBox)
+    doneBox.addEventListener("toggle", () => {
+      if (!q && open.length) wishDoneOpen = doneBox.open;
+    });
+  bindWishEvents(box, free, q);
   if (q) markHits(box, q, ".wish .t b");
   armDelete(box, "wishes");
   // 往左滑露出紅色的「刪除」，點下去就刪（刪掉的可以從設定的垃圾桶復原），跟 iPhone 一樣

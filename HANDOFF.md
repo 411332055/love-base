@@ -5,11 +5,11 @@
 
 **暗號不在這份文件裡，也不可以寫進這個 repo 的任何檔案。** 這個 repo 是公開的，暗號是資料唯一的門鎖。
 
-## 零、目前狀態（2026-12-03，v372；接手先看這段）
+## 零、目前狀態（2026-12-03，v373；接手先看這段）
 
 **一句話**：兩個人（寒冰 Android、夏夏 iPhone）都把網站加到主畫面當 App 用，每天寫日記、傳照片、抽題、排約會、互相「想你」；資料在 Firestore，網站在 GitHub Pages。最近幾十版都在磨「美術」和「流暢度」。
 
-**程式在哪裡**：`src/` 裡依功能拆成 25 個檔案（`src/README.md` 有對照表），下面「四、程式在哪裡」用函式名稱搜尋就找得到。
+**程式在哪裡**：`src/` 裡依功能拆成 28 個檔案（`src/README.md` 有對照表），下面「四、程式在哪裡」用函式名稱搜尋就找得到。
 
 **最近建好、還在用的大系統（細節在 `HISTORY.md` 各版本的段落）**：
 
@@ -160,7 +160,7 @@
 - **抽題每天輪流、每月換主題**：隔天輪流是用日期算的（`turnOf`），不存資料。題庫在 `questions.json`，寫到 2028 年 10 月，每月題數不少於當月天數。
 - **照片存成 Firestore 文件裡的 data URL**：這樣不用另外開通和設定 Firebase Storage。代價是一份文件最多 1 MB，所以上傳前一定壓縮。
 - **換照片不直接蓋掉**：舊的複製到垃圾桶（`archivePhoto`），復原時跟現在那張對調。
-- **程式拆成 `index.html`、`style.css`、`app.js` 三個檔（＋回憶冊 `book.js`）**，`app.js` 用 Prettier（寬度 120）排版。不要再拆。唯一的建置是 `tools/build.mjs` 用 esbuild 壓縮成 `app.min.js`、`style.min.css`（網站載入的是壓縮版），不要再加其他建置工具或框架。
+- **程式由 `index.html`、`style.css`、`src/*.js`（28 個檔案，對照表在 `src/README.md`）與回憶冊 `book.js` 組成**，`src/*.js` 用 Prettier（寬度 120）排版，不改成 ES module。唯一的建置是 `tools/build.mjs` 把 `book.js`＋`src/*.js` 接起來用 esbuild 壓縮成 `app.min.js`、`style.css` 壓縮成 `style.min.css`（網站載入的是壓縮版），不要再加其他建置工具或框架。
 - **Gemini CLI 已經不能用個人帳號登入**，所以改用 Antigravity CLI。
 - **震動**：網頁只能控制震多久，不能控制力道，所以「強度」是震動長短。Samsung 在**靜音模式**下會擋掉所有震動，網站沒辦法繞過；使用者說沒震動時，先請他按設定裡的「測試震動」看診斷文字。iPhone 的 Safari 不支援 `navigator.vibrate`，只能用 iOS 18 的開關元件，而且只在點擊或手指放開的當下有效。
 - **寫日記的表單不放照片欄位**（使用者要求精簡），照片是寫完後在那篇日記按「加照片」。
@@ -185,10 +185,10 @@
 
 ### 每次推送：`.github/workflows/check.yml`
 
-- `tools/check.js`：`app.js` 語法、`questions.json` 格式和題數、版本號一致、排版、`index.html` 的 id 沒有重複，還有下面三項把關：
+- `tools/check.js`：`src/*.js` 語法、`questions.json` 格式和題數、版本號與 `news.json` 一致、深色模式兩套變數同步、排版、`index.html` 的 id 沒有重複，還有下面三項把關：
   - **暗號不能進 repo**：掃 repo 裡每個檔案，像真暗號（8～64 個英數、- 或 _）又不是 `test-` 開頭的寫法就擋（`love-base-room`、`ROOM`、`rooms/…/`、Apps Script 的 `ROOM_CODE`、工作流程裡寫死、印到紀錄裡）。在 GitHub 上跑時還會拿 Secret `ROOM_CODE` 的真暗號逐檔比對，只列檔名。測試請用 `test-` 開頭的假暗號。
   - **使用者的字要先 `esc()`**（`tools/esc-check.js`）：會變成 HTML 的樣板字串裡，`x.cap`、`x.say`、`x.text`、`x.by`… 沒包在 `esc()`／`escLink()`／`byChip()` 裡就擋；只拿來判斷的（`x.cap ? …`、`x.by === me`）不算。確定安全但被誤判：那一行加 `// esc-ok: 原因`。`nameOf()` 不會 esc，要自己包。
-  - **沒在用的樣式和函式**：`style.css` 的 class 在 `app.js`／`index.html` 找不到、`app.js` 最外層的函式／變數只出現一次就擋。程式組出來的 class（`"d-" + x`、`` `d-${x}` ``）會自動認前綴。被擋時通常是真的該刪；如果是新寫法組 class，用上面那種「前綴-」寫法就認得到。
+  - **沒在用的樣式和函式**：`style.css` 的 class 在 `src/*.js`／`index.html` 找不到、`src/*.js` 最外層的函式／變數只出現一次就擋。程式組出來的 class（`"d-" + x`、`` `d-${x}` ``）會自動認前綴。被擋時通常是真的該刪；如果是新寫法組 class，用上面那種「前綴-」寫法就認得到。
 - `tools/test/browser-test.mjs`：用 `tools/test/fake-firebase.js`（假的 Firestore，資料只在記憶體）在模擬手機上跑網站：11 頁在深色 390px、淺色 390px、淺色 360px 都不能有程式錯誤或左右超出；寫日記、記下想做的事並之後分類、開約會（「＋ 新約會」展開、從想做的事排進去、照時間排、點一站才出現編輯、Google 地圖 📍 和路線、月曆、今天頁、變成回憶、還沒結束）、刪除復原、月曆今天的格子、幸福指數曲線、下載一個月的照片壓縮檔；每一頁的介面文字不能有表情符號或 ✓✕‹›↑↓ 這種字型符號（回應和使用者寫的內容除外），也不能把圖示的程式碼當字顯示出來；開場動畫一天一次、用 #today 打開不亂跳、對方新東西提醒、今天的照片切換不重畫、寫完日記的回饋、左右滑換頁跟手；最後用 `tools/test/fixtures/` 的真實大小照片（420 縮圖、1280 大圖）加上很長的網址和沒空格的字，在 3 倍密度的 412px／360px 手機上把每一頁看一遍：照片不能糊（圖的像素至少要有顯示大小×螢幕密度的 60%，大圖也算）、字不能跑出框、看得到的東西和文字都不能超出螢幕右邊（html 有 `overflow-x:clip`，撐寬的內容會被直接切掉而不是出現捲軸，所以要逐個量元素和文字的位置；不要改回量 `body.scrollWidth`，WebKit 會把已經切掉的部分和動畫中的舊寬度算進去，在 iPhone 測試上誤報）。暗號用 `test-only-123`，不會碰到真的資料。
 - 同一套測試跑兩次：Chromium（`browser-test`，跟 Android Chrome 一樣）和 WebKit（`browser-test-iphone`，跟 iPhone Safari 一樣，`BROWSER=webkit`）。WebKit 不能模擬觸控，左右滑那項會自動略過。
 - GitHub 上那筆提交出現紅色叉叉就是沒過，點進去看是哪一項。
@@ -301,7 +301,7 @@
 - 資料還沒到之前（`<html>` 還沒有 `.ready`）各清單顯示發亮的灰色佔位卡，不顯示「還沒有照片／日記」，稱號和 XP 也先藏起來；資料到了、連不上 10 秒、沒設定伺服器、要輸入暗號時都會加上 `.ready`。
 - 空白狀態（`.empty`）依所在的區塊配一張 64×64 的線條插圖（CSS `mask`，在 style.css 最後面），新的清單要配圖就把容器 id 加進那幾條規則。
 - 載入完成閒下來時會先在背景把日記頁畫好（`prerenderIdle`），第一次切過去不會頓。
-- 量過：app.js 編譯只要約 12ms（CPU 降速 4 倍），啟動慢在畫畫面而不是檔案大小，所以沒有拆檔；要拆的話效益很小、風險高。
+- 量過：整包 `app.min.js` 編譯只要約 12ms（CPU 降速 4 倍），啟動慢在畫畫面而不是檔案大小，所以網站載入仍維持單一壓縮檔（原始碼拆在 `src/` 方便維護）。
 - 每頁頂端不放說明文字（使用者覺得擠）；標題下直接是內容。
 - 日記卡的編輯／刪除收在右上角「⋯」（`data-emore`，展開 `.entry-menu`），卡片最下面只有「加照片」時才有那一行；「⋯」不要用超過 3px 的負邊距（測試會當成字跑出框）。
 - 連續天數卡：左邊「連續 N 天」大數字、右邊這週一到週日的小圓點（還沒到的日子淡淡的）（兩個人都打卡＝填滿、今天只有一個人＝半滿），其他資訊小字放下面。
@@ -315,7 +315,7 @@
 ## 十、2026-12 加的功能（依功能整理；每一次改了什麼看 `git log`，版本號看 `sw.js` 第 2 行）
 
 ### 建置
-- **網站用壓縮版**：`index.html`、`sw.js` 載入 `app.min.js`、`style.min.css`，由 `node tools/build.mjs`（esbuild）從 `app.js`、`style.css` 產生。**改完原始檔一定要執行 `node tools/build.mjs`**；`tools/check.js` 比對壓縮版開頭的 `src:指紋`，忘了就不會過。不要直接改 .min 檔。
+- **網站用壓縮版**：`index.html`、`sw.js` 載入 `app.min.js`、`style.min.css`，由 `node tools/build.mjs`（esbuild）從 `book.js`＋`src/*.js`、`style.css` 產生。**改完原始檔一定要執行 `node tools/build.mjs`**；`tools/check.js` 比對壓縮版開頭的 `src:指紋`，忘了就不會過。不要直接改 .min 檔。
 - App 圖示、通知圖示、捷徑圖示（`icons/s-*.png`）、Android 主題單色圖示（`icon-mono.png`）、iPhone 啟動畫面（`splash/寬x高@倍率(-d).jpg`，淺色深色各 12 個尺寸，跟開場動畫同背景）都由 `tools/make-icons.mjs` 產生，它也會印出 `<link rel="apple-touch-startup-image">`。
 
 ### 今天頁
@@ -360,7 +360,7 @@
 
 ### 備份＝回憶冊（`book.js`）
 - 備份的版面在 `book.js` 的 `memoryBook(data, o)`：封面（照片、標題、在一起第幾天）、數字（日記、照片、兩個人都完成、想你、約會）、最幸福的一天、（完整備份才有）月份目錄，然後每天一張卡片：約會行程、照片、兩個人的日記（寒冰藍、夏夏綠）、回應、抽題問答、打開的膠囊、做到的事。跟著手機深淺色，字型是粉圓。照片用縮圖（`th`），檔案才不會太大。
-- **自己完整、不能用網站的其他東西**（名字、開始日期都從 `o` 傳進來），因為同一份程式也要貼到 Apps Script。`tools/build.mjs` 把它接在 `app.js` 前面一起壓縮成 `app.min.js`，也產生 `tools/gas/backup.gs`（`GAS_BACKUP_CODE`＋`book.js`，暗號留 `__ROOM_CODE__`）；網站的「複製程式碼」用 `gasCode(code)`（＝`GAS_BACKUP_CODE` 換上暗號＋`String(memoryBook)`）。`tools/check.js` 的指紋算的是 `book.js`＋`app.js`。
+- **自己完整、不能用網站的其他東西**（名字、開始日期都從 `o` 傳進來），因為同一份程式也要貼到 Apps Script。`tools/build.mjs` 把它接在 `src/*.js` 前面一起壓縮成 `app.min.js`，也產生 `tools/gas/backup.gs`（`GAS_BACKUP_CODE`＋`book.js`，暗號留 `__ROOM_CODE__`）；網站的「複製程式碼」用 `gasCode(code)`（＝`GAS_BACKUP_CODE` 換上暗號＋`String(memoryBook)`）。`tools/check.js` 的指紋算的是 `book.js`＋`src/*.js`。
 - 網站：設定 → 資料備份 → 選月份或整年 →「看回憶冊」（`openBook`，從下面滑上來的 `#bookPop`，iframe 放 blob 網址）；裡面「下載」（`bookName`）和「PDF」（`printBook`：把回憶冊放進 `#printBook`、樣式用 `scopeCss` 加前綴，列印時只印它，一律淺色）。整年＝`memoryBook(..., {year})`：每個月一張精華卡（最多 6 張照片、最幸福的一天、兩人各一句「想對你說」），封面湊滿四個月就拼四張；「備份文字和縮圖／完整備份」也是同一個版面（`backupHtml`），最後藏著還原用的資料（`BK_TAG`）。
 - Apps Script 每月 1 號（`runMonthlyBackup`）：完整備份 `戀愛基地備份/戀愛基地備份_日期_完整.html`，**只留最新兩份**（更舊的丟到雲端硬碟垃圾桶）；另外做上個月的回憶冊 `戀愛基地備份/每月回憶冊/戀愛基地回憶冊_YYYY-MM.html`（每個月都留著）；1 月 1 號另外做去年的 `戀愛基地年度回憶冊_YYYY.html`。成功時寫 `x~backups~auto_時間`；`remind.mjs` 每月 1～3 號 morning 時段沒看到這個月的紀錄就推播（只推給 `x~prefs~名字.bk`＝在網站按過「複製程式碼」的人，沒人標記就兩人都推；`x~remind~bkmiss-YYYY-MM` 只發一次）。設定裡「設定 Google 雲端每月自動備份」旁顯示上次自動備份日期（`#bkAutoSt`）。手機的雲端硬碟 App 打不開太大的 HTML（11 月 9 MB 打得開、12 月 24 MB 變白），所以回憶冊只放那個月、照片用縮圖。
 - **改了 `book.js` 或 `GAS_BACKUP_CODE`，Apps Script 的程式不會自己變**：要把 `tools/gas/backup.gs` 貼進「戀愛基地 原圖」專案（保留原本那行 `ROOM_CODE`），存檔就好（每月備份跑的是存檔的程式；原圖的網頁應用程式沒改到就不用重新部署）。

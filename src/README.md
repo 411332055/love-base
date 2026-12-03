@@ -27,11 +27,14 @@
 | 15-voice.js | 用說的寫日記 |
 | 16-draw.js | 每日抽題 |
 | 17-wishes.js | 想一起做的事（一行一件、分類、記下來、「幫我們挑一件」、想去的地圖鈕）、約會用的小工具（`upcomingDates`、`mdw`）、清單左滑刪除 |
-| 18-dates.js | 約會行程（「排進約會」`fillDatePicker`、交通方式 `GO`、導航 `navTo`、當天下一站 `nowBanner`、拖曳排序）、加到行事曆、回憶卡；後半段還有自訂題庫、時光膠囊、一週前的今天、幸福指數曲線、浮動卡片 `openPop`、抽回憶 |
+| 18-dates.js | 約會行程（「排進約會」`fillDatePicker`、交通方式 `GO`、導航 `navTo`、當天下一站 `nowBanner`、拖曳排序）、加到行事曆、回憶卡、今天頁行程 |
+| 18b-capsules-memories.js | 自訂題庫、時光膠囊、一週前的今天、幸福指數曲線、月度回顧、浮動卡片 `openPop`／`closePop`、抽回憶、月曆照片與特別日子 |
 | 19-calendar.js | 回憶月曆（含左右滑換月）、幸福指數 |
 | 20-backup.js | 備份、還原、空間管理、回憶書 |
 | 21-nav.js | 外觀設定、選單、分頁、版面排序、拖曳排序 `dragSort()`（區塊順序和行程共用）、換頁手勢 |
-| 22-apps-script-orig.js | 貼到 Google Apps Script 的程式（備份、原圖）、照片原圖存雲端、「有新版」／「更新好了」吊牌 |
+| 21b-replies-nudges.js | 今天日記與照片佇列、日記留言與表情回應、今天頁各種提醒 `setNudge`、禮物點子 |
+| 22-apps-script-orig.js | 貼到 Google Apps Script 的程式（備份、原圖）、照片原圖存雲端與背景預抓 |
+| 22b-book-sync-hug.js | 回憶書、離線與重新連線同步、「有新版」／「更新好了」吊牌、想你彈窗、XP 永久紀錄補寫、這週回顧 |
 | 23-push.js | 手機推播通知 |
 | 24-boot.js | 畫面重繪 `renderAll()`、出錯紀錄、啟動 |
 | 25-firebase.js | 連到 Firebase、即時同步 |

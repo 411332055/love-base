@@ -41,10 +41,7 @@ $("gateForm").addEventListener("submit", (ev) => {
     $("gateMsg").textContent = "請選「寒冰」或「夏夏」，對方才知道是誰寫的";
     return;
   }
-  try {
-    localStorage.setItem(ROOM_KEY, code);
-    localStorage.setItem(NAME_KEY, name);
-  } catch (e) {
+  if (!lsSet(ROOM_KEY, code) || !lsSet(NAME_KEY, name)) {
     $("gateMsg").textContent = "這個瀏覽器不能記住登入資料，可能是無痕模式，請改用一般視窗";
     return;
   }

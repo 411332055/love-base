@@ -87,9 +87,7 @@ function savePhCounts() {
   c.who = myName();
   c.at = Date.now();
   c.newest = photos.reduce((m, p) => (String(p.at || "") > m ? String(p.at) : m), "");
-  try {
-    localStorage.setItem(PH_COUNT_KEY, JSON.stringify(c));
-  } catch (e) {}
+  lsSet(PH_COUNT_KEY, JSON.stringify(c));
 }
 // 某個篩選現在大概有幾張：上次全部讀完時記下的張數，加上之後新傳的（最新 30 張一定都在手機裡）
 function phCountNow(f) {
