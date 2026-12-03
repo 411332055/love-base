@@ -42,9 +42,10 @@
 ## 寫程式的規則
 
 - `src/*.js` 用 Prettier 排版（`.prettierrc`，寬度 120），一行一個敘述。
-- 共用小工具直接用：`addDoc`／`updDoc`／`delDoc`（先更新畫面再背景存檔，失敗自動還原）、`bindForm()`、`savePhoto()`＋`settlePhotos()`、`commit()`、`lsGet`／`lsSet`／`lsDel`、`downloadBlob`、`esc()`／`escLink()`、`toast(文字, 毫秒, {label, fn})`、`celebrate({...})`、`openPop`／`closePop`、`haptic()`、`face(名字, {mood, deco})`（兩個小角色）、`ico("名稱")`（線條圖示）。
+- 共用小工具直接用：`addDoc`／`updDoc`／`delDoc`（先更新畫面再背景存檔，失敗自動還原）、`bindForm()`、`savePhoto()`＋`settlePhotos()`、`commit()`、`lsGet`／`lsSet`（回傳布林值）／`lsDel`／`lsJson`、`downloadBlob`、`esc()`／`escLink()`、`toast(文字, 毫秒, {label, fn})`、`celebrate({...})`、`openPop`／`closePop`、`haptic()`、`face(名字, {mood, deco})`（兩個小角色）、`ico("名稱")`（線條圖示）。
+- 讀寫手機本機暫存一律用 `lsGet`／`lsSet`／`lsDel`／`lsJson`，不要在 `src/01-core.js` 以外直接寫 `localStorage.*`（避免無痕模式或空間滿時當機）。
 - 使用者打的字放進 HTML 一律 `esc()`。刻意不跳脫的 `innerHTML` 那一行要加註解 `// esc-ok: 原因`（自動檢查會擋）。
-- 顏色都用 CSS 變數；淺色、系統深色、手動深色三個區塊都要改；深淺色各看一次。
+- 顏色都用 CSS 變數；淺色、系統深色、手動深色三個區塊都要改（`check.js` 會檢查系統深色和手動深色兩套變數是否完全一致）；深淺色各看一次。
 - 輸入框字體至少 16px（iPhone 會自動放大）；按鈕不要放在 `<label>` 裡；小按鈕可點範圍至少約 44px。
 - 全螢幕的東西都要 `pushState`，讓手機返回鍵能關掉。
 - **效能（這幾輪量出來的教訓）**：
@@ -58,11 +59,12 @@
 
 改完不只要會動，**下一個接手的人（或 AI）要一看就懂、改一個地方不會壞別的地方**。
 
-- **放對地方**：先看 `src/README.md` 對照表，程式放進那個功能的檔案。新功能夠大就開新檔（照編號插進去，同時更新對照表）；一個檔超過約 2000 行就提出要不要拆。
+- **放對地方、文件跟著程式走**：先看 `src/README.md` 對照表，程式放進那個功能的檔案。新功能夠大就開新檔（照編號插進去）；一個檔超過約 2000 行就提出要不要拆。拆檔或改結構時同步更新 `src/README.md` 和 `HANDOFF.md`，不要留著過時的舊說法。
+- **長函式切小塊**：單一函式超過約 150～200 行就把「算資料、畫畫面、綁事件」拆成獨立小函式（同一個檔案內），不要把整大段邏輯塞在一起。
 - **不要複製貼上**：動手前先找有沒有現成的共用工具（上面「寫程式的規則」那串，還有 `dragSort`、`fillDatePicker` 這類）。同一段邏輯要寫第二次，就抽成一個函式兩邊共用。
 - **拿掉功能要拿乾淨**：程式、樣式、測試、文件一起清（`check.js` 會擋沒在用的樣式和函式）。
-- **改原本那條，不要再蓋一條**：CSS 改既有樣式就直接改原本那一行；新樣式放在同功能的區塊，不要一直加在檔案最後；同一個選擇器不要寫兩次。JS 也一樣，不要在後面再包一層去「修正」前面的結果。
-- **名字看得懂**：同一個功能用同一個開頭（大圖 `lb…`、輪播 `show…`、心願 `wish…`、約會 `date…`）；數字取名字放上面當常數（例如 `PH_FULL_EVERY`），不要到處寫看不懂的數字。
+- **改原本那條，不要再蓋一條**：CSS 改既有樣式就直接改原本那一行；新樣式放在同功能的區塊，不要一直加在檔案最後；同一個選擇器不要寫兩次，改到既有區塊若看到重複選擇器且不影響覆蓋順序就順手合併。JS 也一樣，不要在後面再包一層去「修正」前面的結果。
+- **名字看得懂**：同一個功能用同一個開頭（大圖 `lb…`、輪播 `show…`、心願 `wish…`、約會 `date…`）；手感與時間微調數字（長按秒數、滑動門檻、等待毫秒等）取名字放該檔案開頭當常數（例如 `PH_FULL_EVERY`、`PTR_FULL`），不要到處寫看不懂的數字。
 - **寫一行為什麼**：每段功能開頭一行中文註解說它做什麼；繞過瀏覽器怪問題、看起來多此一舉的地方，寫清楚原因和哪一版、哪支手機遇到的，免得被下一個人「整理」掉。
 - **測試共用一套**：新測試一律用 `tools/test/harness.mjs` 的 `phone()`（手機、電腦 `desktop:true`、高密度 `scale:3` 都有），不要自己再寫一套開瀏覽器、塞假資料（v362 就是兩份各寫一套，其中一份漏了跳過慶祝卡片，紀念日那天測試卡住）。每個新功能、每個修過的問題都加一項測試。
 - **回報要講**：如果為了趕時間留下不好維護的地方，回報時老實說，並列進建議讓寒冰決定要不要整理。
@@ -70,13 +72,11 @@
 ## 每次修改都要做
 
 1. 開始前先 `git pull`（Claude 也會推送），推送前再 pull 一次。**pull 出現衝突（CONFLICT）就停下來處理，絕對不要直接 commit**：檔案裡會留下 `<<<<<<<`／`=======`／`>>>>>>>`，推上去網站整個壞掉（v334 發生過，v335 緊急修回）。`app.min.js`、`style.min.css` 的衝突不用手動解，原始檔解完重新 `node tools/build.mjs` 就好；版本號衝突取比較大的再加 1。
-2. **改了 `index.html`、`style.css`、`src/*.js`、`manifest.webmanifest` 或圖示時，版本號要加 1**：`sw.js` 的 `CACHE`（`love-base-v330` → `love-base-v331`），以及 `index.html`、`manifest.webmanifest` 裡所有 `?v=330`，全部一樣。PowerShell：
+2. **改了 `index.html`、`style.css`、`src/*.js`、`manifest.webmanifest` 或圖示時，版本號要加 1**：`sw.js` 的 `CACHE`（`love-base-v373` → `love-base-v374`），以及 `index.html`、`manifest.webmanifest` 裡所有 `?v=373`，全部一樣。請用 Node.js 無 BOM UTF-8 替換（不要用 Windows PowerShell 5.1 的 `Get-Content`／`Set-Content -Encoding utf8`，會把 `sw.js` 的表情符號讀壞並加 BOM 弄壞 `manifest.webmanifest`）：
    ```powershell
-   $o=330; $n=$o+1
-   (Get-Content sw.js) -replace "love-base-v$o","love-base-v$n" | Set-Content sw.js -Encoding utf8
-   foreach($f in "index.html","manifest.webmanifest"){ (Get-Content $f -Raw) -replace "\?v=$o","?v=$n" | Set-Content $f -Encoding utf8 -NoNewline }
+   node -e 'const fs=require("fs"),o=373,n=o+1; for(const [f,a,b] of [["sw.js",`love-base-v${o}`,`love-base-v${n}`],["index.html",`?v=${o}`,`?v=${n}`],["manifest.webmanifest",`?v=${o}`,`?v=${n}`]]) fs.writeFileSync(f,fs.readFileSync(f,"utf8").replaceAll(a,b),"utf8")'
    ```
-   **同時改 `news.json`**：`{"v":新版本號,"text":"這版改了什麼"}`，一句話、15 個字以內、用寒冰看得懂的話。手機跳出「有新版」牌子時小字會寫這句，更新完也會說「更新好了：這句」。
+   **同時改 `news.json`**：`{"v":新版本號,"text":"這版改了什麼"}`，一句話、15 個字以內、用寒冰看得懂的話（`check.js` 會檢查版本號有沒有同步）。手機跳出「有新版」牌子時小字會寫這句，更新完也會說「更新好了：這句」。
 3. 跑建置和檢查（第一次要先裝工具，見下面「本機環境」）：
    ```
    node tools/build.mjs
