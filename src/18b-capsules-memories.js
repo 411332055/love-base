@@ -384,11 +384,10 @@ function smoothPath(P) {
   }
   return s;
 }
-function renderChart() {
-  const box = $("hChart"),
-    t = today(),
-    fmt = (d) => d.getMonth() + 1 + "/" + d.getDate();
-  const happyByDay = new Map();
+// 整理幸福指數曲線要畫的點（超過 60 天改每週平均）
+function chartPoints() {
+  const t = today(),
+    happyByDay = new Map();
   entries.forEach((e) => {
     if (!e.happy) return;
     if (!happyByDay.has(e.date)) happyByDay.set(e.date, []);
@@ -414,12 +413,53 @@ function renderChart() {
       wk.get(w).vs.push(...v);
     }
     pts = [...wk.entries()].map(([w, o]) => ({ i: w * 7 + 3, d: o.d, v: avg(o.vs), week: true }));
-  } else
+  } else {
     for (let k = 0; k < nDays; k++) {
       const d = addDays(start, k),
         v = happyByDay.get(key(d));
       if (v) pts.push({ i: k, d, v: avg(v) });
     }
+  }
+  return { pts, nDays, weekly, start, avg };
+}
+// 手指在幸福指數曲線上左右滑（或滑鼠移過去），顯示那天的分數；點提示跳到那一天
+function bindChartPick(box, W, pts, P, x, fmt) {
+  const svg = box.querySelector("svg"),
+    tip = box.querySelector(".tip");
+  let picked = null;
+  const pick = (ev) => {
+    const r = svg.getBoundingClientRect(),
+      px = ((ev.clientX - r.left) / r.width) * W;
+    const p = pts.reduce((a, b) => (Math.abs(x(b.i) - px) < Math.abs(x(a.i) - px) ? b : a));
+    if (p === picked) return;
+    if (picked) sliderTick();
+    picked = p;
+    const n = pts.indexOf(p),
+      v = Math.round(p.v * 10) / 10;
+    tip.innerHTML = `${fmt(p.d)}${p.week ? " 那週" : ""} · 幸福指數 ${v}${ico("chevR")}`;
+    tip.classList.remove("hint");
+    svg.querySelectorAll(".dot").forEach((c) => c.classList.toggle("sel", +c.dataset.n === n));
+    // 提示框跟著點走，但不超出卡片
+    const bw = box.clientWidth,
+      tw = tip.offsetWidth,
+      cx = (P[n][0] / W) * bw;
+    tip.style.left = Math.min(bw - tw / 2, Math.max(tw / 2, cx)) + "px";
+  };
+  svg.onpointerdown = (ev) => {
+    pick(ev);
+    try {
+      svg.setPointerCapture(ev.pointerId);
+    } catch (e) {}
+  };
+  svg.onpointermove = pick;
+  tip.onclick = () => {
+    if (picked) openDay(key(picked.d));
+  };
+}
+function renderChart() {
+  const box = $("hChart"),
+    fmt = (d) => d.getMonth() + 1 + "/" + d.getDate(),
+    { pts, nDays, weekly, start, avg } = chartPoints();
   $("hTitle").textContent = weekly ? "幸福指數 · 每週平均" : "幸福指數";
   $("hMean").textContent = "";
   if (pts.length < 2) {
@@ -475,39 +515,7 @@ function renderChart() {
       )
       .join("") +
     `</svg><button type="button" class="tip hint">${ico("pointer")}在曲線上左右滑，看每一天</button>`;
-  const svg = box.querySelector("svg"),
-    tip = box.querySelector(".tip");
-  // 手指在曲線上左右滑（或滑鼠移過去），經過哪一天就顯示那天的分數；點提示就跳到月曆的那一天
-  let picked = null;
-  const pick = (ev) => {
-    const r = svg.getBoundingClientRect(),
-      px = ((ev.clientX - r.left) / r.width) * W;
-    const p = pts.reduce((a, b) => (Math.abs(x(b.i) - px) < Math.abs(x(a.i) - px) ? b : a));
-    if (p === picked) return;
-    if (picked) sliderTick();
-    picked = p;
-    const n = pts.indexOf(p),
-      v = Math.round(p.v * 10) / 10;
-    tip.innerHTML = `${fmt(p.d)}${p.week ? " 那週" : ""} · 幸福指數 ${v}${ico("chevR")}`;
-    tip.classList.remove("hint");
-    svg.querySelectorAll(".dot").forEach((c) => c.classList.toggle("sel", +c.dataset.n === n));
-    // 提示框跟著點走，但不超出卡片
-    const bw = box.clientWidth,
-      tw = tip.offsetWidth,
-      cx = (P[n][0] / W) * bw;
-    tip.style.left = Math.min(bw - tw / 2, Math.max(tw / 2, cx)) + "px";
-  };
-  svg.onpointerdown = (ev) => {
-    pick(ev);
-    try {
-      svg.setPointerCapture(ev.pointerId);
-    } catch (e) {}
-  };
-  svg.onpointermove = pick;
-  tip.onclick = () => {
-    if (!picked) return;
-    openDay(key(picked.d));
-  };
+  bindChartPick(box, W, pts, P, x, fmt);
 }
 // 月度回顧的數字：卡片捲到畫面上時從 0 數上去（換月份也重數一次）
 let statIO = null;
@@ -801,8 +809,8 @@ function openCapsule() {
 }
 $("capBtn").onclick = openCapsule;
 
-function drawGacha() {
-  sliderTick();
+// 收集「抽一個回憶」的候選卡片（日記、照片、抽題、完成的心願、每週回顧、已開啟膠囊）
+function gachaPool() {
   const pool = [],
     tk = key(today()),
     jumpBtn = (d) =>
@@ -911,6 +919,11 @@ function drawGacha() {
         ),
       });
     });
+  return pool;
+}
+function drawGacha() {
+  sliderTick();
+  const pool = gachaPool();
   if (!pool.length) {
     $("gachaBox").innerHTML = '<div class="empty">還沒有足夠的回憶可以抽，先去傳張照片或答一題抽題吧！</div>';
     return;

@@ -5,7 +5,7 @@
 
 - 功能和使用方式：`README.md`
 - 來龍去脈、每一種資料的欄位、每個功能的程式位置、介面設計規則、每一版改了什麼：`HANDOFF.md`（動手前先讀最上面的「零、目前狀態」，再查需要的段落）
-- 目前版本：看 `sw.js` 第 2 行（2026-12-03 是 v375）
+- 目前版本：看 `sw.js` 第 2 行（2026-12-03 是 v376）
 
 ## 怎麼跟使用者合作（寒冰一路調出來的習慣）
 
@@ -72,11 +72,11 @@
 ## 每次修改都要做
 
 1. 開始前先 `git pull`（Claude 也會推送），推送前再 pull 一次。**pull 出現衝突（CONFLICT）就停下來處理，絕對不要直接 commit**：檔案裡會留下 `<<<<<<<`／`=======`／`>>>>>>>`，推上去網站整個壞掉（v334 發生過，v335 緊急修回）。`app.min.js`、`style.min.css` 的衝突不用手動解，原始檔解完重新 `node tools/build.mjs` 就好；版本號衝突取比較大的再加 1。
-2. **改了 `index.html`、`style.css`、`src/*.js`、`manifest.webmanifest` 或圖示時，版本號要加 1**：`sw.js` 的 `CACHE`（`love-base-v373` → `love-base-v374`），以及 `index.html`、`manifest.webmanifest` 裡所有 `?v=373`，全部一樣。請用 Node.js 無 BOM UTF-8 替換（不要用 Windows PowerShell 5.1 的 `Get-Content`／`Set-Content -Encoding utf8`，會把 `sw.js` 的表情符號讀壞並加 BOM 弄壞 `manifest.webmanifest`）：
+2. **改了 `index.html`、`style.css`、`src/*.js`、`manifest.webmanifest` 或圖示時，版本號要加 1**：直接跑一鍵工具（會用無 BOM UTF-8 一次更新 `sw.js`、`index.html`、`manifest.webmanifest`、`news.json`、`GEMINI.md`、`HANDOFF.md`，不要用 Windows PowerShell 5.1 的 `Set-Content -Encoding utf8`，會把 `sw.js` 表情符號弄壞並加 BOM）：
    ```powershell
-   node -e 'const fs=require("fs"),o=373,n=o+1; for(const [f,a,b] of [["sw.js",`love-base-v${o}`,`love-base-v${n}`],["index.html",`?v=${o}`,`?v=${n}`],["manifest.webmanifest",`?v=${o}`,`?v=${n}`]]) fs.writeFileSync(f,fs.readFileSync(f,"utf8").replaceAll(a,b),"utf8")'
+   node tools/bump.mjs "這版改了什麼（15字以內）"
    ```
-   **同時改 `news.json`**：`{"v":新版本號,"text":"這版改了什麼"}`，一句話、15 個字以內、用寒冰看得懂的話（`check.js` 會檢查版本號有沒有同步）。手機跳出「有新版」牌子時小字會寫這句，更新完也會說「更新好了：這句」。
+   新版說明一句話、15 個字以內、用寒冰看得懂的話（`check.js` 會檢查版本號有沒有同步）。手機跳出「有新版」牌子時小字會寫這句，更新完也會說「更新好了：這句」。
 3. 跑建置和檢查（第一次要先裝工具，見下面「本機環境」）：
    ```
    node tools/build.mjs

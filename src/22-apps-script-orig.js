@@ -247,10 +247,29 @@ function doPost(e) {
 }
 `;
 
+// 設定頁最下面顯示版本號，點一下可展開看這版改了什麼（共用 whatsNew 讀 news.json）
 if ($("appVer")) {
   const s = document.querySelector('script[src*="app"][src*="?v="]');
   const m = s && s.getAttribute("src").match(/\?v=(\d+)/);
-  if (m) $("appVer").textContent = "目前版本 v" + m[1];
+  if (m) {
+    const ver = m[1],
+      box = $("appVer");
+    box.innerHTML =
+      `<button type="button" class="ver-btn" aria-expanded="false">目前版本 v${ver}${ico("chevR")}</button>` +
+      `<span class="ver-note" hidden></span>`;
+    const btn = box.querySelector(".ver-btn"),
+      note = box.querySelector(".ver-note");
+    btn.onclick = async () => {
+      const open = note.hidden;
+      note.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      if (!open || note.dataset.loaded) return;
+      note.textContent = "讀取中…";
+      const t = await whatsNew();
+      note.textContent = t ? `v${ver}：${t}` : "目前離線，連上網路再看看這版改了什麼";
+      if (t) note.dataset.loaded = "1";
+    };
+  }
 }
 async function copyText(text) {
   try {

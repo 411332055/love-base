@@ -640,7 +640,11 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .diary-sec-head .sub{margin:0;font-size:12.5px}
 #hugState,#todayPhotos{display:flex;flex-direction:column;gap:8px}
 #dNew{align-self:flex-start}
-#appVer{text-align:center;font-size:12.5px;margin:4px 0 0}
+#appVer{text-align:center;font-size:12.5px;margin:4px 0 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ver-btn{background:none;border:0;color:var(--muted);font:inherit;min-height:44px;padding:0 12px;display:inline-flex;align-items:center;gap:2px;cursor:pointer;border-radius:99px;-webkit-tap-highlight-color:transparent}
+.ver-btn svg.ic{width:13px;height:13px;margin:0;transition:transform .2s ease}
+.ver-btn[aria-expanded="true"] svg.ic{transform:rotate(90deg)}
+.ver-note{font-size:12.5px;color:var(--fg);background:var(--sunk);border:.5px solid var(--line);border-radius:12px;padding:6px 12px;max-width:26em;line-height:1.5}
 #gateMsg{color:var(--pink)}
 
 /* 提示合併成一張卡；照片格縮小 */
@@ -1366,7 +1370,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 @media not ((hover:hover) and (pointer:fine)){.reply-del{display:none}}
 .cal-future{display:flex;flex-direction:column;align-items:center;gap:12px}
 /* 過關紀錄：回答下面的表情 */
-.ans-react{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}
+.ans-react{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;white-space:normal}
 .ans-react .react-btn{padding:2px 8px;font-size:12.5px;position:relative;z-index:2}
 .cal-future .btn svg.ic{color:currentColor}
 /* 「每次打開」從背景回來：離開時先蓋上開場畫面（暫停），回來才從頭播 */

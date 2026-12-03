@@ -141,12 +141,24 @@ try {
   else ok("壓縮版（app.min.js、style.min.css）跟原始檔一致");
 }
 
-// 5. 程式排版（src/ 裡每一個檔案）
-try {
-  execSync("npx --yes prettier@3 --check src/*.js", { stdio: "pipe" });
-  ok(`程式排版正確（src/ 的 ${SRC.length} 個檔案）`);
-} catch (e) {
-  fail("src/ 裡有檔案排版跟 .prettierrc 不一致，請執行 npx prettier --write src/*.js\n" + String(e.stdout || "").slice(0, 400));
+// 5. 程式排版（src/ 裡每一個檔案；優先用本機快取，離線也能跑，沒有才連網）
+{
+  const runFmt = () => {
+    for (const cmd of ["npx --no-install prettier --check src/*.js", "npx --offline prettier@3 --check src/*.js", "npx --yes prettier@3 --check src/*.js"]) {
+      try {
+        execSync(cmd, { stdio: "pipe" });
+        return { ok: true };
+      } catch (e) {
+        const out = String(e.stdout || "") + String(e.stderr || "");
+        // 真的找到檔案排版不對就直接回報，不用再試下一個指令
+        if (/Code style issues found/i.test(out)) return { ok: false, out };
+      }
+    }
+    return { ok: false, out: "無法執行 prettier（請確認網路或本機已安裝 prettier）" };
+  };
+  const r = runFmt();
+  if (r.ok) ok(`程式排版正確（src/ 的 ${SRC.length} 個檔案）`);
+  else fail("src/ 裡有檔案排版跟 .prettierrc 不一致，請執行 npx prettier --write src/*.js\n" + r.out.slice(0, 400));
 }
 
 // 6. 不能把暗號寫進公開的 repo（任何人都看得到，刪掉也還留在歷史紀錄裡）

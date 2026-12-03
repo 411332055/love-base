@@ -1,3 +1,6 @@
 node_modules
 node_modules/
 tools/test/snap/
+agy-run.bat
+agy-task.md
+debug.log

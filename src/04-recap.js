@@ -241,6 +241,25 @@ function recapPages(d) {
   });
   return P;
 }
+// 挑出最多三張代表照片並載入（優先最幸福那天的、有寫一句話的）
+async function recapPickImgs(d) {
+  const score = (p) => (d.best && p.date === d.best.date ? 2 : 0) + (p.cap ? 1 : 0),
+    pics = [...d.photos]
+      .sort((x, y) => score(y) - score(x) || String(y.at || y.date).localeCompare(String(x.at || x.date)))
+      .slice(0, 3);
+  const imgs = await Promise.all(
+    pics.map(
+      (p) =>
+        new Promise((res) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = () => res(null);
+          im.src = picCache.get(p.id) || p.th;
+        }),
+    ),
+  );
+  return imgs.filter(Boolean);
+}
 // 41：回顧存成一張圖（IG 限時動態的 1080×1920）：標題、日期、四個數字、對方最幸福的一天、幾張照片
 async function saveRecapImage(d) {
   const W = 1080,
@@ -322,24 +341,7 @@ async function saveRecapImage(d) {
     }
     y += 300;
   }
-  // 最多三張照片，切成正方形
-  // 照片優先挑：最幸福那天的、有寫一句話的，其他的照時間補滿三張
-  const score = (p) => (d.best && p.date === d.best.date ? 2 : 0) + (p.cap ? 1 : 0),
-    pics = [...d.photos]
-      .sort((x, y) => score(y) - score(x) || String(y.at || y.date).localeCompare(String(x.at || x.date)))
-      .slice(0, 3);
-  const imgs = await Promise.all(
-    pics.map(
-      (p) =>
-        new Promise((res) => {
-          const im = new Image();
-          im.onload = () => res(im);
-          im.onerror = () => res(null);
-          im.src = picCache.get(p.id) || p.th;
-        }),
-    ),
-  );
-  const ok = imgs.filter(Boolean),
+  const ok = await recapPickImgs(d),
     S = 280,
     gap = 30,
     x0 = (W - (ok.length * S + (ok.length - 1) * gap)) / 2;

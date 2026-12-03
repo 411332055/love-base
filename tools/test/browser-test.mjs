@@ -200,6 +200,16 @@ for (const [theme, width] of [
       })
     : 99;
   revDiff <= 1 ? ok("抽題兩個人回答開頭左邊對齊") : fail(`抽題兩個人回答沒對齊（差 ${Math.round(revDiff)}px）`);
+  // 揭曉後可以直接在今日抽題的對方回答上按表情貼圖
+  const hasRevReact = await page.locator("#reveal [data-reactmore]").count();
+  if (hasRevReact) {
+    await page.click("#reveal [data-reactmore]");
+    await page.waitForTimeout(200);
+    await page.click(".react-pick button");
+    await page.waitForTimeout(300);
+  }
+  const revReactOk = await page.locator("#reveal .ans-react .react-btn.on").count();
+  revReactOk ? ok("今日抽題揭曉可直接按表情貼圖") : fail("今日抽題揭曉沒出現表情貼圖或按了沒反應");
 
   // 過關紀錄搜尋標亮關鍵字＋一鍵清除
   await page.evaluate(() => (document.getElementById("lSearch").closest("details").open = true));
@@ -758,6 +768,12 @@ for (const [theme, width] of [
   }
 
   await go(page, "tools");
+  // 設定頁最下面的版本號點一下能展開看這版改了什麼
+  await page.click("#appVer .ver-btn");
+  await page.waitForTimeout(300);
+  const verNote = await page.$eval("#appVer .ver-note", (el) => (el.hidden ? "" : el.textContent.trim())).catch(() => "");
+  /^v\d+：.+/.test(verNote) ? ok("設定頁點版本號可展開新版說明") : fail(`設定頁點版本號沒顯示說明（${verNote}）`);
+  await page.click("#appVer .ver-btn");
   await page.evaluate(() => (document.getElementById("bkBox").open = true));
   await page.waitForTimeout(300);
   const month = keyOf(new Date(Date.now() - 864e5)).slice(0, 7);

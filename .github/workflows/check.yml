@@ -7,10 +7,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       # 給檢查用真的暗號比對 repo 裡每個檔案，抓「不小心把暗號寫進去」（只會印檔名，GitHub 也會把它遮掉）
@@ -21,15 +21,15 @@ jobs:
   browser-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm i --no-save --no-package-lock playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: SHOTS=shots SHOTS_LOG=1 node tools/test/browser-test.mjs
       # 測試畫面存成圖，在 GitHub 這次檢查的頁面最下面「Artifacts」可以下載（Android 版）
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: 截圖-android
@@ -39,14 +39,14 @@ jobs:
   browser-test-iphone:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm i --no-save --no-package-lock playwright@1.63.0
       - run: npx playwright install --with-deps webkit
       - run: BROWSER=webkit SHOTS=shots SHOTS_LOG=1 node tools/test/browser-test.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: 截圖-iphone

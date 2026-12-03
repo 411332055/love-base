@@ -297,3 +297,9 @@
 - 寒冰截圖：今日抽題揭曉時，上面「寒冰（我）」5 個字、下面「夏夏」2 個字，造成兩個人的回答文字開頭沒有對齊（不像下面過關紀錄有對齊）。
 - 修法：`src/16-draw.js` 把回答文字包進獨立 `<span>`；`style.css` 的 `.reveal .rev-row>span` 改用兩欄 grid（`5.2em 1fr`，間距 `8px`），讓名字欄固定寬度，兩個人的回答開頭和多行折行都自動對齊。
 - 測試：`browser-test.mjs` 新增驗證抽題揭曉後兩列回答的左邊位置差 ≤ 1px。
+
+### v376（2026-12-03）抽題揭曉按表情、設定頁看新版說明與開發工具升級
+- **今日抽題揭曉可直接按表情**：`src/16-draw.js` 在揭曉（`over`）後的回答框共用 `ansReacts(a)`，看到對方答案當下就能直接點愛心／笑哭互動，與過關紀錄同步。
+- **設定頁版本號點一下看這版改了什麼**：`src/22-apps-script-orig.js` 把 `#appVer` 改成可點擊的 44px 置中按鈕，共用 `whatsNew()` 展開 `.ver-note` 顯示 `news.json` 的新版說明。
+- **開發與自動檢查工具**：新增一鍵安全換版工具 `tools/bump.mjs`（無 BOM UTF-8 同步更新 `sw.js`、`index.html`、`manifest.webmanifest`、`news.json`、`GEMINI.md`、`HANDOFF.md`）；`tools/check.js` 排版檢查改為優先使用本機快取、離線也能跑；`.github/workflows/check.yml` 與 `remind.yml` 升級到 `checkout@v5`、`setup-node@v5`、`upload-artifact@v6` 消除 Node 20 棄用警告。
+- **程式維護收尾**：把 `renderChart()`、`drawGacha()`、`saveRecapImage()` 拆出輔助函式（`chartPoints`／`bindChartPick`、`gachaPool`、`recapPickImgs`），並把本機暫存檔加進 `.gitignore`。
