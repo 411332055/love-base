@@ -24,7 +24,7 @@ function ptrInitDom() {
       `<i class="ptr-r r1"></i><i class="ptr-r r2"></i><i class="ptr-r r3"></i><i class="ptr-r r4"></i>` +
       `<div class="ptr-p p1"></div><div class="ptr-p p2"></div>` +
       `<div class="ptr-h"><svg viewBox="0 0 24 24"><path class="hb" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>` +
-      `<svg class="hfill" viewBox="0 0 24 24"><path class="hf" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></div>`; // esc-ok: 自己畫的角色和固定圖形
+      `<span class="hclip"><svg class="hfill" viewBox="0 0 24 24"><path class="hf" d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></span></div>`; // esc-ok: 自己畫的角色和固定圖形
     document.body.append(el);
   }
   const p1 = el.querySelector(".p1"),
@@ -41,7 +41,18 @@ function ptrInitDom() {
       }
       return r;
     });
-  return { el, p1, p2, r1, r2, r3, r4, heart: el.querySelector(".ptr-h"), fill: el.querySelector(".hfill") };
+  return {
+    el,
+    p1,
+    p2,
+    r1,
+    r2,
+    r3,
+    r4,
+    heart: el.querySelector(".ptr-h"),
+    hclip: el.querySelector(".hclip"),
+    fill: el.querySelector(".hfill"),
+  };
 }
 // 量「有新版」牌子兩條繩子在畫面上的位置（跟 style.css 的 .update-bar::before/::after 一樣：左右 22%、往上 90px）
 function ptrMeasureUb(r1, lastWd) {
@@ -81,7 +92,7 @@ function ptrBurstHearts(heart) {
 function bindPull() {
   const R = document.documentElement,
     wrap = document.querySelector(".wrap"),
-    { el, p1, p2, r1, r2, r3, r4, heart, fill } = ptrInitDom();
+    { el, p1, p2, r1, r2, r3, r4, heart, hclip, fill } = ptrInitDom();
   // 三種表情先畫好、拉的時候只切換（不在拉的途中重畫角色）；等手機有空再畫，真的要用到前還沒畫就當場畫
   const moods = (n) =>
     ["normal", "excited", "love"].map((m) => `<span class="pm pm-${m}">${face(n, { mood: m })}</span>`).join("");
@@ -103,7 +114,6 @@ function bindPull() {
     m = 0, // 1 = 吊在牌子的繩子上，0 = 一般的樣子（中間兩條）；換版本前會慢慢變回 0
     calm = 0, // 換版本前讓搖晃慢慢停下來（新頁面從不晃的樣子接著開始）
     scroll0 = 0, // 開始拉的時候頁面捲到哪
-    ubLive = false, // 牌子正在收起來：每一格重新量牌子在哪，繩子跟著它（不會穿過牌子）
     lowK = 1, // 下段繩子（小人到牌子）還剩多少：牌子收起來時一起往上收
     loading = false, // 放開後正在更新：吊在半空中晃、愛心當讀取中
     force = "", // 指定表情（更新完的愛心眼、沒網路的難過臉）
@@ -141,10 +151,7 @@ function bindPull() {
       hp = loading ? 1 : Math.max(0, (p - 0.3) / 0.7),
       lean = p > 0.45 ? (p - 0.45) * 40 : 0, // 拉過一半兩個人轉向對方
       g = ub && m > 0 ? ub : null;
-    if (g && ubLive) {
-      const bar = $("updateBar");
-      if (bar && !bar.hidden) g.top = bar.getBoundingClientRect().top + 1 - g.st - (last.wd || 0) + scrollY - g.sy0;
-    }
+    // 改純 transform 收起牌子後，牌子高度不變、不需要每格呼叫 getBoundingClientRect() 強制重排
     // 拉到一半改成往上滑、頁面捲動了：牌子和空隙跟著頁面往上跑，小人和繩子也要跟著（不然會留在原地穿過牌子）
     const sc = busy ? 0 : scrollY - (g ? g.sy0 : scroll0),
       y = d - 58 - sc; // 角色吊在被拉開的空隙裡（頁面整個往下移 d）
@@ -177,9 +184,14 @@ function bindPull() {
     rope("r4", r4, x2, fy, x2 + (a2 - x2) * low, fy + (sy - fy) * low);
     set("r3o", r3, "opacity", low > 0.02 ? "1" : "0");
     set("r4o", r4, "opacity", low > 0.02 ? "1" : "0");
-    heart.style.transform = `translate3d(${((x1 + x2) / 2).toFixed(1)}px,${y + 6}px,0) translate(-50%,0) scale(${(0.35 + 0.65 * hp).toFixed(3)})`;
+    heart.style.transform = `translate3d(${((x1 + x2) / 2).toFixed(1)}px,${(y + 6).toFixed(1)}px,0) translate(-50%,0) scale(${(0.35 + 0.65 * hp).toFixed(3)})`;
     set("ho", heart, "opacity", p > 0.3 ? "1" : "0");
-    set("hf", fill, "clipPath", `inset(${(100 - 100 * hp).toFixed(1)}% 0 0 0)`);
+    // 愛心填滿：外框往下移、裡面愛心反向往上移（純 GPU transform，完全不重繪）
+    const pct = (100 - 100 * hp).toFixed(1);
+    if (hclip) {
+      set("hc", hclip, "transform", `translate3d(0,${pct}%,0)`);
+      set("hf", fill, "transform", `translate3d(0,-${pct}%,0)`);
+    } else set("hf", fill, "clipPath", `inset(${pct}% 0 0 0)`);
     // 直接改 .wrap 本身（改根元素的變數會讓整頁每一格都重算樣式，很卡）
     set("w", wrap, "transform", d > 0.5 ? `translate3d(0,${d.toFixed(1)}px,0)` : "");
     last.wd = d > 0.5 ? d : 0;
@@ -222,7 +234,6 @@ function bindPull() {
     }
     if (on && !ub) {
       lowK = 1;
-      ubLive = false;
       ub = ptrMeasureUb(r1, last.wd);
       m = ub ? 1 : 0;
     }
@@ -272,7 +283,7 @@ function bindPull() {
     busy = false;
     window.__ptrDone = ok;
   };
-  // 2. 收尾：愛心炸開、變愛心眼、被彈上去；動畫跑完才做 after（重畫畫面、說一聲）
+  // 2. 收尾：愛心炸開、變愛心眼、俐落彈出頂端；畫完最後一格再交給下一格跑 after（不搶主執行緒）
   const flyAway = (after) => {
     cancelAnimationFrame(raf);
     raf = 0;
@@ -282,9 +293,9 @@ function bindPull() {
     haptic(18);
     ptrBurstHearts(heart);
     el.classList.add("fly");
-    spring(-140, () => {
+    spring(-90, () => {
       finish(1);
-      after && after();
+      if (after) requestAnimationFrame(after);
     });
   };
   // 有新版本：吊著晃一下就重新載入；新頁面一打開會接著從「吊著」開始，然後彈上去（換版本也是同一段動畫）
@@ -299,7 +310,6 @@ function bindPull() {
     const t0 = performance.now(),
       m0 = m;
     calm = t0 + 150;
-    ubLive = true;
     const back = (now) => {
       lowK = 1 - Math.min(1, (now - t0) / 280); // 跟牌子縮掉同一段時間
       const t = Math.min(1, Math.max(0, (now - t0 - 120) / 480));

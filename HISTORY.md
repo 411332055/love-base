@@ -314,3 +314,8 @@
 - **約會一鍵複製文字行程表**：`src/18-dates.js` 新增 `dateShareText(d)`，把日期、標題、時間區間、每站時間／交通／待多久／備註／地圖連結與整天路線整理成好讀的純文字；約會卡底部加上「複製行程」鈕（`[data-copydate]`），共用 `copyText()` 一鍵複製貼到 LINE。
 - **抽題等對方回答的小角色小劇場**：`src/16-draw.js` 新增 `drawWaitHtml(mine)`，當剛好一個人答完、等另一人揭曉時，顯示兩個小角色加對話氣泡與浮動小點（只動 `transform`/`opacity` 省電），兩人都答完自動收起換成揭曉回答框。
 - **測試**：`browser-test.mjs` 新增驗證約會複製行程文字、抽題等待小劇場出現與揭曉後收起。
+
+### v379（2026-12-04）下拉刷新與更新動畫更滑順
+- **消除重排與重繪**：`style.css` 把「有新版」吊牌收起動畫（`ubOut`）改成純 GPU 的 `transform`＋`opacity`（不再每格改 `max-height`/`padding`/`margin`），同時拿掉 `src/12-pull-refresh.js` 更新中每格呼叫 `getBoundingClientRect()` 的強制同步重排。
+- **表情與愛心純 GPU 合成**：小角色三種表情（`.ptr-p .pm`）改用 `opacity`＋`visibility` 疊放切換（原本用 `display:none/block` 拉過門檻會重排）；愛心由下往上填滿改用雙層反向 `translate3d`（`.hclip`/`.hfill`）取代每格重繪的 `clip-path`。
+- **彈回更俐落**：`flyAway()` 彈出距離調緊為 `-90`，並把收尾的 `renderAll()` 放到下一格 `requestAnimationFrame`，不跟動畫尾段搶時間。
