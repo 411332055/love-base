@@ -806,6 +806,7 @@ a.lnk{color:var(--pink);text-decoration:underline;text-underline-offset:2px;over
 .wish-extra:empty{display:none}
 .wish-extra .cat-pick,.wish-extra .date-choose{margin-top:8px}
 .wish .cat-pick .del{color:#ff6b8a}
+.wish-extra .inline-edit{width:100%;margin-top:8px}
 /* 從地圖鈕出去再回來：問「找到地方了嗎？」 */
 .map-back{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;margin-top:8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--cat-go) 10%,transparent);font-size:12.5px;color:var(--muted)}
 .map-back>svg.ic{width:16px;height:16px;margin:0;color:var(--cat-go)}
@@ -906,12 +907,16 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .tl{--tc:46px}
 .tl.no-t{--tc:0px}
 .tl li{position:relative;display:grid;grid-template-columns:calc(var(--tc) + 16px) 1fr auto;align-items:start;column-gap:10px;min-height:46px;padding:10px 0}
-.tl li::before{content:"";position:absolute;left:calc(var(--tc) + 8px);top:18px;width:10px;height:10px;border-radius:50%;background:var(--plan);box-shadow:0 0 0 3px color-mix(in srgb,var(--plan) 20%,transparent);z-index:1}
+/* 圓點畫在站名旁邊（跟著站名走：上面的交通選單打開變高，圓點也不會跑到選單旁邊）；線畫在整列 */
+.tl .stop-x{position:relative;pointer-events:none} /* 點站名＝點整列（下面的 .tl-hit 打開編輯）；裡面的連結照樣能點 */
+.tl .stop-x a{pointer-events:auto}
+.tl .stop-x::before{content:"";position:absolute;left:-18px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--plan);box-shadow:0 0 0 3px color-mix(in srgb,var(--plan) 20%,transparent);z-index:1}
 .tl li::after{content:"";position:absolute;left:calc(var(--tc) + 12px);top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--plan) 25%,transparent)}
 .tl li:first-child::after{top:18px}
-.tl li:last-child::after{bottom:auto;height:18px}
-.tl li:only-child::after,.tl li:first-child:last-child::after{display:none}
-.tl li:only-child::after{display:none}
+/* 最後一站：線只畫到圓點（從站名往上畫，超出這一列的剪掉） */
+.tl li:last-child::after{display:none}
+.tl li:last-child:not(:first-child){overflow:hidden}
+.tl li:last-child:not(:first-child) .stop-x::after{content:"";position:absolute;left:-14px;bottom:calc(100% - 8px);height:100vh;width:2px;background:color-mix(in srgb,var(--plan) 25%,transparent)}
 .tl-t{font-size:13px;font-weight:700;color:var(--plan);font-variant-numeric:tabular-nums;text-align:right;line-height:22px;padding-right:16px;white-space:nowrap}
 .stop-x{min-width:0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
 .tl-t.est{color:var(--muted);font-weight:600}
@@ -924,7 +929,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 /* 點一站就展開編輯（整列都可以點，📍 在上面一層所以還是可以直接開地圖） */
 .tl-hit{position:absolute;inset:0;border:0;background:transparent;border-radius:12px;cursor:pointer;padding:0}
 .tl.edit li.open{background:var(--sunk);border-radius:12px;margin:0 -8px;padding-left:8px;padding-right:8px}
-.tl.edit li.open::before{left:calc(var(--tc) + 16px)}
 .tl.edit li.open::after{left:calc(var(--tc) + 20px)}
 .tl-edit{display:none;grid-column:2/-1;flex-wrap:wrap;gap:6px;padding:8px 0 4px;position:relative;z-index:1}
 .tl li.open .tl-edit{display:flex}
@@ -953,6 +957,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 /* 回憶扭蛋機：畫面正中間的浮動卡片 */
 .pop-wrap{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:20px;background:rgba(10,5,10,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s ease}
 .pop-wrap.show{opacity:1}
+/* 關到一半（淡出那 0.26 秒）不擋手指：關掉後馬上點下面的東西也點得到 */
+.pop-wrap.closing{pointer-events:none}
 .pop-card{width:min(420px,100%);max-height:min(78vh,640px);overflow:auto;display:flex;flex-direction:column;gap:12px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:24px;padding:16px 16px 18px;box-shadow:var(--card-shadow),0 24px 60px -20px rgba(0,0,0,.5);transform:translateY(14px) scale(.96);transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
 .pop-wrap.show .pop-card{transform:none}
 .pop-card h3{margin:0}
@@ -1532,7 +1538,6 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .stop-editor label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
 .stop-editor input,.stop-editor textarea{font-size:16px;padding:8px 11px;font-weight:400;color:var(--text)}
 .stop-editor textarea{resize:vertical;min-height:70px;line-height:1.5}
-.stop-editor select{font-size:16px;padding:8px 11px;font-weight:400;color:var(--text);width:auto;justify-self:start}
 .se-acts{display:flex;gap:8px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tabbar a[aria-current="true"],.todo .row.between .num){color:color-mix(in srgb,var(--pink) 72%,#fff)}}
 
@@ -2090,8 +2095,6 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .tl li.has-leg{grid-template-rows:auto auto}
 .tl li.has-leg>.tl-leg{grid-column:2/-1;grid-row:1;margin:-2px 0 8px}
 .tl li.has-leg>.tl-t,.tl li.has-leg>.stop-x,.tl li.has-leg>.stop-map,.tl li.has-leg>.tl-grip{grid-row:2}
-.tl li.has-leg::before{top:52px}
-.tl li.has-leg:last-child::after{height:52px}
 .tl-leg{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px}
 .tl-leg.ro{color:var(--muted);font-weight:600;gap:4px}
 .tl-leg svg.ic{width:16px;height:16px;margin:0}
@@ -2099,18 +2102,23 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .leg-btn{border:1px dashed color-mix(in srgb,var(--plan) 45%,var(--line));background:transparent;color:var(--muted)}
 .leg-btn.on{border-style:solid;color:var(--plan);background:color-mix(in srgb,var(--plan) 10%,transparent)}
 .leg-nav{border:0;background:color-mix(in srgb,var(--plan) 12%,transparent);color:var(--plan)}
-.leg-pick{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.leg-pick{display:grid;gap:6px;width:100%}
+.leg-row{display:flex;flex-wrap:wrap;gap:6px}
+/* 時間長度：「□ 小時 □ 分」 */
+.dur{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
+.dur input{width:64px;font-size:16px;padding:6px 8px;text-align:center;font-weight:400;color:var(--text)}
+.se-dur{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.leg-sub{font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
 .leg-pick[hidden]{display:none}
 .leg-pick button{border:1px solid var(--line);background:var(--sunk);color:var(--fg)}
 .leg-pick button[aria-pressed="true"]{border-color:var(--plan);color:var(--plan);background:color-mix(in srgb,var(--plan) 12%,var(--sunk))}
 .tl.edit li{grid-template-columns:calc(var(--tc) + 16px) 1fr auto 34px}
-.tl.edit li.has-leg::before{top:52px}
 .tl-grip{position:relative;z-index:2;align-self:center;display:grid;place-items:center;width:34px;height:44px;margin:-10px -6px -10px 0;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 .tl-grip svg.ic{width:18px;height:18px;margin:0}
 .tl.dragging>li{transition:transform .18s cubic-bezier(.22,1,.36,1)}
 .tl>li.lifting{z-index:3;transition:none;background:var(--surface);border-radius:12px;box-shadow:0 10px 24px -8px rgba(0,0,0,.45)}
 .tl>li.lifting .tl-grip{color:var(--plan)}
-.tl li.ok::before{background:#34c759;box-shadow:0 0 0 3px rgba(52,199,89,.22)}
+.tl li.ok .stop-x::before{background:#34c759;box-shadow:0 0 0 3px rgba(52,199,89,.22)}
 .tl li.ok .stop-x{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
 .dc-now{display:grid;gap:4px;margin:4px 0 10px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--plan) 12%,var(--sunk));border:1px solid color-mix(in srgb,var(--plan) 30%,var(--line))}
 .dc-now .dn-k{font-size:12px;font-weight:700;color:var(--plan)}

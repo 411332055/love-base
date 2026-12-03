@@ -298,6 +298,19 @@ for (const [theme, width] of [
     de?.[1].stops[1].go === "moto" && leg.includes("travelmode=two-wheeler") && leg.includes("origin=")
       ? ok("交通方式：選機車會存起來，那一段的路線用機車算")
       : fail(`交通方式不正常（存的 ${de?.[1].stops[1].go}，路線 ${leg.slice(0, 120)}）`);
+    // v372：選完交通方式選單還開著，接著選「路上要多久」→ 存起來，那一段寫「機車 · 20 分」
+    await page.fill(`${card} .stops li:nth-child(2) [data-dur="goMin"][data-unit="m"]`, "20");
+    await page.press(`${card} .stops li:nth-child(2) [data-dur="goMin"][data-unit="m"]`, "Enter");
+    await page.waitForTimeout(400);
+    de = await dEntry();
+    const legTxt = await page.evaluate(
+      (c) => document.querySelector(`${c} .stops li:nth-child(2) .leg-btn`)?.textContent || "",
+      card,
+    );
+    await page.click(`${card} .stops li:nth-child(2) [data-leg]`); // 收起來
+    de?.[1].stops[1].goMin === 20 && legTxt.includes("機車 · 20 分")
+      ? ok("交通可以自己打路上要多久（可不填），選單選完不會自己收起來")
+      : fail(`路上要多久不對（存的 ${de?.[1].stops[1].goMin}，顯示 ${legTxt}）`);
     // 拖曳排序：把最後一站（鼎泰豐）拖到最上面
     {
       const g = await page.locator(`${card} .stops li:last-child .tl-grip`).boundingBox(),
@@ -509,6 +522,21 @@ for (const [theme, width] of [
         return { ok: !!row?.querySelector(".date-choose"), id: row?.querySelector("[data-todate]")?.dataset.todate };
       });
       if (picked.id) await page.click(`#wishList [data-todate="${picked.id}"]`); // 再按一次收起來
+      // v372：改字的輸入框放在下面一整行，不會把一行一件的格子擠爛（寒冰截圖：字變成一個字一行）
+      await page.click('#wishList [data-cat="w1"]');
+      await page.click('#wishList [data-wedit="w1"]');
+      await page.waitForTimeout(200);
+      const editLay = await page.evaluate(() => {
+        const row = document.querySelector('#wishList [data-cat="w1"]').closest(".wish");
+        return {
+          inExtra: !!row.querySelector(".wish-extra .inline-edit"),
+          tW: row.querySelector(".t").getBoundingClientRect().width,
+        };
+      });
+      await page.click("#wishList .inline-edit [data-cancel]");
+      editLay.inExtra && editLay.tW > 150
+        ? ok("想一起做的事改字時排版不會亂")
+        : fail(`改字排版亂了：${JSON.stringify(editLay)}`);
       // v371：往下滑時右下角圓鈕先收起來，停下來再出來
       await page.waitForTimeout(600);
       await page.evaluate(() => scrollTo(0, 0));
@@ -571,7 +599,8 @@ for (const [theme, width] of [
       await page.click(`${card} .tl li:first-child [data-open]`);
       await page.click(`${card} .tl li:first-child [data-sedit]`);
       await page.fill(`${card} .stop-editor [name=note]`, "訂位 18:30\n記得帶外套");
-      await page.selectOption(`${card} .stop-editor [name=stay]`, "90");
+      await page.fill(`${card} .stop-editor [data-dur="stay"][data-unit="h"]`, "1");
+      await page.fill(`${card} .stop-editor [data-dur="stay"][data-unit="m"]`, "30");
       await page.click(`${card} .stop-editor [type=submit]`);
       await page.waitForTimeout(400);
       de = await dEntry();
@@ -583,15 +612,29 @@ for (const [theme, width] of [
       // v371：每一站待多久 → 下一站沒填時間就推出「預計幾點」，約會卡寫幾點到幾點
       const times = await page.evaluate(() => {
         const ss = [{ t: "13:00", stay: 90 }, { stay: 60 }, { t: "" }];
-        return { tm: stopTimes(ss), span: dateSpan([{ t: "13:00", stay: 90 }, { stay: 60 }]) };
+        return {
+          tm: stopTimes(ss),
+          span: dateSpan([{ t: "13:00", stay: 90 }, { stay: 60 }]),
+          // v372：路上要多久也算進去
+          travel: stopTimes([
+            { t: "13:00", stay: 60 },
+            { goMin: 20, go: "moto" },
+          ])[1].t,
+          label: legLabel({ go: "moto", goMin: 20 }).replace(/<[^>]+>/g, ""),
+        };
       });
       const timesOk =
-        times.tm[1].t === "14:30" && times.tm[1].est && times.tm[2].t === "15:30" && times.span === "13:00–15:30";
+        times.tm[1].t === "14:30" &&
+        times.tm[1].est &&
+        times.tm[2].t === "15:30" &&
+        times.span === "13:00–15:30" &&
+        times.travel === "14:20" &&
+        times.label === "機車 · 20 分";
       noteSaved === "訂位 18:30\n記得帶外套" &&
       noteShown.includes("記得帶外套") &&
       de?.[1].stops?.[0]?.stay === 90 &&
       timesOk
-        ? ok("行程一站可以編輯、寫多行備註和待多久；下一站沒填時間會推出預計幾點")
+        ? ok("行程一站可以編輯、寫多行備註和待多久；下一站沒填時間會推出預計幾點（含路上要多久）")
         : fail(
             `行程備註／待多久不對（存的 ${JSON.stringify(noteSaved)}，畫面 ${JSON.stringify(noteShown)}，待 ${de?.[1].stops?.[0]?.stay}，時間 ${JSON.stringify(times)}）`,
           );

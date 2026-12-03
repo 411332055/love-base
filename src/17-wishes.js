@@ -107,6 +107,8 @@ function mapQuery(w) {
 function renderWishes() {
   const box = $("wishList"),
     q = $("wSearch").value.trim().toLowerCase();
+  // 正在改字（輸入框還在打）：先不重畫，不然打到一半的字和鍵盤會不見；存檔或取消後會再畫
+  if (document.activeElement?.matches?.("#wishList .inline-edit input")) return;
   $("wSearch").parentNode.hidden = store.wishes.length < 10 && !q;
   $("wPick").hidden = true; // 下面確定還沒排的有兩件以上才打開
   if (!store.wishes.length) {
@@ -290,13 +292,14 @@ function renderWishes() {
         const card = b.closest(".wish"),
           pick = card.querySelector(".cat-pick");
         if (pick) pick.remove();
+        catOpen = null; // 之後重畫也不要再把分類那排打開
         if (card.querySelector(".inline-edit")) return;
         const f = document.createElement("form");
         f.className = "inline-edit";
         f.innerHTML = `<input maxlength="120" required aria-label="修改想一起做的事"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
         const inp = f.querySelector("input");
         inp.value = String(w.text || "");
-        card.querySelector(".t").after(f);
+        card.querySelector(".wish-extra").append(f); // 放在下面那一整行，不要擠進一行一件的格子裡
         inp.focus();
         inp.setSelectionRange(inp.value.length, inp.value.length);
         f.querySelector("[data-cancel]").onclick = () => {
@@ -307,6 +310,7 @@ function renderWishes() {
           ev.preventDefault();
           const text = inp.value.trim();
           if (!text) return;
+          inp.blur(); // 離開輸入框，清單才會重畫
           catOpen = null;
           if (text !== w.text) updDoc("wishes", w.id, { text });
           else renderWishes();

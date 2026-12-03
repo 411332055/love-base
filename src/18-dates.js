@@ -96,21 +96,45 @@ function navTo(st, from) {
   return "https://www.google.com/maps/dir/?" + u.toString();
 }
 // 這一站上面那一小段：怎麼從上一站過來（編輯中可以點開選；看的時候只顯示選好的）
-const legHtml = (st, prev, edit) => {
+// 交通方式（st.go）和路上要多久（st.goMin 分鐘，自己選）都可以不填；填了路上多久，推算下一站時間時會加進去
+const minText = (m) => (m < 60 ? `${m} 分` : m % 60 ? `${Math.floor(m / 60)} 小時 ${m % 60} 分` : `${m / 60} 小時`);
+// 時間長度自己打：「□ 小時 □ 分」兩格（待多久、路上要多久共用），存成分鐘
+const durHtml = (name, min, label) => {
+  const m = +min > 0 ? +min : 0,
+    box = (unit, v, max) =>
+      `<input type="number" inputmode="numeric" min="0" max="${max}" step="1" data-dur="${name}" data-unit="${unit}" value="${v || ""}" aria-label="${label}（${unit === "h" ? "小時" : "分"}）">`;
+  return `<span class="dur">${box("h", Math.floor(m / 60), 23)}<span>小時</span>${box("m", m % 60, 59)}<span>分</span></span>`;
+};
+const readDur = (root, name) => {
+  const v = (u) => Math.max(0, Math.floor(+root.querySelector(`[data-dur="${name}"][data-unit="${u}"]`)?.value || 0));
+  return Math.min(24 * 60, v("h") * 60 + v("m"));
+};
+let openLeg = null; // 正在選交通的那一段（選了一個，選單不會馬上收起來，可以接著選要多久）
+const legLabel = (st) => {
   const g = GO[st.go],
-    nav = navTo(st, prev);
-  if (!edit) return g ? `<span class="tl-leg ro">${goIco(st.go)}${g[0]}</span>` : "";
+    m = +st.goMin > 0 ? minText(+st.goMin) : "";
+  if (g) return goIco(st.go) + g[0] + (m ? ` · ${m}` : "");
+  return m ? `${ico("hourglass")}路上 ${m}` : "";
+};
+const legHtml = (st, prev, edit) => {
+  const lab = legLabel(st),
+    nav = navTo(st, prev),
+    open = openLeg === st.id;
+  if (!edit) return lab ? `<span class="tl-leg ro">${lab}</span>` : "";
   return (
-    `<span class="tl-leg"><button type="button" class="leg-btn${g ? " on" : ""}" data-leg aria-expanded="false" aria-label="從上一站怎麼去${g ? "：" + g[0] : ""}">` +
-    `${g ? goIco(st.go) + g[0] : "＋ 怎麼去"}</button>` +
+    `<span class="tl-leg"><button type="button" class="leg-btn${lab ? " on" : ""}" data-leg aria-expanded="${open}" aria-label="從上一站怎麼去${lab ? "：" + esc(GO[st.go]?.[0] || "") + " " + esc(+st.goMin > 0 ? minText(+st.goMin) : "") : ""}">` +
+    `${lab || "＋ 怎麼去"}</button>` +
     (nav
       ? `<a class="leg-nav" href="${esc(nav)}" target="_blank" rel="noopener noreferrer" aria-label="從上一站到這一站的路線">${NAV_IC}路線</a>`
       : "") +
-    `<span class="leg-pick" hidden>${Object.keys(GO)
+    `<span class="leg-pick"${open ? "" : " hidden"}>` +
+    `<span class="leg-row">${Object.keys(GO)
       .map(
         (k) => `<button type="button" data-gomode="${k}" aria-pressed="${st.go === k}">${goIco(k)}${GO[k][0]}</button>`,
       )
-      .join("")}</span></span>`
+      .join("")}</span>` +
+    `<span class="leg-sub">路上要多久（可不填）</span><span class="leg-row">${durHtml("goMin", st.goMin, "路上要多久")}</span>` +
+    `</span></span>`
   );
 };
 // 約會當天：下一站（第一個還沒按「到了」的）、倒數、導航過去、到了
@@ -404,18 +428,20 @@ function dateMemory(d) {
 }
 // 行程用時間軸顯示：左邊時間、中間圓點連成一條線、右邊地點，📍 開 Google 地圖
 // 每一站待多久（分鐘，「編輯」裡選，存在 st.stay）：下一站沒填時間，就從這一站往後推「預計幾點」
-const STAYS = [30, 60, 90, 120, 180, 240];
-const stayText = (m) => (m < 60 ? `${m} 分鐘` : `${m / 60} 小時`);
 const toMin = (t) => {
   const [h, m] = String(t).split(":").map(Number);
   return h * 60 + m;
 };
 const fromMin = (n) => `${pad(Math.floor(n / 60) % 24)}:${pad(n % 60)}`;
-// 每一站要顯示的時間：有填就用填的；沒填但上一站有時間、又填了待多久 → 推出來的（est: true，畫面上淡一點）
+// 每一站要顯示的時間：有填就用填的；沒填但上一站有時間、又填了待多久 → 上一站時間＋待多久＋路上多久（est: true，畫面上淡一點）
 function stopTimes(stops) {
   let next = null;
   return (stops || []).map((st) => {
-    const r = st.t ? { t: st.t, est: false } : next != null ? { t: fromMin(next), est: true } : { t: "", est: false };
+    const r = st.t
+      ? { t: st.t, est: false }
+      : next != null
+        ? { t: fromMin(next + (+st.goMin > 0 ? +st.goMin : 0)), est: true } // 上一站結束＋路上要多久
+        : { t: "", est: false };
     next = r.t && +st.stay > 0 ? toMin(r.t) + +st.stay : null;
     return r;
   });
@@ -436,7 +462,7 @@ const noteHtml = (st, cls) => (st.note ? `<span class="${cls}">${escLink(String(
 const stopRow = (st, inner = "", leg = "", tm = { t: st.t || "", est: false }) =>
   `${leg}<span class="tl-t${tm.est ? " est" : ""}"${tm.est ? ` aria-label="預計 ${esc(tm.t)}"` : ""}>${esc(tm.t)}</span>` +
   `<span class="stop-x">${escLink(stopName(st))}` +
-  (+st.stay > 0 ? `<span class="stop-stay">${ico("hourglass")}待 ${stayText(+st.stay)}</span>` : "") +
+  (+st.stay > 0 ? `<span class="stop-stay">${ico("hourglass")}待 ${minText(+st.stay)}</span>` : "") +
   `${noteHtml(st, "stop-note")}</span>${mapBtn(st)}${inner}`;
 const stopsHtml = (d) =>
   (d.stops || []).length
@@ -458,6 +484,9 @@ let datesSig = "",
 function renderDates() {
   const box = $("dateList"),
     tk = key(today());
+  // 正在打一站的編輯、路上要多久：先不重畫（對方剛好改了別的也一樣），存檔或離開輸入框後會再畫
+  if (document.activeElement?.matches?.("#dateList .stop-editor :is(input,textarea), #dateList .tl-leg .dur input"))
+    return;
   const open = upcomingDates(),
     past = store.dates.filter((d) => d.done).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   // 內容沒變就不重畫，正在打字的行程才不會被清掉
@@ -606,14 +635,13 @@ function renderDates() {
         f.className = "stop-editor";
         f.innerHTML =
           `<label>內容<input name="x" maxlength="120" required placeholder="地點、要做的事，或地圖連結"></label>` +
-          `<label>待多久<select name="stay"><option value="">不填</option>${STAYS.map((m) => `<option value="${m}">${stayText(m)}</option>`).join("")}</select></label>` +
+          `<div class="se-dur"><span>待多久</span>${durHtml("stay", st.stay, "待多久")}</div>` +
           `<label>備註<textarea name="note" rows="3" maxlength="${STOP_NOTE_MAX}" placeholder="例：訂位 18:30 王小姐、記得帶外套、預算 500"></textarea></label>` +
           `<div class="se-acts"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button></div>`;
         const inp = f.elements.x,
           note = f.elements.note;
         inp.value = String(st.text || "");
         note.value = String(st.note || "");
-        f.elements.stay.value = STAYS.includes(+st.stay) ? String(st.stay) : "";
         li.querySelector(".tl-edit").after(f);
         inp.focus();
         inp.setSelectionRange(inp.value.length, inp.value.length);
@@ -622,7 +650,7 @@ function renderDates() {
           ev.preventDefault();
           const text = inp.value.trim(),
             nt = note.value.trim().slice(0, STOP_NOTE_MAX),
-            stay = +f.elements.stay.value || 0;
+            stay = readDur(f, "stay");
           if (!text) return;
           f.remove();
           if (text === st.text && nt === (st.note || "") && stay === (+st.stay || 0)) return;
@@ -662,28 +690,60 @@ function renderDates() {
         b.setAttribute("aria-expanded", String(!m.hidden));
       }),
   );
-  // 交通方式：點「＋ 怎麼去」展開四個選項，選了就存（再點一次同一個＝取消）
+  // 交通：點「＋ 怎麼去」展開，選交通方式、路上要多久，選了就存（再點一次同一個＝取消）；選單開著直到再點一次那顆
   box.querySelectorAll("[data-leg]").forEach(
     (b) =>
       (b.onclick = () => {
         const pick = b.parentNode.querySelector(".leg-pick"),
           on = pick.hidden;
         box.querySelectorAll(".leg-pick").forEach((p) => (p.hidden = true));
+        box.querySelectorAll("[data-leg]").forEach((x) => x.setAttribute("aria-expanded", "false"));
         pick.hidden = !on;
         b.setAttribute("aria-expanded", String(on));
+        openLeg = on ? b.closest("li").dataset.sid : null;
       }),
   );
-  box.querySelectorAll("[data-gomode]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const d = dOf(b),
-          sid = b.closest("li").dataset.sid,
-          k = b.dataset.gomode;
-        if (!d) return;
-        haptic(12);
-        mutateStops(d, (cur) => cur.map((x) => (x.id === sid ? { ...x, go: x.go === k ? null : k } : x)));
+  const setLeg = (b, field, val) => {
+    const d = dOf(b),
+      sid = b.closest("li").dataset.sid;
+    if (!d) return;
+    haptic(12);
+    openLeg = sid;
+    mutateStops(d, (cur) =>
+      cur.map((x) => {
+        if (x.id !== sid) return x;
+        const y = { ...x };
+        if (y[field] === val) delete y[field];
+        else y[field] = val;
+        return y;
       }),
-  );
+    );
+  };
+  box.querySelectorAll("[data-gomode]").forEach((b) => (b.onclick = () => setLeg(b, "go", b.dataset.gomode)));
+  // 路上要多久：兩格都打完、離開這兩格（或按 Enter）才存，0 或空白＝不填（在兩格之間換不會存，不然畫面重畫會打斷）
+  box.querySelectorAll(".tl-leg .dur").forEach((dur) => {
+    dur.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") ev.target.blur();
+    });
+    dur.addEventListener("focusout", (ev) => {
+      if (dur.contains(ev.relatedTarget)) return;
+      const d = dOf(dur),
+        sid = dur.closest("li").dataset.sid,
+        min = readDur(dur, "goMin"),
+        st = d && (d.stops || []).find((x) => x.id === sid);
+      if (!st || min === (+st.goMin || 0)) return;
+      openLeg = sid;
+      mutateStops(d, (cur) =>
+        cur.map((x) => {
+          if (x.id !== sid) return x;
+          const y = { ...x };
+          if (min) y.goMin = min;
+          else delete y.goMin;
+          return y;
+        }),
+      );
+    });
+  });
   // 按住右邊的把手上下拖：換順序（有填時間的不會自動重排，照你拖的順序）
   box.querySelectorAll(".tl-grip").forEach(
     (g) =>
@@ -1627,7 +1687,8 @@ function openPop(id) {
   const pop = $(id);
   pop.classList.remove("closing");
   pop.hidden = false;
-  requestAnimationFrame(() => pop.classList.add("show"));
+  // 下一格畫面才加 show（才有淡入）；這中間就被關掉的話不要再加回去，不然會卡在「關到一半」擋住整個畫面
+  requestAnimationFrame(() => pop.classList.contains("closing") || pop.classList.add("show"));
   document.documentElement.classList.add("pop-lock");
   if (!(history.state && history.state.pop)) history.pushState({ pop: 1 }, "", location.hash);
 }
