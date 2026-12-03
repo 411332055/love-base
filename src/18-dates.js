@@ -133,6 +133,7 @@ function nowBanner(d) {
   return (
     `<div class="dc-now"><span class="dn-k">${n ? `下一站 · 第 ${n + 1}／${stops.length} 站` : "第一站"}</span>` +
     `<b class="dn-x">${GO[nx.go] ? goIco(nx.go) : ""}${esc(stopName(nx))}</b>` +
+    noteHtml(nx, "dn-note") +
     (nx.t ? `<span class="dn-cd" data-cd="${esc(nx.t)}">${esc(cdText(nx.t))}</span>` : "") +
     `<span class="dn-acts">${nav ? `<a class="btn small" href="${esc(nav)}" target="_blank" rel="noopener noreferrer">${NAV_IC}導航過去</a>` : ""}` +
     `<button type="button" class="btn ghost small" data-arrive="${esc(nx.id)}" data-did="${esc(d.id)}">${ico("check")}到了</button></span></div>`
@@ -402,8 +403,11 @@ function dateMemory(d) {
   );
 }
 // 行程用時間軸顯示：左邊時間、中間圓點連成一條線、右邊地點，📍 開 Google 地圖
+// 一站的備註（「編輯」裡寫的：訂位、要帶什麼、預算…），可以多行，網址可以點
+const STOP_NOTE_MAX = 500;
+const noteHtml = (st, cls) => (st.note ? `<span class="${cls}">${escLink(String(st.note))}</span>` : "");
 const stopRow = (st, inner = "", leg = "") =>
-  `${leg}<span class="tl-t">${esc(st.t || "")}</span><span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}${inner}`;
+  `${leg}<span class="tl-t">${esc(st.t || "")}</span><span class="stop-x">${escLink(stopName(st))}${noteHtml(st, "stop-note")}</span>${mapBtn(st)}${inner}`;
 const stopsHtml = (d) =>
   (d.stops || []).length
     ? `<ol class="stops tl${d.stops.some((st) => st.t) ? "" : " no-t"}">${d.stops
@@ -459,7 +463,7 @@ function renderDates() {
                   `<button type="button" class="tl-grip" aria-label="按住拖曳排序：${esc(stopName(st))}">${ico("grip")}</button>` +
                     `<div class="tl-edit"><label class="stop-t pick${st.t ? "" : " empty-t"}">${st.t ? "改時間" : "＋時間"}` +
                     `<input type="time" value="${esc(st.t || "")}" aria-label="第 ${i + 1} 站的時間"></label>` +
-                    `<button type="button" class="btn ghost small" data-sedit>改內容</button>` +
+                    `<button type="button" class="btn ghost small" data-sedit>${ico("pencil")}編輯</button>` +
                     (d.date === tk
                       ? `<button type="button" class="btn ghost small" data-arrive="${esc(st.id)}" data-did="${esc(d.id)}">${st.ok ? "還沒到" : "到了"}</button>`
                       : "") +
@@ -563,22 +567,38 @@ function renderDates() {
           sid = li.dataset.sid;
         if (!d) return;
         const st = (d.stops || []).find((x) => x.id === sid);
-        if (!st || li.querySelector(".inline-edit")) return;
+        if (!st || li.querySelector(".stop-editor")) return;
+        // 編輯一站：內容＋備註（多行：訂位、要帶什麼、預算…）
         const f = document.createElement("form");
-        f.className = "inline-edit";
-        f.innerHTML = `<input maxlength="80" required placeholder="地點、要做的事，或地圖連結" aria-label="修改這一站內容"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
-        const inp = f.querySelector("input");
+        f.className = "stop-editor";
+        f.innerHTML =
+          `<label>內容<input name="x" maxlength="120" required placeholder="地點、要做的事，或地圖連結"></label>` +
+          `<label>備註<textarea name="note" rows="3" maxlength="${STOP_NOTE_MAX}" placeholder="例：訂位 18:30 王小姐、記得帶外套、預算 500"></textarea></label>` +
+          `<div class="se-acts"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button></div>`;
+        const inp = f.elements.x,
+          note = f.elements.note;
         inp.value = String(st.text || "");
+        note.value = String(st.note || "");
         li.querySelector(".tl-edit").after(f);
         inp.focus();
         inp.setSelectionRange(inp.value.length, inp.value.length);
         f.querySelector("[data-cancel]").onclick = () => f.remove();
         f.onsubmit = (ev) => {
           ev.preventDefault();
-          const text = inp.value.trim();
+          const text = inp.value.trim(),
+            nt = note.value.trim().slice(0, STOP_NOTE_MAX);
           if (!text) return;
           f.remove();
-          if (text !== st.text) mutateStops(d, (cur) => cur.map((x) => (x.id === sid ? { ...x, text } : x)));
+          if (text === st.text && nt === (st.note || "")) return;
+          mutateStops(d, (cur) =>
+            cur.map((x) => {
+              if (x.id !== sid) return x;
+              const y = { ...x, text };
+              if (nt) y.note = nt;
+              else delete y.note; // 清空備註就不留空欄位
+              return y;
+            }),
+          );
         };
       }),
   );

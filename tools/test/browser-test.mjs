@@ -541,6 +541,21 @@ for (const [theme, width] of [
       await page.waitForTimeout(200);
       const pasted = await page.inputValue(`${card} .stop-add [name=x]`);
       await page.fill(`${card} .stop-add [name=x]`, "");
+      // v369：一站的「編輯」可以寫多行備註，存了會顯示在那一站下面
+      await page.click(`${card} .tl li:first-child [data-open]`);
+      await page.click(`${card} .tl li:first-child [data-sedit]`);
+      await page.fill(`${card} .stop-editor [name=note]`, "訂位 18:30\n記得帶外套");
+      await page.click(`${card} .stop-editor [type=submit]`);
+      await page.waitForTimeout(400);
+      de = await dEntry();
+      const noteSaved = de?.[1].stops?.[0]?.note,
+        noteShown = await page.evaluate(
+          (c) => document.querySelector(`${c} .tl li:first-child .stop-note`)?.innerText || "",
+          card,
+        );
+      noteSaved === "訂位 18:30\n記得帶外套" && noteShown.includes("記得帶外套")
+        ? ok("行程一站可以編輯、寫多行備註，存了會顯示在那一站下面")
+        : fail(`行程備註不對（存的 ${JSON.stringify(noteSaved)}，畫面 ${JSON.stringify(noteShown)}）`);
       backBar &&
       routeOk &&
       w1Stop?.text === "一起去看日出｜鬆餅屋 Pancake https://maps.app.goo.gl/abc123" &&

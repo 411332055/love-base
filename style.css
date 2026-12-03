@@ -914,6 +914,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .tl li:only-child::after{display:none}
 .tl-t{font-size:13px;font-weight:700;color:var(--plan);font-variant-numeric:tabular-nums;text-align:right;line-height:22px;padding-right:16px;white-space:nowrap}
 .stop-x{min-width:0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
+.stop-note{display:block;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--muted);white-space:pre-line}
+.tl li.ok .stop-note{text-decoration:none}
 .stop-map{background:color-mix(in srgb,var(--plan) 12%,transparent);font-size:15px;flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;text-decoration:none;color:var(--plan);position:relative;z-index:1;margin:-6px 0}
 .stop-map svg.ic{width:19px;height:19px}
 /* 點一站就展開編輯（整列都可以點，📍 在上面一層所以還是可以直接開地圖） */
@@ -1514,12 +1516,17 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 #giftPop .sub{color:color-mix(in srgb,var(--muted) 80%,var(--fg))}
 /* 深色模式：粉色字放在深粉底上（選到的分頁、今天還差幾項）淡一點才看得清楚 */
 :root[data-theme="dark"] :is(.tabbar a[aria-current="true"],.todo .row.between .num){color:color-mix(in srgb,var(--pink) 72%,#fff)}
-/* 約會名稱、行程站點、想一起做的事的行內編輯列 */
+/* 約會名稱、想一起做的事的行內編輯列 */
 .inline-edit{display:flex;align-items:center;gap:6px;margin-top:6px;position:relative;z-index:2}
 .inline-edit input{flex:1;min-width:0;font-size:16px;padding:7px 11px}
 .inline-edit .btn{flex:none}
 .dc-title-edit{margin-top:-2px}
-.tl li .inline-edit{grid-column:2/-1}
+/* 行程一站的「編輯」：內容＋多行備註 */
+.tl li .stop-editor{grid-column:2/-1;display:grid;gap:8px;margin-top:8px;position:relative;z-index:2}
+.stop-editor label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.stop-editor input,.stop-editor textarea{font-size:16px;padding:8px 11px;font-weight:400;color:var(--text)}
+.stop-editor textarea{resize:vertical;min-height:70px;line-height:1.5}
+.se-acts{display:flex;gap:8px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tabbar a[aria-current="true"],.todo .row.between .num){color:color-mix(in srgb,var(--pink) 72%,#fff)}}
 
 /* ===== 兩個人的小角色（face()） ===== */
@@ -2102,6 +2109,7 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .dc-now .dn-k{font-size:12px;font-weight:700;color:var(--plan)}
 .dc-now .dn-x{display:flex;align-items:center;gap:6px;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
 .dc-now .dn-x svg.ic{flex:none;width:18px;height:18px;color:var(--plan)}
+.dc-now .dn-note{font-size:13px;line-height:1.5;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
 .dc-now .dn-cd{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .dc-now .dn-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .dc-now .dn-acts svg.ic{width:16px;height:16px}
