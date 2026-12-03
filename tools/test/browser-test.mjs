@@ -345,13 +345,15 @@ for (const [theme, width] of [
       : fail(`路上要多久不對（存的 ${de?.[1].stops[1].goMin}，顯示 ${legTxt}）`);
     // 拖曳排序：把最後一站（鼎泰豐）拖到最上面
     {
+      await page.evaluate((c) => document.querySelector(`${c} .stops`)?.scrollIntoView({ block: "center", behavior: "instant" }), card);
+      await page.waitForTimeout(150);
       const g = await page.locator(`${card} .stops li:last-child .tl-grip`).boundingBox(),
         top = await page.locator(`${card} .stops li:first-child`).boundingBox();
       await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
       await page.mouse.down();
       for (let i = 1; i <= 10; i++) {
-        await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + (top.y + 4 - g.y - g.height / 2) * (i / 10));
-        await page.waitForTimeout(20);
+        await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + (top.y - 6 - g.y - g.height / 2) * (i / 10));
+        await page.waitForTimeout(25);
       }
       await page.mouse.up();
       await page.waitForTimeout(600);
