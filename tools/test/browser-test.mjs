@@ -1129,6 +1129,14 @@ for (const [theme, width] of [
           if (er.width > 0 && tr.right > er.right + 3)
             out.push(`${name(e)} 字跑出框「${e.textContent.trim().slice(0, 12)}」`);
         }
+        // 三欄縮圖裡的名字標籤不能超出縮圖邊界或被切掉（例如名字加說明圖示爆框）
+        for (const nm of sec.querySelectorAll(".wall-grid button .nm")) {
+          if (!vis(nm)) continue;
+          const br = nm.closest("button").getBoundingClientRect(),
+            nr = nm.getBoundingClientRect();
+          if (nr.right > br.right - 1 || nm.scrollWidth > nm.clientWidth + 1)
+            out.push(`縮圖標籤超出框「${nm.textContent.trim().slice(0, 12)}」`);
+        }
         return [...new Set(out)].slice(0, 4);
       });
       found.push(...(await page.evaluate(PAST_RIGHT)));

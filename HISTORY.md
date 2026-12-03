@@ -287,3 +287,8 @@
 - **自動檢查補 2 道防呆**：`tools/check.js` 新增檢查 `news.json` 版本號與 `sw.js` 一致，以及 `style.css` 系統深色與手動深色變數完全同步。
 - **樣式整理**：`style.css` 安全合併 20 組重複分散的頂層選擇器（保留有覆蓋順序關聯的規則），前後 48 張截圖比對確認畫面一致。
 - **程式碼整理**：把 `face()`、`renderWishes()`、`renderDates()`、`bindPull()` 四個超長函式拆出清楚的輔助函式（`faceDecoSvg`／`faceWearSvg`、`wishRowHtml`／`openWishEdit`／`bindWishEvents`、`dateCardHtml`／`openDateTitleEdit`／`openStopEditor`／`bindStopAddForm`／`bindDateEvents`、`ptrInitDom`／`ptrMeasureUb`／`ptrBurstHearts`）；統一剩下 7 處直接呼叫 `localStorage` 的地方改用 `lsGet`/`lsSet`/`lsDel`/`lsJson`（`lsSet` 改回傳布林值）；集中命名下拉刷新與圓鈕捲動收起的手感常數。
+
+### v374（2026-12-03）修好縮圖名字標籤超出邊界
+- 寒冰截圖：月曆下方三欄縮圖上，自己的照片顯示「寒冰（我）」再加說明圖示（💬）太寬，圖示被縮圖右邊切掉一半。原因：三欄縮圖寬度只有約 90～98px、`.wall-grid .nm` 沒設 `max-width`，且 `.wall-grid .nm svg.ic` 漏寫縮小成 12px（吃到了原本 16px）。
+- 修法：`photoBtn()` 把「（我）」包進 `.nm-me`（大圖照常顯示，三欄小縮圖 `.wall-grid .nm-me` 隱藏）；`.ph-slot .nm, .wall-grid .nm` 補上 `max-width:calc(100% - 8px);overflow:hidden`，`.wall-grid .nm svg.ic` 統一縮成 12px 並設 `flex:none`。
+- 測試：`browser-test.mjs` 的真實資料檢查新增驗證每張 `.wall-grid button .nm` 不能超出縮圖邊界或被裁切。
