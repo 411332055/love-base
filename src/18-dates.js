@@ -10,6 +10,8 @@ const placeOf = (st) =>
   String(st.text || "")
     .replace(/https?:\/\/\S+/g, "")
     .trim();
+// 路線、導航要找的地點：「吃鬆餅｜Hazel 鬆餅屋」只拿店名那段（整句丟給 Google 地圖常常找不到那間店）
+const whereOf = (st) => placeOf(st).split("｜").pop().trim();
 function mapOf(st) {
   const m = String(st.text || "").match(MAPS_RE);
   if (m) return m[0];
@@ -46,8 +48,8 @@ const CAN_PASTE = !!navigator.clipboard?.readText;
 const PASTE_MAP_IC =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 5h2a2 2 0 0 1 2 2v2"/><path d="M9 3m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M17 21.5l-2.8 -2.8a3.5 3.5 0 1 1 5.6 0z"/></svg>';
 function routeOf(stops) {
-  const ss = (stops || []).filter(placeOf).slice(0, 10),
-    ps = ss.map(placeOf);
+  const ss = (stops || []).filter(whereOf).slice(0, 10),
+    ps = ss.map(whereOf);
   if (ps.length < 2) return "";
   const u = new URLSearchParams({ api: "1", origin: ps[0], destination: ps[ps.length - 1] });
   if (ps.length > 2) u.set("waypoints", ps.slice(1, -1).join("|"));
@@ -84,11 +86,11 @@ const NAV_IC =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18.5l7.27 2.46a.55 .55 0 0 0 .7 -.69l-7.97 -17.27l-7.97 17.27a.55 .55 0 0 0 .7 .69z"/></svg>';
 // 導航到這一站：給 from 就是「從上一站到這一站」的路線；不給就是從手機現在的位置出發，直接開始導航
 function navTo(st, from) {
-  const to = placeOf(st),
+  const to = whereOf(st),
     link = String(st.text || "").match(MAPS_RE);
   if (!to) return link ? link[0] : ""; // 只貼了地圖連結：打開那個地點，再按 Google 地圖的「路線」
   const u = new URLSearchParams({ api: "1", destination: to });
-  if (from && placeOf(from)) u.set("origin", placeOf(from));
+  if (from && whereOf(from)) u.set("origin", whereOf(from));
   if (GO[st.go]) u.set("travelmode", GO[st.go][1]);
   if (!from) u.set("dir_action", "navigate");
   return "https://www.google.com/maps/dir/?" + u.toString();

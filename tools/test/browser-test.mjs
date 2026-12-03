@@ -522,16 +522,28 @@ for (const [theme, width] of [
       }
       de = await dEntry();
       const w1Stop = (de?.[1].stops || []).find((st) => st.wish === "w1");
+      // 整天的路線用店名那段，不是「一起去看日出｜…」整句
+      const routeHref = await page.evaluate(
+        (c) =>
+          decodeURIComponent(
+            (document.querySelector(`${c} .date-foot a[href*="maps/dir"]`)?.href || "").replace(/\+/g, " "),
+          ),
+        card,
+      );
+      const routeOk = routeHref.includes("鬆餅屋 Pancake") && !routeHref.includes("｜");
       // 行程輸入框旁的「貼上地圖」
       await page.click(`${card} [data-pastemap]`);
       await page.waitForTimeout(200);
       const pasted = await page.inputValue(`${card} .stop-add [name=x]`);
       await page.fill(`${card} .stop-add [name=x]`, "");
       backBar &&
+      routeOk &&
       w1Stop?.text === "一起去看日出｜鬆餅屋 Pancake https://maps.app.goo.gl/abc123" &&
       pasted === "鬆餅屋 Pancake https://maps.app.goo.gl/abc123"
-        ? ok("地圖找到地方回來能一鍵貼上排進約會；行程也能貼上地圖連結")
-        : fail(`地圖貼上不對（回來的提示 ${backBar}，那一站 ${w1Stop?.text}，行程輸入框 ${pasted}）`);
+        ? ok("地圖找到地方回來能一鍵貼上排進約會、整天路線用店名；行程也能貼上地圖連結")
+        : fail(
+            `地圖貼上不對（回來的提示 ${backBar}，路線 ${routeHref}，那一站 ${w1Stop?.text}，行程輸入框 ${pasted}）`,
+          );
       look.map && look.doMap && look.fab && look.av && look.eat === "鬆餅" && picked.ok
         ? ok("想一起做的事：一行一件有小頭像、每一件都有地圖鈕，右下角圓鈕「幫我們挑一件」會挑一件並問要排進哪次約會")
         : fail(
