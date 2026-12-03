@@ -406,7 +406,7 @@ const stopRow = (st, inner = "", leg = "") =>
   `${leg}<span class="tl-t">${esc(st.t || "")}</span><span class="stop-x">${escLink(stopName(st))}</span>${mapBtn(st)}${inner}`;
 const stopsHtml = (d) =>
   (d.stops || []).length
-    ? `<ol class="stops tl">${d.stops
+    ? `<ol class="stops tl${d.stops.some((st) => st.t) ? "" : " no-t"}">${d.stops
         .map((st, i) => {
           const leg = i ? legHtml(st, d.stops[i - 1], false) : "";
           return `<li class="${[leg ? "has-leg" : "", st.ok ? "ok" : ""].join(" ").trim()}">${stopRow(st, "", leg)}</li>`;
@@ -449,7 +449,7 @@ function renderDates() {
       `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost small" type="button" data-dtitle="${esc(d.id)}">改名稱</button><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
       (d.date === tk ? nowBanner(d) : "") +
       (stops.length
-        ? `<ol class="stops tl edit">${stops
+        ? `<ol class="stops tl edit${stops.some((st) => st.t) ? "" : " no-t"}">${stops
             .map(
               (st, i) =>
                 `<li data-sid="${esc(st.id)}" class="${[openStop === st.id ? "open" : "", i ? "has-leg" : "", st.ok ? "ok" : ""].join(" ").trim()}">` +

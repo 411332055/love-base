@@ -902,22 +902,25 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .dc-empty{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
 /* 時間軸 */
 .tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.tl li{position:relative;display:grid;grid-template-columns:46px 1fr auto;align-items:start;column-gap:30px;min-height:46px;padding:10px 0}
-.tl li::before{content:"";position:absolute;left:58px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--plan);box-shadow:0 0 0 3px color-mix(in srgb,var(--plan) 20%,transparent);z-index:1}
-.tl li::after{content:"";position:absolute;left:62px;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--plan) 25%,transparent)}
+/* 時間軸：左邊時間欄（--tc 寬）＋圓點和線（在時間欄右邊那 16px）＋內容。整個約會都沒填時間就把時間欄收掉（.no-t），內容才不會被擠成一行幾個字 */
+.tl{--tc:46px}
+.tl.no-t{--tc:0px}
+.tl li{position:relative;display:grid;grid-template-columns:calc(var(--tc) + 16px) 1fr auto;align-items:start;column-gap:10px;min-height:46px;padding:10px 0}
+.tl li::before{content:"";position:absolute;left:calc(var(--tc) + 8px);top:18px;width:10px;height:10px;border-radius:50%;background:var(--plan);box-shadow:0 0 0 3px color-mix(in srgb,var(--plan) 20%,transparent);z-index:1}
+.tl li::after{content:"";position:absolute;left:calc(var(--tc) + 12px);top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--plan) 25%,transparent)}
 .tl li:first-child::after{top:18px}
 .tl li:last-child::after{bottom:auto;height:18px}
 .tl li:only-child::after,.tl li:first-child:last-child::after{display:none}
 .tl li:only-child::after{display:none}
-.tl-t{font-size:13px;font-weight:700;color:var(--plan);font-variant-numeric:tabular-nums;text-align:right;line-height:22px}
+.tl-t{font-size:13px;font-weight:700;color:var(--plan);font-variant-numeric:tabular-nums;text-align:right;line-height:22px;padding-right:16px;white-space:nowrap}
 .stop-x{min-width:0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
 .stop-map{background:color-mix(in srgb,var(--plan) 12%,transparent);font-size:15px;flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;text-decoration:none;color:var(--plan);position:relative;z-index:1;margin:-6px 0}
 .stop-map svg.ic{width:19px;height:19px}
 /* 點一站就展開編輯（整列都可以點，📍 在上面一層所以還是可以直接開地圖） */
 .tl-hit{position:absolute;inset:0;border:0;background:transparent;border-radius:12px;cursor:pointer;padding:0}
 .tl.edit li.open{background:var(--sunk);border-radius:12px;margin:0 -8px;padding-left:8px;padding-right:8px}
-.tl.edit li.open::before{left:66px}
-.tl.edit li.open::after{left:70px}
+.tl.edit li.open::before{left:calc(var(--tc) + 16px)}
+.tl.edit li.open::after{left:calc(var(--tc) + 20px)}
 .tl-edit{display:none;grid-column:2/-1;flex-wrap:wrap;gap:6px;padding:8px 0 4px;position:relative;z-index:1}
 .tl li.open .tl-edit{display:flex}
 .tl-edit .btn{font-size:12px;padding:5px 12px}
@@ -2086,7 +2089,7 @@ button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
 .leg-pick[hidden]{display:none}
 .leg-pick button{border:1px solid var(--line);background:var(--sunk);color:var(--fg)}
 .leg-pick button[aria-pressed="true"]{border-color:var(--plan);color:var(--plan);background:color-mix(in srgb,var(--plan) 12%,var(--sunk))}
-.tl.edit li{grid-template-columns:46px 1fr auto 34px;column-gap:24px}
+.tl.edit li{grid-template-columns:calc(var(--tc) + 16px) 1fr auto 34px}
 .tl.edit li.has-leg::before{top:52px}
 .tl-grip{position:relative;z-index:2;align-self:center;display:grid;place-items:center;width:34px;height:44px;margin:-10px -6px -10px 0;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 .tl-grip svg.ic{width:18px;height:18px;margin:0}
