@@ -332,6 +332,20 @@ a.plan-pill{text-decoration:none}
 .reveal .rev-row>span>span{min-width:0}
 .reveal b{color:var(--pink);white-space:nowrap}
 .btn.ghost.small.ans-edit{background:linear-gradient(135deg,color-mix(in srgb,var(--pink) 24%,var(--surface)),var(--pink-soft));border:1px solid color-mix(in srgb,var(--pink) 50%,var(--line));color:var(--pink);font-weight:700;font-size:13px;padding:6px 14px;border-radius:99px;box-shadow:var(--glass-rim),0 4px 12px -2px color-mix(in srgb,var(--pink) 26%,transparent);flex:none;margin-left:auto}
+/* 抽題等對方回答時的小角色小劇場 */
+.reveal div.draw-wait{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 12px 12px;background:var(--sunk);border:1px dashed var(--line);box-shadow:none;white-space:normal}
+.dw-stage{display:flex;align-items:flex-end;justify-content:center;gap:18px}
+.dw-pal{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dw-pal .av{pointer-events:none}
+.dw-pal .av svg{width:42px;height:46px}
+.dw-bub{font-size:11.5px;font-weight:700;color:var(--fg);background:var(--surface);border:.5px solid var(--line);border-radius:99px;padding:2px 9px;box-shadow:var(--soft-rim)}
+.dw-dots{display:inline-flex;align-items:center;gap:5px;padding-bottom:18px}
+.dw-dots i{width:6px;height:6px;border-radius:50%;background:var(--pink);opacity:.35;animation:dwDot 1.4s ease-in-out infinite}
+.dw-dots i:nth-child(2){animation-delay:.22s}
+.dw-dots i:nth-child(3){animation-delay:.44s}
+@keyframes dwDot{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-4px);opacity:1}}
+.dw-cap{font-size:12.5px;color:var(--muted);text-align:center}
+@media (prefers-reduced-motion:reduce){.dw-dots i{animation:none;opacity:.65}}
 .log,.custom{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .custom>.log,.log>.log{margin-top:0}
 .left-hint{text-align:left}

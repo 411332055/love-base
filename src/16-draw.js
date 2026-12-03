@@ -60,6 +60,21 @@ function pairOf(id) {
   }
   return _pairsMap.get(id) || [];
 }
+// 抽題等對方回答（或對方答好了換你）時的小角色小劇場
+function drawWaitHtml(mine) {
+  const me = myName(),
+    other = NAMES.find((n) => n !== me) || "對方",
+    left = mine ? [me, "happy", "答好了！"] : [other, "excited", "我答好了！"],
+    right = mine ? [other, "normal", "思考中…"] : [me, "normal", "換我囉"],
+    cap = mine ? `等 ${esc(other)} 回答就會一起揭曉` : `${esc(other)} 在等你回答，送出就會揭曉`;
+  return (
+    `<div class="draw-wait"><span class="dw-stage">` +
+    `<span class="dw-pal"><span class="dw-bub">${left[2]}</span>${face(left[0], { mood: left[1] })}</span>` + // esc-ok: face() 只畫兩個人的小角色
+    `<span class="dw-dots" aria-hidden="true"><i></i><i></i><i></i></span>` +
+    `<span class="dw-pal"><span class="dw-bub">${right[2]}</span>${face(right[0], { mood: right[1] })}</span>` + // esc-ok: face() 只畫兩個人的小角色
+    `</span><span class="dw-cap">${cap}</span></div>`
+  );
+}
 function renderDraw() {
   const tk = key(today()),
     bank = monthBank(),
@@ -138,15 +153,17 @@ function renderDraw() {
     }
   }
   $("ansSave").textContent = mine ? "儲存修改" : "送出答案";
-  $("reveal").hidden = !shownAns.length;
-  if (shownAns.length) {
-    $("reveal").innerHTML = shownAns
-      .map(
-        (a) =>
-          `<div class="rev-row${a.by === NAMES[0] ? " rev-ice" : a.by === NAMES[1] ? " rev-leaf" : ""}"><span><b>${esc(nameOf(a.by))}</b><span>${esc(a.text)}${over ? ansReacts(a) : ""}</span></span>` +
-          `${a.by === myName() && !over ? `<button type="button" class="btn ghost small ans-edit" id="ansEditBtn">${ansEditing ? ico("x") + "取消修改" : ico("pencil") + "修改答案"}</button>` : ""}</div>`,
-      )
-      .join("");
+  const showWait = !over && !!db && (!!mine || ans.length > 0);
+  $("reveal").hidden = !(shownAns.length || showWait);
+  if (shownAns.length || showWait) {
+    $("reveal").innerHTML =
+      shownAns
+        .map(
+          (a) =>
+            `<div class="rev-row${a.by === NAMES[0] ? " rev-ice" : a.by === NAMES[1] ? " rev-leaf" : ""}"><span><b>${esc(nameOf(a.by))}</b><span>${esc(a.text)}${over ? ansReacts(a) : ""}</span></span>` +
+            `${a.by === myName() && !over ? `<button type="button" class="btn ghost small ans-edit" id="ansEditBtn">${ansEditing ? ico("x") + "取消修改" : ico("pencil") + "修改答案"}</button>` : ""}</div>`,
+        )
+        .join("") + (showWait ? drawWaitHtml(!!mine) : "");
     if (mine && !over)
       $("ansEditBtn").onclick = () => {
         ansEditing = !ansEditing;

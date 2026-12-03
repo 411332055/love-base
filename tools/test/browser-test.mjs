@@ -178,6 +178,9 @@ for (const [theme, width] of [
     );
   }, room("done"));
   drawOk ? ok("抽題與回答正常") : fail("抽題或回答沒有存進資料庫");
+  // 自己答完、對方還沒回答時，應該出現兩個小角色的等待小劇場
+  const waitPalN = await page.locator("#reveal .draw-wait .dw-pal").count();
+  waitPalN === 2 ? ok("抽題等對方回答時出現小角色小劇場") : fail(`抽題等待小劇場沒出現（角色數 ${waitPalN}）`);
   // 兩個人都回答揭曉時，回答文字左邊要對齊（不受「寒冰（我）」跟「夏夏」字數不同影響）
   const revAligned = await page.evaluate(async (p) => {
     const r = Object.entries(window.__store[p] || {})
@@ -209,7 +212,8 @@ for (const [theme, width] of [
     await page.waitForTimeout(300);
   }
   const revReactOk = await page.locator("#reveal .ans-react .react-btn.on").count();
-  revReactOk ? ok("今日抽題揭曉可直接按表情貼圖") : fail("今日抽題揭曉沒出現表情貼圖或按了沒反應");
+  const waitGone = (await page.locator("#reveal .draw-wait").count()) === 0;
+  revReactOk && waitGone ? ok("今日抽題揭曉可直接按表情貼圖") : fail("今日抽題揭曉沒出現表情貼圖或等待劇場沒收起");
 
   // 過關紀錄搜尋標亮關鍵字＋一鍵清除
   await page.evaluate(() => (document.getElementById("lSearch").closest("details").open = true));
@@ -361,6 +365,14 @@ for (const [theme, width] of [
       const o2 = (de?.[1].stops || []).map((st) => st.text.split(" ")[0]).join(">");
       o2 === "鼎泰豐>看電影>吃午餐>吃晚餐" ? ok("行程按住把手拖到最上面，順序跟著變") : fail(`行程拖曳排序不對：${o2}`);
     }
+    const copyTxt = await page.evaluate((c) => {
+      const did = document.querySelector(c)?.dataset.did,
+        d = store.dates.find((x) => x.id === did);
+      return d && document.querySelector(`${c} [data-copydate]`) ? dateShareText(d) : "";
+    }, card);
+    copyTxt.includes("約會") && copyTxt.includes("1. ")
+      ? ok("約會行程有一鍵複製文字行程表")
+      : fail(`約會複製行程表不對（${copyTxt.slice(0, 60)}）`);
     // 加到行事曆（電腦）：開 Google 日曆新增畫面，有時間的話從第一站到最後一站
     const calUrl = await page.evaluate((c) => {
       let u = "";

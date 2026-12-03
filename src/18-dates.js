@@ -526,7 +526,7 @@ function dateCardHtml(d, tk) {
       ? `<button type="button" class="stop-paste" data-pastemap aria-label="貼上 Google 地圖連結">${PASTE_MAP_IC}</button>`
       : "") +
     `<button class="btn small" type="submit">加入</button></form>` +
-    `<div class="date-foot">${routeBtn(d)}<button type="button" class="btn ghost small" data-addcal>${ico("calendar")}加到行事曆</button>` +
+    `<div class="date-foot">${routeBtn(d)}${stops.length ? `<button type="button" class="btn ghost small" data-copydate>${ico("copy")}複製行程</button>` : ""}<button type="button" class="btn ghost small" data-addcal>${ico("calendar")}加到行事曆</button>` +
     `${d.date <= tk ? `<button type="button" class="btn small" data-memo>${ico("heart")}變成回憶</button>` : ""}</div>` +
     `</article>`
   );
@@ -790,6 +790,18 @@ function bindDateEvents(box, keep) {
       }),
   );
   box.querySelectorAll(".stop-add").forEach((f) => bindStopAddForm(f, keep, dOf));
+  box.querySelectorAll("[data-copydate]").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        const d = dOf(b);
+        if (!d) return;
+        const ok = await copyText(dateShareText(d));
+        if (ok) {
+          haptic(12);
+          toast("📋 行程表複製好了，直接貼到 LINE 吧");
+        } else toast("這個瀏覽器無法自動複製，請再試一次");
+      }),
+  );
   box.querySelectorAll("[data-addcal]").forEach((b) => (b.onclick = () => dOf(b) && addToCalendar(dOf(b))));
   box.querySelectorAll("[data-memo]").forEach(
     (b) =>
@@ -868,6 +880,27 @@ function calTimes(d) {
   const endMin = Math.min(23 * 60 + 59, toMin(ts[ts.length - 1]) + (+d.stops[lastI]?.stay || 60)),
     end = fromMin(endMin).replace(":", "") + "00";
   return { allDay: false, start: `${ymd}T${ts[0].replace(":", "")}00`, end: `${ymd}T${end}` };
+}
+// 把一場約會整理成好讀的文字行程表（日期、時間、交通、待多久、備註、地圖連結），方便一鍵複製貼到 LINE
+function dateShareText(d) {
+  const stops = d.stops || [],
+    tm = stopTimes(stops),
+    span = dateSpan(stops),
+    head = `${mdw(d.date)} ${d.title || "約會"}${span ? `（${span}）` : ""}`,
+    lines = [head];
+  stops.forEach((st, i) => {
+    const leg = i ? legLabel(st) : "";
+    if (leg) lines.push(`  ↓ ${leg}`);
+    const tStr = tm[i].t ? (tm[i].est ? "約 " : "") + tm[i].t + " " : "",
+      stayStr = +st.stay > 0 ? `（待 ${minText(+st.stay)}）` : "";
+    lines.push(`${i + 1}. ${tStr}${stopName(st)}${stayStr}`);
+    if (st.note) lines.push(`   備註：${String(st.note).replace(/\n/g, " / ")}`);
+    const m = String(st.text || "").match(MAPS_RE);
+    if (m) lines.push(`   地圖：${m[0]}`);
+  });
+  const rt = routeOf(stops);
+  if (rt) lines.push("", `整天路線：${rt}`);
+  return lines.join("\n");
 }
 function calDetails(d) {
   const tm = stopTimes(d.stops);
