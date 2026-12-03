@@ -647,6 +647,7 @@ for (const [theme, width] of [
         return {
           tm: stopTimes(ss),
           span: dateSpan([{ t: "13:00", stay: 90 }, { stay: 60 }]),
+          spanNoStay: dateSpan([{ t: "14:00", stay: 90 }, { goMin: 25 }]),
           // v372：路上要多久也算進去
           travel: stopTimes([
             { t: "13:00", stay: 60 },
@@ -660,6 +661,7 @@ for (const [theme, width] of [
         times.tm[1].est &&
         times.tm[2].t === "15:30" &&
         times.span === "13:00–15:30" &&
+        times.spanNoStay === "14:00–15:55" &&
         times.travel === "14:20" &&
         times.label === "機車 · 20 分";
       noteSaved === "訂位 18:30\n記得帶外套" &&

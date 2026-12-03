@@ -446,14 +446,15 @@ function stopTimes(stops) {
     return r;
   });
 }
-// 整個約會幾點到幾點：第一站的時間～最後一站時間＋待多久（最後一站沒填待多久就不寫結束）
+// 整個約會幾點到幾點：第一站的時間～最後一站時間（最後一站有填待多久就加上待多久）
 function dateSpan(stops) {
   const tm = stopTimes(stops),
     first = tm.find((x) => x.t),
     lastSt = (stops || [])[tm.length - 1],
     last = tm[tm.length - 1];
-  if (!first || !last?.t || !(+lastSt.stay > 0)) return "";
-  return `${first.t}–${fromMin(toMin(last.t) + +lastSt.stay)}`;
+  if (!first || !last?.t) return "";
+  if (+lastSt.stay > 0) return `${first.t}–${fromMin(toMin(last.t) + +lastSt.stay)}`;
+  return last.t !== first.t ? `${first.t}–${last.t}` : "";
 }
 // 一站的備註（「編輯」裡寫的：訂位、要帶什麼、預算…），可以多行，網址可以點
 const STOP_NOTE_MAX = 500;

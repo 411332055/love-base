@@ -520,6 +520,7 @@ function renderRemind() {
   setNudge("remindNudge", !!(sp && dataReady && seen !== tmr), text, "calendar", "看月曆", "知道了", () => {
     lsSet(REMIND_SEEN, tmr);
     renderRemind();
+    renderCountdown();
   });
   if (!sp || !db || !dataReady || renderRemind.sent === tmr || store.remind.some((r) => r.id === tmr)) return;
   renderRemind.sent = tmr;

@@ -303,3 +303,9 @@
 - **設定頁版本號點一下看這版改了什麼**：`src/22-apps-script-orig.js` 把 `#appVer` 改成可點擊的 44px 置中按鈕，共用 `whatsNew()` 展開 `.ver-note` 顯示 `news.json` 的新版說明。
 - **開發與自動檢查工具**：新增一鍵安全換版工具 `tools/bump.mjs`（無 BOM UTF-8 同步更新 `sw.js`、`index.html`、`manifest.webmanifest`、`news.json`、`GEMINI.md`、`HANDOFF.md`）；`tools/check.js` 排版檢查改為優先使用本機快取、離線也能跑；`.github/workflows/check.yml` 與 `remind.yml` 升級到 `checkout@v5`、`setup-node@v5`、`upload-artifact@v6` 消除 Node 20 棄用警告。
 - **程式維護收尾**：把 `renderChart()`、`drawGacha()`、`saveRecapImage()` 拆出輔助函式（`chartPoints`／`bindChartPick`、`gachaPool`、`recapPickImgs`），並把本機暫存檔加進 `.gitignore`。
+
+### v377（2026-12-03）今天頁不重複提醒、心情列淡出、按鈕手感與約會細節
+- **今天頁不重複顯示明天紀念日**：`src/11-today-extras.js` 的 `renderCountdown()` 在下面 `#remindNudge` 已經顯示明天紀念日時不再重複出現；點「知道了」時 `renderRemind()` 會順手重算。
+- **日記心情列淡出與按鈕手感**：`style.css` 幫 `.mood-chips` 加上右側柔和漸層淡出提示可橫滑；把 `.btn.ghost.small` 補到 `min-height:34px`、`.pal-st` 加高內距與觸控熱區，單手更好點。
+- **約會「挑一件」圓鈕自動讓位**：`src/21-nav.js` 新增 `syncFabDodge()`，當「想一起做的事」的「記下來」按鈕剛好在右下角附近時，紫色圓鈕自動縮起避開（`.fab.fab-dodge`）。
+- **約會行程細節**：`src/18-dates.js` 的 `dateSpan()` 改為最後一站沒填待多久時也顯示起始～最後一站時間；`style.css` 把展開一站時的「刪除」按鈕改成柔和紅字，避免跟「編輯」誤按。

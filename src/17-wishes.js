@@ -223,6 +223,7 @@ function bindWishEvents(box, free, q) {
   // 右下角的圓鈕「挑一件」（.pick-fab，在 index.html）：還沒排的有兩件以上才出現
   const wp = $("wPick");
   wp.hidden = free.length < 2 || !!q;
+  syncFabDodge();
   wp.onclick = () => {
     const w = free[Math.floor(Math.random() * free.length)];
     haptic(20);

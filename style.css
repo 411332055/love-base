@@ -660,7 +660,7 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 .hug.mini{background:none;border:0;box-shadow:none;padding:0;flex-direction:row;align-items:center;justify-content:space-between}
 #menuBtn{align-self:flex-start;font-size:13px;padding:7px 14px;white-space:nowrap;flex:none}
 #hugClose{padding:0 14px}
-.btn.ghost.small{font-size:12px;padding:5px 11px}
+.btn.ghost.small{font-size:12.5px;padding:7px 12px;min-height:34px}
 
 /* iPhone 點輸入框時，字小於 16px 會自動放大整頁（小字體縮放 0.92 時也要補回） */
 @media (hover:none) and (pointer:coarse){input,textarea,select{font-size:16px}:root[data-font="s"] input,:root[data-font="s"] textarea,:root[data-font="s"] select{font-size:17.5px}}
@@ -934,7 +934,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .tl.edit li.open::after{left:calc(var(--tc) + 20px)}
 .tl-edit{display:none;grid-column:2/-1;flex-wrap:wrap;gap:6px;padding:8px 0 4px;position:relative;z-index:1}
 .tl li.open .tl-edit{display:flex}
-.tl-edit .btn{font-size:12px;padding:5px 12px}
+.tl-edit .btn{font-size:12.5px;padding:6px 12px}
+.tl-edit .btn[data-rm]{color:color-mix(in srgb,var(--pink) 78%,var(--fg));border-color:color-mix(in srgb,var(--pink) 36%,var(--line))}
 .stop-t.pick{position:relative;display:inline-block;width:auto;flex:none;min-width:0;border:1px solid color-mix(in srgb,var(--plan) 45%,var(--line));border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--plan);background:color-mix(in srgb,var(--plan) 10%,transparent);cursor:pointer;white-space:nowrap}
 .stop-t.pick.empty-t{border-style:dashed;background:transparent}
 /* 時間選擇器透明地蓋在膠囊上，點膠囊就跳出手機的時間選擇（跟日期一樣） */
@@ -1221,7 +1222,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .ph-play{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--pink)}
 .ph-play svg.ic{width:18px;height:18px;margin:0 0 0 2px}
 /* 今天的心情下面一排快速選：一行左右滑，不佔高度 */
-.mood-chips{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 2px;padding:2px 1px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mood-chips{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 2px;padding:2px 20px 4px 1px;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
 .mood-chips::-webkit-scrollbar{display:none}
 .mood-chips .chip{flex:none;padding:6px 12px;font-size:13px}
 /* ===== 照片輪播：全螢幕、照片淡入淡出加慢慢放大，下面是日期和那句話 ===== */
@@ -1380,7 +1381,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 78px);z-index:13;width:54px;height:54px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#fff;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.34,1.56,.64,1),opacity .2s ease}
 .fab:active{transform:scale(.9)}
 /* 往下滑的時候先收起來，不要蓋住清單上的按鈕；停下來或往上滑再出來（21-nav 的 scroll） */
-:root.fab-away .fab{transform:translateY(24px) scale(.5);opacity:0;pointer-events:none}
+:root.fab-away .fab,.fab.fab-dodge{transform:translateY(24px) scale(.5);opacity:0;pointer-events:none}
 .fab svg.ic{width:26px;height:26px;margin:0}
 .miss-fab{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 50%),linear-gradient(145deg,#ff8db4,#e83f7a);box-shadow:0 10px 22px -8px rgba(232,63,122,.75),inset 0 1px 1px rgba(255,255,255,.5)}
 .miss-fab svg.ic{fill:rgba(255,255,255,.28)}
@@ -1972,9 +1973,9 @@ html::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none
 .cap-ph{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1px solid var(--line);padding:0;background:var(--sunk);cursor:pointer}
 .cap-ph img{width:100%;height:100%;object-fit:cover;display:block}
 /* 小角色即時狀態 */
-.pal-st{position:relative;display:inline-flex;align-items:center;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:600;line-height:1.5;border:1px dashed var(--line);background:transparent;color:var(--muted);margin-left:2px;font-family:inherit}
+.pal-st{position:relative;display:inline-flex;align-items:center;padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:600;line-height:1.4;border:1px dashed var(--line);background:transparent;color:var(--muted);margin-left:2px;font-family:inherit}
 button.pal-st{cursor:pointer}
-button.pal-st::before{content:"";position:absolute;inset:-8px -4px}
+button.pal-st::before{content:"";position:absolute;inset:-9px -6px}
 .pal-st.on{border-style:solid;border-color:color-mix(in srgb,var(--pink) 28%,transparent);background:var(--pink-soft);color:var(--pink)}
 .state-sheet .sub{margin:4px 0 12px}
 .st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}

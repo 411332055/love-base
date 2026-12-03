@@ -352,11 +352,25 @@ const FAB_STEP_PX = 4,
 let fabY = scrollY,
   fabT = 0,
   fabQuietUntil = 0;
+// 約會頁右下角「挑一件」圓鈕：當「想一起做的事」的「記下來」按鈕剛好在右下角附近時，先縮起來讓位
+function syncFabDodge() {
+  const wp = $("wPick");
+  if (!wp || wp.hidden || view !== "wishes") {
+    wp?.classList.remove("fab-dodge");
+    return;
+  }
+  const btn = document.querySelector("#wishForm button[type=submit]");
+  if (!btn) return;
+  const r = btn.getBoundingClientRect(),
+    near = r.height > 0 && r.bottom > innerHeight - 165 && r.top < innerHeight - 40;
+  wp.classList.toggle("fab-dodge", near);
+}
 addEventListener(
   "scroll",
   () => {
     const y = scrollY,
       root = document.documentElement;
+    syncFabDodge();
     if (Date.now() < fabQuietUntil) {
       fabY = y;
       return;
@@ -391,6 +405,7 @@ function setView(id) {
   document.documentElement.dataset.sec = id; // 大分頁裡的哪一頁（例如互動裡的約會 wishes）
   document.documentElement.classList.remove("fab-away");
   fabQuietUntil = Date.now() + FAB_QUIET_MS;
+  requestAnimationFrame(syncFabDodge);
   document.querySelectorAll(".wrap>section").forEach((x) => {
     const on = x.id === id;
     if (on && !x.classList.contains("current")) x.classList.remove("settled");

@@ -121,9 +121,11 @@ function renderCountdown() {
     const k = key(addDays(today(), i)),
       sp = specialOf(k),
       hol = CD_DAYS[k.slice(5)];
-    if (sp && (!/個月/.test(sp.text) || i <= 3)) hit = { i, emo: sp.emo, text: sp.text };
-    else if (hol) hit = { i, emo: hol[0], text: hol[1] };
+    if (sp && (!/個月/.test(sp.text) || i <= 3)) hit = { i, k, sp: true, emo: sp.emo, text: sp.text };
+    else if (hol) hit = { i, k, sp: false, emo: hol[0], text: hol[1] };
   }
+  // 明天有特別日子且下面「明天是…」提醒卡正在顯示時，這裡就不重複再寫一次
+  if (hit && hit.i === 1 && hit.sp && dataReady && lsGet(REMIND_SEEN) !== hit.k) hit = null;
   box.hidden = !hit;
   if (!hit) return;
   const html = `${emoIco(hit.emo)}<span>${hit.i === 1 ? "明天" : `再 <b>${hit.i}</b> 天`}就是「${esc(hit.text)}」</span>`;
