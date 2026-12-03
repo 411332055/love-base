@@ -237,17 +237,20 @@ async function saveBday(n) {
   document.activeElement && document.activeElement.blur();
   renderBdays();
 }
+// 首頁大字：平常是「在一起第 N 天」；特別日子跟月曆、慶祝卡片看同一份規則（specialOf）
 function renderAnniv() {
   const t = today(),
-    n = Math.round((t - LOVE_START) / 864e5) + 1;
-  const isDay = t > LOVE_START && t.getMonth() === LOVE_START.getMonth() && t.getDate() === LOVE_START.getDate();
-  const isMile = MILE_DAYS.includes(n) || (n >= 100 && n % 100 === 0);
-  $("anniv").innerHTML =
-    (isDay
-      ? `${ico("sparkles")}今天是我們的 ${t.getFullYear() - LOVE_START.getFullYear()} 週年！`
-      : isMile
-        ? `在一起第<span class="num">${n}</span>天<span class="anniv-tag">${ico("sparkles")}紀念日</span>`
-        : `在一起第<span class="num">${n}</span>天`) + "";
+    n = Math.round((t - LOVE_START) / 864e5) + 1,
+    sp = specialOf(key(t)),
+    tag = `<span class="anniv-tag">${ico("sparkles")}紀念日</span>`,
+    m = sp && sp.text.match(/^在一起滿 (\d+) 個月$/);
+  $("anniv").innerHTML = /週年$/.test(sp?.text || "")
+    ? `${ico("sparkles")}今天是我們的 ${t.getFullYear() - LOVE_START.getFullYear()} 週年！`
+    : m
+      ? `在一起滿<span class="num">${m[1]}</span>個月${tag}`
+      : /^在一起第/.test(sp?.text || "")
+        ? `在一起第<span class="num">${n}</span>天${tag}`
+        : `在一起第<span class="num">${n}</span>天`;
 }
 
 // 28：點首頁「在一起第 N 天」→ 數字彈一下、冒愛心，輪流說一個小知識

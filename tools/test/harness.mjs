@@ -147,7 +147,7 @@ export async function phone({
       localStorage.setItem("love-base-room", room);
       localStorage.setItem("love-base-name", n);
       localStorage.setItem("love-base-seen", "9999");
-      // 特別日子（第 30 天、生日…）的慶祝卡片也當作看過，不然那天跑測試會被擋住
+      // 特別日子（滿月、生日…）的慶祝卡片也當作看過，不然那天跑測試會被擋住
       const d = new Date(),
         p2 = (v) => String(v).padStart(2, "0");
       localStorage.setItem("love-base-party-day", `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`);

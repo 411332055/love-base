@@ -541,6 +541,20 @@ for (const [theme, width] of [
       await page.waitForTimeout(200);
       const pasted = await page.inputValue(`${card} .stop-add [name=x]`);
       await page.fill(`${card} .stop-add [name=x]`, "");
+      // v370：第 30 天不另外慶祝（隔天就是滿 1 個月）；滿月那天首頁大字寫「在一起滿 N 個月」
+      const sp = await page.evaluate(() => {
+        const k = (d) => key(new Date(LOVE_START.getTime() + d * 864e5));
+        const was = today;
+        today = () => new Date(LOVE_START.getTime() + 30 * 864e5);
+        renderAnniv();
+        const hero = document.getElementById("anniv").textContent;
+        today = was;
+        renderAnniv();
+        return { d30: specialOf(k(29)), m1: specialOf(k(30))?.text, hero };
+      });
+      !sp.d30 && sp.m1 === "在一起滿 1 個月" && sp.hero.includes("在一起滿1個月")
+        ? ok("第 30 天不慶祝、隔天滿 1 個月才慶祝，首頁寫「在一起滿 1 個月」")
+        : fail(`紀念日不對：${JSON.stringify(sp)}`);
       // v369：一站的「編輯」可以寫多行備註，存了會顯示在那一站下面
       await page.click(`${card} .tl li:first-child [data-open]`);
       await page.click(`${card} .tl li:first-child [data-sedit]`);

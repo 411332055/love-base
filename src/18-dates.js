@@ -1895,7 +1895,8 @@ function retryFailedCalPhotos() {
   list.forEach((m) => loadCalPhotos(m));
 }
 // 月曆上的特別日子（到了才顯示）：週年、在一起的里程碑、生日、七夕、每月紀念日
-const MILE_DAYS = [30, 50, 100, 200, 300, 500, 520, 600, 700, 800, 900, 1000, 1314];
+// 沒有第 30 天：只差滿 1 個月一天，兩天連著慶祝太擠（寒冰說的）
+const MILE_DAYS = [50, 100, 200, 300, 500, 520, 600, 700, 800, 900, 1000, 1314];
 const LUNAR = (() => {
   try {
     return new Intl.DateTimeFormat("zh-TW-u-ca-chinese", { month: "numeric", day: "numeric" });
