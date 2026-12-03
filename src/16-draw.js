@@ -143,7 +143,7 @@ function renderDraw() {
     $("reveal").innerHTML = shownAns
       .map(
         (a) =>
-          `<div class="rev-row${a.by === NAMES[0] ? " rev-ice" : a.by === NAMES[1] ? " rev-leaf" : ""}"><span><b>${esc(nameOf(a.by))}</b>${esc(a.text)}</span>` +
+          `<div class="rev-row${a.by === NAMES[0] ? " rev-ice" : a.by === NAMES[1] ? " rev-leaf" : ""}"><span><b>${esc(nameOf(a.by))}</b><span>${esc(a.text)}</span></span>` +
           `${a.by === myName() && !over ? `<button type="button" class="btn ghost small ans-edit" id="ansEditBtn">${ansEditing ? ico("x") + "取消修改" : ico("pencil") + "修改答案"}</button>` : ""}</div>`,
       )
       .join("");

@@ -178,6 +178,28 @@ for (const [theme, width] of [
     );
   }, room("done"));
   drawOk ? ok("抽題與回答正常") : fail("抽題或回答沒有存進資料庫");
+  // 兩個人都回答揭曉時，回答文字左邊要對齊（不受「寒冰（我）」跟「夏夏」字數不同影響）
+  const revAligned = await page.evaluate(async (p) => {
+    const r = Object.entries(window.__store[p] || {})
+      .filter(([id]) => id.startsWith("x~rounds~"))
+      .sort((a, b) => String(b[1].at).localeCompare(String(a[1].at)))[0];
+    if (!r) return false;
+    const rid = r[0].split("~")[2];
+    await firebase
+      .firestore()
+      .collection(p)
+      .doc(`x~answers~test-partner-${rid}`)
+      .set({ round: rid, text: "對方的回答", by: "夏夏", at: new Date().toISOString() });
+    return true;
+  }, room("done"));
+  await page.waitForTimeout(300);
+  const revDiff = revAligned
+    ? await page.evaluate(() => {
+        const xs = [...document.querySelectorAll("#reveal .rev-row>span>span")].map((s) => s.getBoundingClientRect().left);
+        return xs.length >= 2 ? Math.abs(xs[0] - xs[1]) : 99;
+      })
+    : 99;
+  revDiff <= 1 ? ok("抽題兩個人回答開頭左邊對齊") : fail(`抽題兩個人回答沒對齊（差 ${Math.round(revDiff)}px）`);
 
   // 過關紀錄搜尋標亮關鍵字＋一鍵清除
   await page.evaluate(() => (document.getElementById("lSearch").closest("details").open = true));

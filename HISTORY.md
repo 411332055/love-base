@@ -292,3 +292,8 @@
 - 寒冰截圖：月曆下方三欄縮圖上，自己的照片顯示「寒冰（我）」再加說明圖示（💬）太寬，圖示被縮圖右邊切掉一半。原因：三欄縮圖寬度只有約 90～98px、`.wall-grid .nm` 沒設 `max-width`，且 `.wall-grid .nm svg.ic` 漏寫縮小成 12px（吃到了原本 16px）。
 - 修法：`photoBtn()` 把「（我）」包進 `.nm-me`（大圖照常顯示，三欄小縮圖 `.wall-grid .nm-me` 隱藏）；`.ph-slot .nm, .wall-grid .nm` 補上 `max-width:calc(100% - 8px);overflow:hidden`，`.wall-grid .nm svg.ic` 統一縮成 12px 並設 `flex:none`。
 - 測試：`browser-test.mjs` 的真實資料檢查新增驗證每張 `.wall-grid button .nm` 不能超出縮圖邊界或被裁切。
+
+### v375（2026-12-03）抽題兩個人的回答自動對齊
+- 寒冰截圖：今日抽題揭曉時，上面「寒冰（我）」5 個字、下面「夏夏」2 個字，造成兩個人的回答文字開頭沒有對齊（不像下面過關紀錄有對齊）。
+- 修法：`src/16-draw.js` 把回答文字包進獨立 `<span>`；`style.css` 的 `.reveal .rev-row>span` 改用兩欄 grid（`5.2em 1fr`，間距 `8px`），讓名字欄固定寬度，兩個人的回答開頭和多行折行都自動對齊。
+- 測試：`browser-test.mjs` 新增驗證抽題揭曉後兩列回答的左邊位置差 ≤ 1px。
