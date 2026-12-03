@@ -387,7 +387,12 @@ for (const [theme, width] of [
       };
     });
     await page.click("#dateToday [data-arrive]");
-    await page.waitForTimeout(400);
+    // 等下一站真的換了再看（iPhone 的 WebKit 比較慢，固定等 400ms 偶爾還是上一站）
+    await page
+      .waitForFunction((x) => (document.querySelector("#dateToday .dc-now .dn-x")?.textContent || "") !== x, now1.x, {
+        timeout: 4000,
+      })
+      .catch(() => {});
     const now2 = await page.evaluate(() => document.querySelector("#dateToday .dc-now .dn-x")?.textContent || "");
     now1.shows &&
     now1.k === "第一站" &&
