@@ -914,6 +914,9 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .tl li:only-child::after{display:none}
 .tl-t{font-size:13px;font-weight:700;color:var(--plan);font-variant-numeric:tabular-nums;text-align:right;line-height:22px;padding-right:16px;white-space:nowrap}
 .stop-x{min-width:0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
+.tl-t.est{color:var(--muted);font-weight:600}
+.stop-stay{display:flex;align-items:center;gap:3px;margin-top:2px;font-size:12px;line-height:1.5;color:var(--plan);font-weight:600}
+.stop-stay svg.ic{width:13px;height:13px;margin:0}
 .stop-note{display:block;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--muted);white-space:pre-line}
 .tl li.ok .stop-note{text-decoration:none}
 .stop-map{background:color-mix(in srgb,var(--plan) 12%,transparent);font-size:15px;flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;text-decoration:none;color:var(--plan);position:relative;z-index:1;margin:-6px 0}
@@ -930,9 +933,10 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .stop-t.pick.empty-t{border-style:dashed;background:transparent}
 /* 時間選擇器透明地蓋在膠囊上，點膠囊就跳出手機的時間選擇（跟日期一樣） */
 .stop-t.pick input{position:absolute;inset:-6px 0;width:100%;height:calc(100% + 12px);opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
-.stop-add{display:flex;gap:8px;align-items:center;padding-top:12px;border-top:.5px dashed var(--line)}
-.stop-add input[name=x]{flex:1;min-width:0}
-.stop-add .btn{flex:none}
+/* 加一站：輸入框自己一行（小手機才夠寬），下面一排是時間、貼上地圖、加入 */
+.stop-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:12px;border-top:.5px dashed var(--line)}
+.stop-add input[name=x]{flex:1 1 100%;min-width:0}
+.stop-add .btn{flex:none;margin-left:auto}
 /* 貼上 Google 地圖連結（輸入框旁的小圓鈕） */
 .stop-paste{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:.5px solid var(--line);background:color-mix(in srgb,var(--cat-go) 10%,transparent);color:var(--cat-go);cursor:pointer}
 .stop-paste svg.ic{width:20px;height:20px;margin:0}
@@ -1370,6 +1374,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 /* 右下角的圓形浮動按鈕（今天頁的想你愛心 .miss-fab、互動頁的挑一件 .pick-fab）共用 */
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 78px);z-index:13;width:54px;height:54px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#fff;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.34,1.56,.64,1),opacity .2s ease}
 .fab:active{transform:scale(.9)}
+/* 往下滑的時候先收起來，不要蓋住清單上的按鈕；停下來或往上滑再出來（21-nav 的 scroll） */
+:root.fab-away .fab{transform:translateY(24px) scale(.5);opacity:0;pointer-events:none}
 .fab svg.ic{width:26px;height:26px;margin:0}
 .miss-fab{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 50%),linear-gradient(145deg,#ff8db4,#e83f7a);box-shadow:0 10px 22px -8px rgba(232,63,122,.75),inset 0 1px 1px rgba(255,255,255,.5)}
 .miss-fab svg.ic{fill:rgba(255,255,255,.28)}
@@ -1526,6 +1532,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .stop-editor label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
 .stop-editor input,.stop-editor textarea{font-size:16px;padding:8px 11px;font-weight:400;color:var(--text)}
 .stop-editor textarea{resize:vertical;min-height:70px;line-height:1.5}
+.stop-editor select{font-size:16px;padding:8px 11px;font-weight:400;color:var(--text);width:auto;justify-self:start}
 .se-acts{display:flex;gap:8px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tabbar a[aria-current="true"],.todo .row.between .num){color:color-mix(in srgb,var(--pink) 72%,#fff)}}
 

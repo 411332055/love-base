@@ -509,6 +509,18 @@ for (const [theme, width] of [
         return { ok: !!row?.querySelector(".date-choose"), id: row?.querySelector("[data-todate]")?.dataset.todate };
       });
       if (picked.id) await page.click(`#wishList [data-todate="${picked.id}"]`); // 再按一次收起來
+      // v371：往下滑時右下角圓鈕先收起來，停下來再出來
+      await page.waitForTimeout(600);
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(100);
+      await page.evaluate(() => scrollTo(0, 300));
+      await page.waitForTimeout(150);
+      const away = await page.evaluate(() => document.documentElement.classList.contains("fab-away"));
+      await page.waitForTimeout(900);
+      const back = await page.evaluate(() => !document.documentElement.classList.contains("fab-away"));
+      away && back
+        ? ok("往下滑時右下角圓鈕會收起來，停下來再出來")
+        : fail(`圓鈕滑動收起不對（收起 ${away}，回來 ${back}）`);
       // v366：按地圖鈕出去找地方 → 回來那一件下面問「找到地方了嗎？」→ 貼上 Google 地圖分享的文字 → 選約會 → 那一站是「想做的事｜店名」
       const SHARE = "鬆餅屋 Pancake\n台北市大安區某某路 1 號\nhttps://maps.app.goo.gl/abc123";
       await page.evaluate((t) => {
@@ -559,6 +571,7 @@ for (const [theme, width] of [
       await page.click(`${card} .tl li:first-child [data-open]`);
       await page.click(`${card} .tl li:first-child [data-sedit]`);
       await page.fill(`${card} .stop-editor [name=note]`, "訂位 18:30\n記得帶外套");
+      await page.selectOption(`${card} .stop-editor [name=stay]`, "90");
       await page.click(`${card} .stop-editor [type=submit]`);
       await page.waitForTimeout(400);
       de = await dEntry();
@@ -567,9 +580,21 @@ for (const [theme, width] of [
           (c) => document.querySelector(`${c} .tl li:first-child .stop-note`)?.innerText || "",
           card,
         );
-      noteSaved === "訂位 18:30\n記得帶外套" && noteShown.includes("記得帶外套")
-        ? ok("行程一站可以編輯、寫多行備註，存了會顯示在那一站下面")
-        : fail(`行程備註不對（存的 ${JSON.stringify(noteSaved)}，畫面 ${JSON.stringify(noteShown)}）`);
+      // v371：每一站待多久 → 下一站沒填時間就推出「預計幾點」，約會卡寫幾點到幾點
+      const times = await page.evaluate(() => {
+        const ss = [{ t: "13:00", stay: 90 }, { stay: 60 }, { t: "" }];
+        return { tm: stopTimes(ss), span: dateSpan([{ t: "13:00", stay: 90 }, { stay: 60 }]) };
+      });
+      const timesOk =
+        times.tm[1].t === "14:30" && times.tm[1].est && times.tm[2].t === "15:30" && times.span === "13:00–15:30";
+      noteSaved === "訂位 18:30\n記得帶外套" &&
+      noteShown.includes("記得帶外套") &&
+      de?.[1].stops?.[0]?.stay === 90 &&
+      timesOk
+        ? ok("行程一站可以編輯、寫多行備註和待多久；下一站沒填時間會推出預計幾點")
+        : fail(
+            `行程備註／待多久不對（存的 ${JSON.stringify(noteSaved)}，畫面 ${JSON.stringify(noteShown)}，待 ${de?.[1].stops?.[0]?.stay}，時間 ${JSON.stringify(times)}）`,
+          );
       backBar &&
       routeOk &&
       w1Stop?.text === "一起去看日出｜鬆餅屋 Pancake https://maps.app.goo.gl/abc123" &&

@@ -343,6 +343,28 @@ renderLayoutList();
 // 每一頁記住滑到哪裡，切回來時停在原本的位置
 const scrollPos = {};
 // 真的在畫面上（不是藏起來的分頁裡）：沒在看的分頁現在是「先排好版、藏起來」，量得到位置但看不到
+// 右下角圓鈕（.fab：想你愛心、挑一件）：往下滑時收起來，停下來 0.7 秒或往上滑再出來
+// 換頁時網站自己捲動（回到那頁上次的位置）不算，所以換頁後 0.5 秒內不理（fabQuietUntil）
+let fabY = scrollY,
+  fabT = 0,
+  fabQuietUntil = 0;
+addEventListener(
+  "scroll",
+  () => {
+    const y = scrollY,
+      root = document.documentElement;
+    if (Date.now() < fabQuietUntil) {
+      fabY = y;
+      return;
+    }
+    if (y > fabY + 4 && y > 40) root.classList.add("fab-away");
+    else if (y < fabY - 4) root.classList.remove("fab-away");
+    fabY = y;
+    clearTimeout(fabT);
+    fabT = setTimeout(() => root.classList.remove("fab-away"), 700);
+  },
+  { passive: true },
+);
 function shownNow(el) {
   return !!el && el.offsetParent !== null && !el.closest(".wrap>section:not(.current)");
 }
@@ -363,6 +385,8 @@ function setView(id) {
   lastSub[c.id] = id;
   document.documentElement.dataset.view = c.id; // 大分頁（底部導覽列那五個）
   document.documentElement.dataset.sec = id; // 大分頁裡的哪一頁（例如互動裡的約會 wishes）
+  document.documentElement.classList.remove("fab-away");
+  fabQuietUntil = Date.now() + 500;
   document.querySelectorAll(".wrap>section").forEach((x) => {
     const on = x.id === id;
     if (on && !x.classList.contains("current")) x.classList.remove("settled");

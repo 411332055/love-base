@@ -403,17 +403,47 @@ function dateMemory(d) {
   );
 }
 // 行程用時間軸顯示：左邊時間、中間圓點連成一條線、右邊地點，📍 開 Google 地圖
+// 每一站待多久（分鐘，「編輯」裡選，存在 st.stay）：下一站沒填時間，就從這一站往後推「預計幾點」
+const STAYS = [30, 60, 90, 120, 180, 240];
+const stayText = (m) => (m < 60 ? `${m} 分鐘` : `${m / 60} 小時`);
+const toMin = (t) => {
+  const [h, m] = String(t).split(":").map(Number);
+  return h * 60 + m;
+};
+const fromMin = (n) => `${pad(Math.floor(n / 60) % 24)}:${pad(n % 60)}`;
+// 每一站要顯示的時間：有填就用填的；沒填但上一站有時間、又填了待多久 → 推出來的（est: true，畫面上淡一點）
+function stopTimes(stops) {
+  let next = null;
+  return (stops || []).map((st) => {
+    const r = st.t ? { t: st.t, est: false } : next != null ? { t: fromMin(next), est: true } : { t: "", est: false };
+    next = r.t && +st.stay > 0 ? toMin(r.t) + +st.stay : null;
+    return r;
+  });
+}
+// 整個約會幾點到幾點：第一站的時間～最後一站時間＋待多久（最後一站沒填待多久就不寫結束）
+function dateSpan(stops) {
+  const tm = stopTimes(stops),
+    first = tm.find((x) => x.t),
+    lastSt = (stops || [])[tm.length - 1],
+    last = tm[tm.length - 1];
+  if (!first || !last?.t || !(+lastSt.stay > 0)) return "";
+  return `${first.t}–${fromMin(toMin(last.t) + +lastSt.stay)}`;
+}
 // 一站的備註（「編輯」裡寫的：訂位、要帶什麼、預算…），可以多行，網址可以點
 const STOP_NOTE_MAX = 500;
 const noteHtml = (st, cls) => (st.note ? `<span class="${cls}">${escLink(String(st.note))}</span>` : "");
-const stopRow = (st, inner = "", leg = "") =>
-  `${leg}<span class="tl-t">${esc(st.t || "")}</span><span class="stop-x">${escLink(stopName(st))}${noteHtml(st, "stop-note")}</span>${mapBtn(st)}${inner}`;
+// tm：stopTimes() 算出來的這一站時間（推出來的會淡一點，前面加「約」給讀螢幕的人）
+const stopRow = (st, inner = "", leg = "", tm = { t: st.t || "", est: false }) =>
+  `${leg}<span class="tl-t${tm.est ? " est" : ""}"${tm.est ? ` aria-label="預計 ${esc(tm.t)}"` : ""}>${esc(tm.t)}</span>` +
+  `<span class="stop-x">${escLink(stopName(st))}` +
+  (+st.stay > 0 ? `<span class="stop-stay">${ico("hourglass")}待 ${stayText(+st.stay)}</span>` : "") +
+  `${noteHtml(st, "stop-note")}</span>${mapBtn(st)}${inner}`;
 const stopsHtml = (d) =>
   (d.stops || []).length
-    ? `<ol class="stops tl${d.stops.some((st) => st.t) ? "" : " no-t"}">${d.stops
-        .map((st, i) => {
+    ? `<ol class="stops tl${stopTimes(d.stops).some((x) => x.t) ? "" : " no-t"}">${d.stops
+        .map((st, i, all) => {
           const leg = i ? legHtml(st, d.stops[i - 1], false) : "";
-          return `<li class="${[leg ? "has-leg" : "", st.ok ? "ok" : ""].join(" ").trim()}">${stopRow(st, "", leg)}</li>`;
+          return `<li class="${[leg ? "has-leg" : "", st.ok ? "ok" : ""].join(" ").trim()}">${stopRow(st, "", leg, stopTimes(all)[i])}</li>`;
         })
         .join("")}</ol>`
     : "";
@@ -443,17 +473,19 @@ function renderDates() {
   });
   const card = (d) => {
     const stops = d.stops || [],
-      late = d.date < tk;
+      late = d.date < tk,
+      tms = stopTimes(stops),
+      span = dateSpan(stops);
     return (
       `<article class="date-card${d.date === tk ? " is-today" : ""}" data-did="${esc(d.id)}">` +
       `<header class="dc-head">${dayBlock(d.date, `<input type="date" data-ddate value="${esc(d.date)}" aria-label="改約會日期">`)}` +
       `<div class="dc-title"><b>${esc(d.title || "約會")}</b><span class="date-when${late ? " late" : ""}">${dateWhen(d.date)}` +
-      `${stops.length ? ` · ${stops.length} 站` : ""}</span></div>` +
+      `${stops.length ? ` · ${stops.length} 站` : ""}${span ? ` · ${span}` : ""}</span></div>` +
       `<button type="button" class="dc-more" data-more aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button></header>` +
       `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost small" type="button" data-dtitle="${esc(d.id)}">改名稱</button><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
       (d.date === tk ? nowBanner(d) : "") +
       (stops.length
-        ? `<ol class="stops tl edit${stops.some((st) => st.t) ? "" : " no-t"}">${stops
+        ? `<ol class="stops tl edit${tms.some((x) => x.t) ? "" : " no-t"}">${stops
             .map(
               (st, i) =>
                 `<li data-sid="${esc(st.id)}" class="${[openStop === st.id ? "open" : "", i ? "has-leg" : "", st.ok ? "ok" : ""].join(" ").trim()}">` +
@@ -469,14 +501,15 @@ function renderDates() {
                       : "") +
                     `<button type="button" class="btn ghost small" data-rm>刪除</button></div>`,
                   i ? legHtml(st, stops[i - 1], true) : "",
+                  tms[i],
                 ) +
                 `</li>`,
             )
             .join("")}</ol>`
         : `<p class="dc-empty">還沒有行程，從下面加第一站。可以打地點、要做的事，或貼 Google 地圖的分享連結。</p>`) +
       `<form class="stop-add" data-did="${esc(d.id)}" autocomplete="off">` +
+      `<input name="x" maxlength="120" required placeholder="加一站：地點、要做的事" aria-label="下一站（地點、要做的事，或 Google 地圖連結）">` +
       `<label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label>` +
-      `<input name="x" maxlength="120" required placeholder="加一站" aria-label="下一站（地點、要做的事，或 Google 地圖連結）">` +
       (CAN_PASTE
         ? `<button type="button" class="stop-paste" data-pastemap aria-label="貼上 Google 地圖連結">${PASTE_MAP_IC}</button>`
         : "") +
@@ -573,12 +606,14 @@ function renderDates() {
         f.className = "stop-editor";
         f.innerHTML =
           `<label>內容<input name="x" maxlength="120" required placeholder="地點、要做的事，或地圖連結"></label>` +
+          `<label>待多久<select name="stay"><option value="">不填</option>${STAYS.map((m) => `<option value="${m}">${stayText(m)}</option>`).join("")}</select></label>` +
           `<label>備註<textarea name="note" rows="3" maxlength="${STOP_NOTE_MAX}" placeholder="例：訂位 18:30 王小姐、記得帶外套、預算 500"></textarea></label>` +
           `<div class="se-acts"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button></div>`;
         const inp = f.elements.x,
           note = f.elements.note;
         inp.value = String(st.text || "");
         note.value = String(st.note || "");
+        f.elements.stay.value = STAYS.includes(+st.stay) ? String(st.stay) : "";
         li.querySelector(".tl-edit").after(f);
         inp.focus();
         inp.setSelectionRange(inp.value.length, inp.value.length);
@@ -586,16 +621,19 @@ function renderDates() {
         f.onsubmit = (ev) => {
           ev.preventDefault();
           const text = inp.value.trim(),
-            nt = note.value.trim().slice(0, STOP_NOTE_MAX);
+            nt = note.value.trim().slice(0, STOP_NOTE_MAX),
+            stay = +f.elements.stay.value || 0;
           if (!text) return;
           f.remove();
-          if (text === st.text && nt === (st.note || "")) return;
+          if (text === st.text && nt === (st.note || "") && stay === (+st.stay || 0)) return;
           mutateStops(d, (cur) =>
             cur.map((x) => {
               if (x.id !== sid) return x;
               const y = { ...x, text };
               if (nt) y.note = nt;
               else delete y.note; // 清空備註就不留空欄位
+              if (stay) y.stay = stay;
+              else delete y.stay;
               return y;
             }),
           );
@@ -752,10 +790,11 @@ function renderDates() {
   armDelete(box, "dates");
 }
 // 加到手機行事曆：手機下載 .ics（iPhone Safari 直接問要不要加入；Android 點開用三星日曆加入），電腦開 Google 日曆網頁
-// 有填時間就從第一站到最後一站（最後一站多算 1 小時），都沒填就是整天
+// 有填時間就從第一站到最後一站（最後一站加它的「待多久」，沒填多算 1 小時），都沒填就是整天
 function calTimes(d) {
-  const ts = (d.stops || [])
-      .map((st) => st.t)
+  const tm = stopTimes(d.stops),
+    ts = tm
+      .map((x) => x.t)
       .filter((t) => /^\d\d:\d\d$/.test(t || ""))
       .sort(),
     ymd = d.date.replace(/-/g, "");
@@ -763,12 +802,22 @@ function calTimes(d) {
     const next = key(addDays(fromKey(d.date), 1)).replace(/-/g, "");
     return { allDay: true, start: ymd, end: next };
   }
-  const [eh, em] = ts[ts.length - 1].split(":").map(Number),
-    end = `${pad(Math.min(23, eh + 1))}${pad(eh + 1 > 23 ? 59 : em)}00`;
+  let lastI = 0;
+  tm.forEach((x, i) => x.t === ts[ts.length - 1] && (lastI = i)); // 最晚那一站（用它的待多久算結束）
+  const endMin = Math.min(23 * 60 + 59, toMin(ts[ts.length - 1]) + (+d.stops[lastI]?.stay || 60)),
+    end = fromMin(endMin).replace(":", "") + "00";
   return { allDay: false, start: `${ymd}T${ts[0].replace(":", "")}00`, end: `${ymd}T${end}` };
 }
 function calDetails(d) {
-  return (d.stops || []).map((st) => (st.t ? st.t + " " : "") + stopName(st)).join("\n");
+  const tm = stopTimes(d.stops);
+  return (d.stops || [])
+    .map(
+      (st, i) =>
+        (tm[i].t ? (tm[i].est ? "約 " : "") + tm[i].t + " " : "") +
+        stopName(st) +
+        (st.note ? "（" + st.note.replace(/\n/g, "，") + "）" : ""),
+    )
+    .join("\n");
 }
 function addToCalendar(d) {
   const t = calTimes(d),
