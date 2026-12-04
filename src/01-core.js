@@ -320,7 +320,7 @@ async function toggleFav(kind, id, el) {
   } else {
     const item = { id: fid, kind, target: id, by: myName(), at: nowIso() };
     store.favs = store.favs.concat([item]);
-    if (el) popFloat(el, "⭐");
+    if (el) popFloat(el, "✨");
     syncLbFav();
     renderAll();
     try {

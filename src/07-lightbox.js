@@ -379,6 +379,11 @@ let lbResetZoom = () => {},
     im.style.transform = "";
     im.style.opacity = "";
     im.style.cursor = "";
+    const lb = $("lightbox");
+    if (lb) {
+      lb.classList.remove("lb-drag-y");
+      lb.style.backgroundColor = "";
+    }
   };
   function toggleZoomAt(clientX, clientY) {
     sliderTick();
@@ -403,10 +408,18 @@ let lbResetZoom = () => {},
     }
     if (x0 === null) return;
     if (axis === "y") {
-      const y = Math.max(-30, dy * 0.72),
-        s = Math.max(0.82, 1 - Math.max(0, dy) / 680);
-      im.style.transform = `translate3d(0,${y.toFixed(1)}px,0) scale(${s.toFixed(3)})`;
-      im.style.opacity = Math.max(0.35, 1 - Math.max(0, dy) / 420).toFixed(2);
+      const lb = $("lightbox"),
+        pull = Math.max(0, dy),
+        prog = Math.min(1, pull / 260),
+        x = dx * 0.35,
+        y = Math.max(-30, dy * 0.82),
+        s = Math.max(0.76, 1 - prog * 0.24);
+      im.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(3)})`;
+      im.style.opacity = "";
+      if (lb) {
+        lb.classList.add("lb-drag-y");
+        lb.style.backgroundColor = `rgba(10,6,10,${(0.82 * (1 - prog * 0.85)).toFixed(2)})`;
+      }
     } else if (axis === "x") {
       const i = lbList.indexOf(lbId),
         atEdge = (dx > 0 && i <= 0) || (dx < 0 && i >= lbList.length - 1);
@@ -591,15 +604,26 @@ let lbResetZoom = () => {},
           lbStep(dir);
         }
       } else if (axis === "y" && dy > 55) {
+        const lb = $("lightbox");
         sliderTick();
-        im.style.transition = "transform .15s ease-out,opacity .15s ease-out";
-        im.style.transform = "translate3d(0,160px,0) scale(.8)";
+        if (lb) {
+          lb.classList.add("lb-out");
+          lb.style.backgroundColor = "";
+        }
+        im.style.transition = "transform .18s cubic-bezier(.22,1,.36,1),opacity .18s ease-out";
+        im.style.transform = `translate3d(${(dx * 0.45).toFixed(1)}px,${Math.max(180, dy + 110).toFixed(0)}px,0) scale(.72)`;
         im.style.opacity = "0";
         setTimeout(() => {
+          if (lb) lb.classList.remove("lb-drag-y", "lb-out");
           lbResetZoom();
           closePhotoByUser();
-        }, 145);
+        }, 175);
       } else {
+        const lb = $("lightbox");
+        if (lb) {
+          lb.classList.remove("lb-drag-y");
+          lb.style.backgroundColor = "";
+        }
         if (peekDir) {
           peek.style.transition = "transform .22s cubic-bezier(.22,1,.36,1)";
           peek.style.transform = `translate3d(${peekDir * peekGap()}px,0,0)`;

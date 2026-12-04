@@ -678,17 +678,27 @@ function renderGifts() {
   });
   box.querySelectorAll("[data-giftdel]").forEach((b) => (b.onclick = () => giftDel(b.dataset.giftdel)));
   bindSwipeRows(box);
+  if (giftJustIn) {
+    giftJustIn = false;
+    const first = box.querySelector(".gift-item");
+    if (first) first.classList.add("just-in");
+  }
 }
+let giftJustIn = false;
 $("giftForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const t = $("giftText").value.trim();
   if (!t) return;
   if (!db) return toast("要先連上雲端才能記");
   $("giftText").value = "";
+  giftJustIn = true;
   try {
     await addDoc("gifts", { text: t, by: myName(), at: nowIso() });
+    const btn = $("giftForm").querySelector('[type="submit"]');
+    if (btn) popFloat(btn, "🎁");
     toast("記下來了，只有你看得到 🎁");
   } catch (e) {
+    giftJustIn = false;
     $("giftText").value = t;
     toast(NOSAVE);
   }

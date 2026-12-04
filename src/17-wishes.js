@@ -325,6 +325,11 @@ function renderWishes() {
   // 往左滑露出紅色的「刪除」，點下去就刪（刪掉的可以從設定的垃圾桶復原），跟 iPhone 一樣
   box.querySelectorAll(".swipe-del").forEach((b) => (b.onclick = () => delDoc("wishes", b.dataset.id)));
   bindSwipeRows(box);
+  if (wishJustIn) {
+    wishJustIn = false;
+    const first = box.querySelector(".wish");
+    if (first) first.classList.add("just-in");
+  }
 }
 // 清單往左滑出刪除鈕：一次只開一列，點別的地方就收起來
 const SWIPE_W = 88;
@@ -412,16 +417,19 @@ function bindSwipeRow(row) {
   row.addEventListener("touchend", end, { passive: true });
   row.addEventListener("touchcancel", end, { passive: true });
 }
+let wishJustIn = false;
 bindForm(
   "wishForm",
   "wSave",
   () => {
     const text = $("wText").value.trim();
+    if (text) wishJustIn = true;
     return text && { c: "wishes", doc: { text, done: false, doneDate: null, by: myName(), at: nowIso() } };
   },
   () => {
     const text = $("wText").value.trim();
     $("wText").value = "";
+    popFloat($("wSave"), "💡");
     saveToast("記下來了 💡");
     notifyPartner(
       "💡 想一起做的事",
