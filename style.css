@@ -218,7 +218,9 @@ textarea{resize:none;min-height:44px;overflow:hidden;line-height:1.55}
 .entries{display:flex;flex-direction:column;gap:12px}
 .entry{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:15px 16px;display:flex;flex-direction:column;gap:7px;box-shadow:var(--card-shadow)}
 #entries .entry,#logList .entry{content-visibility:auto;contain-intrinsic-size:auto 180px}
-.wall-day{content-visibility:auto;contain-intrinsic-size:auto 160px}
+.wall-day{content-visibility:auto;contain-intrinsic-size:auto 220px}
+.rung{content-visibility:auto;contain-intrinsic-size:auto 64px}
+.badges{contain:layout style}
 .entry header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
 .entry header b{font-weight:700}
 .entry header span{font-size:13px;color:var(--muted)}
@@ -768,14 +770,15 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 .ph-note{font-size:13px;color:var(--fg);padding:7px 12px;border-radius:12px;background:var(--sunk);border:.5px solid var(--line)}
 .ph-note:empty{display:none}
 .wall{display:flex;flex-direction:column;gap:16px}
-.wall-day h3{font-size:14px;color:var(--muted);font-weight:700;margin:0 0 6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3;width:max-content;padding:1px 12px;border-radius:99px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim)}
+/* 日期小膠囊不用逐個套 backdrop-filter，避免照片牆一次疊十幾層高斯模糊拖慢切頁與捲動 */
+.wall-day h3{font-size:14px;color:var(--muted);font-weight:700;margin:0 0 6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3;width:max-content;padding:1px 12px;border-radius:99px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:.5px solid var(--line);box-shadow:var(--glass-rim)}
 .wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .wall-grid>button{min-width:0}
 .wall-grid button{padding:0;border:0;aspect-ratio:1;max-width:100%;border-radius:13px;overflow:hidden;background:var(--sunk);position:relative;box-shadow:0 6px 16px -4px rgba(155,40,85,.18)}
 .wall-grid .nm{left:4px;bottom:4px;font-size:12px;padding:1px 7px}
 @keyframes lbBg{from{opacity:0}to{opacity:1}}
 @keyframes lbStage{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
-.lightbox{position:fixed;inset:0;overflow:hidden;background:rgba(10,6,10,.82);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);z-index:40;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));touch-action:none;animation:lbBg .18s ease-out}
+.lightbox{position:fixed;inset:0;overflow:hidden;background:rgba(10,6,10,.86);-webkit-backdrop-filter:blur(8px) saturate(140%);backdrop-filter:blur(8px) saturate(140%);z-index:40;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));touch-action:none;animation:lbBg .18s ease-out}
 .lightbox img{max-width:100%;max-height:min(100%,72vh);border-radius:16px;box-shadow:0 20px 48px -8px rgba(0,0,0,.65);object-fit:contain;touch-action:none;will-change:transform,opacity;user-select:none;-webkit-user-drag:none}
 .lightbox .stage .peek{position:absolute;inset:0;margin:auto;pointer-events:none}
 .lightbox .stage{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:120px;animation:lbStage .22s cubic-bezier(.22,1,.36,1)}
@@ -1004,7 +1007,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 /* 手機：浮動卡片改成從底部滑上來的 iPhone 式卡片，上面有一條小把手，往下拉可以關掉；電腦維持在畫面正中間 */
 @media (max-width:720px){
   .pop-wrap{place-items:end center;padding:0}
-  .pop-card,.menu-card{width:100%;max-width:560px;max-height:88vh;max-height:88dvh;border-radius:26px 26px 0 0;border-bottom:0;padding:6px 16px calc(20px + env(safe-area-inset-bottom,0px));transform:translate3d(0,100%,0);transition:transform .38s cubic-bezier(.22,1,.36,1);overscroll-behavior:contain}
+  .pop-card,.menu-card{width:100%;max-width:560px;max-height:88vh;max-height:88dvh;border-radius:26px 26px 0 0;border-bottom:0;padding:6px 16px calc(20px + env(safe-area-inset-bottom,0px));transform:translate3d(0,100%,0);will-change:transform;transition:transform .34s cubic-bezier(.22,1,.36,1);overscroll-behavior:contain}
   .pop-wrap.show .pop-card{transform:none}
   /* 打字跳出鍵盤時，從下面滑上來的卡片停在鍵盤上面（--kb 是鍵盤高度，app.js 用 visualViewport 算），卡片也跟著變矮 */
   .pop-wrap{padding-bottom:var(--kb,0px);transition:opacity .2s ease,padding-bottom .2s ease}

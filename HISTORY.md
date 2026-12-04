@@ -353,3 +353,10 @@
 ### v385（2026-12-04）修正大圖下拉關閉瞬間閃回與重播縮回動畫
 - **原因**：v384 在下拉關閉的 `setTimeout` 裡先執行 `lbResetZoom()` 與移除 `.lb-out`，再呼叫非同步的 `closePhotoByUser()`（`history.back()`），導致照片在關掉前瞬間恢復不透明並重播第二次縮回動畫。
 - **修正**：下拉關閉時改設 `lbNoZoom = true` 直接呼叫 `closePhotoByUser()`，延後到 `closePhotoNow()` 隱藏大圖後才清除 `.lb-drag-y` / `.lb-out` 與樣式；並於 `.lb-drag-y` 移除背景模糊讓拖曳更俐落。
+
+### v386（2026-12-04）照片牆、成就頁與大圖彈窗流暢度優化
+- **實測**：以 4 倍 CPU 降速逐頁量測切頁、左右滑換頁、捲動、大圖開關／換張／下拉、彈窗開關與左滑刪除，找出照片牆（卡頓 10 格）、成就頁（6 格）與大圖打開的瓶頸。
+- **改了什麼**（`style.css`）：
+  1. 照片牆每日標題 `.wall-day h3` 移除逐列疊加的 `backdrop-filter`，改為高質感半透明膠囊，大幅減少切頁與捲動時的模糊重繪（4 倍降速切頁掉幀 10→4）。
+  2. 成就頁 `.rung` 加上 `content-visibility:auto`、`.badges` 加上 `contain:layout style`（4 倍降速切頁掉幀 6→1）。
+  3. 大圖背景模糊由 `blur(16px)` 調整為 `blur(8px)` 並微調不透明度，手機底部滑出彈窗 `.pop-card` 加上 `will-change:transform` 並加快至 `0.34s`，開合更跟手。
