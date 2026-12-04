@@ -2058,6 +2058,7 @@ button.pal-st::before{content:"";position:absolute;inset:-9px -6px}
 /* 大圖從縮圖長出來：長的時候不要另外的縮放進場；關掉時背景和按鈕先淡掉 */
 .lightbox.lb-zoom .stage{animation:none}
 .lightbox.lb-out{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .24s ease}
+.lightbox.lb-drag-y{-webkit-backdrop-filter:none;backdrop-filter:none}
 .lightbox.lb-out>*:not(.stage),.lightbox.lb-out .stage>*:not(#lbImg),.lightbox.lb-drag-y>*:not(.stage),.lightbox.lb-drag-y .stage>*:not(#lbImg){opacity:0;transition:opacity .15s ease}
 /* 對方在線上：今天頁最上面卡片的右上角，小角色＋「夏夏也在」＋會呼吸的綠點 */
 .hud{position:relative}

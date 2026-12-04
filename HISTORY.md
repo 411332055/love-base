@@ -349,3 +349,7 @@
   1. 照片大圖往下拉關閉（`src/07-lightbox.js`、`style.css`）：下拉時黑幕背景依拖曳距離同步淡出透出照片牆、工具列淡出（`.lb-drag-y`），照片同時微微跟隨水平與垂直移動並縮放，放手超過門檻平滑滑出收合、未超過彈性歸位。
   2. 新增願望（`src/17-wishes.js`）與禮物點子（`src/21b-replies-nudges.js`）送出時飄出對應線條小圖示（`popFloat`）並幫新列加上 `.just-in` 進場彈出動畫；書籤珍藏改飄 `✨`（`src/01-core.js`）。
   3. 照片牆、日記照片條與膠囊照片縮圖加上 `:active` 輕微按壓微縮回饋（`style.css`）。
+
+### v385（2026-12-04）修正大圖下拉關閉瞬間閃回與重播縮回動畫
+- **原因**：v384 在下拉關閉的 `setTimeout` 裡先執行 `lbResetZoom()` 與移除 `.lb-out`，再呼叫非同步的 `closePhotoByUser()`（`history.back()`），導致照片在關掉前瞬間恢復不透明並重播第二次縮回動畫。
+- **修正**：下拉關閉時改設 `lbNoZoom = true` 直接呼叫 `closePhotoByUser()`，延後到 `closePhotoNow()` 隱藏大圖後才清除 `.lb-drag-y` / `.lb-out` 與樣式；並於 `.lb-drag-y` 移除背景模糊讓拖曳更俐落。

@@ -610,14 +610,14 @@ let lbResetZoom = () => {},
           lb.classList.add("lb-out");
           lb.style.backgroundColor = "";
         }
-        im.style.transition = "transform .18s cubic-bezier(.22,1,.36,1),opacity .18s ease-out";
+        im.style.transition = "transform .17s cubic-bezier(.22,1,.36,1),opacity .17s ease-out";
         im.style.transform = `translate3d(${(dx * 0.45).toFixed(1)}px,${Math.max(180, dy + 110).toFixed(0)}px,0) scale(.72)`;
         im.style.opacity = "0";
         setTimeout(() => {
-          if (lb) lb.classList.remove("lb-drag-y", "lb-out");
-          lbResetZoom();
+          // 不要在關掉前先還原樣式，等 closePhotoNow() 隱藏整個大圖後再清，避免關掉瞬間閃回或重播縮回動畫
+          lbNoZoom = true;
           closePhotoByUser();
-        }, 175);
+        }, 170);
       } else {
         const lb = $("lightbox");
         if (lb) {
@@ -947,7 +947,8 @@ function closePhoto() {
   closePhotoNow();
 }
 function closePhotoNow() {
-  $("lightbox").classList.remove("lb-zoom");
+  $("lightbox").classList.remove("lb-zoom", "lb-drag-y", "lb-out");
+  $("lightbox").style.backgroundColor = "";
   clearTimeout(lbSlowTimer);
   clearTimeout(origPreT);
   setTimeout(prefetchPartnerOrigs, 3000); // 看大圖時背景先抓停下來了，關掉後接著抓
