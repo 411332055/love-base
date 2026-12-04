@@ -178,6 +178,7 @@ const ICONS = {
   ticket:
     '<path d="M15 5l0 2"/><path d="M15 11l0 2"/><path d="M15 17l0 2"/><path d="M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-3a2 2 0 0 0 0 -4v-3a2 2 0 0 1 2 -2"/>',
   star: '<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>',
+  bookmark: '<path d="M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4z"/>',
   message:
     '<path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>',
 };
@@ -296,7 +297,7 @@ function syncLbFav() {
   const on = isFav("p", lbId);
   b.classList.toggle("on", on);
   b.setAttribute("aria-pressed", String(on));
-  b.innerHTML = ico("star") + (on ? "已珍藏" : "珍藏");
+  b.innerHTML = ico("bookmark") + (on ? "已珍藏" : "珍藏");
 }
 async function toggleFav(kind, id, el) {
   if (!id) return;

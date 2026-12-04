@@ -10,7 +10,7 @@ function diaryCard(e, where, n) {
     star = e.happy ? `${ico("star")}${esc(e.happy)}/10` : "";
   // 編輯、刪除收在右上角的「⋯」裡（跟約會卡一樣），按了才在標題下面展開
   const faved = isFav("d", e.id),
-    favBtn = `<button type="button" class="fav-btn${faved ? " on" : ""}" data-fav="d" data-favid="${esc(e.id)}" aria-pressed="${faved}" aria-label="${faved ? "取消珍藏這篇日記" : "珍藏這篇日記"}">${ico("star")}</button>`,
+    favBtn = `<button type="button" class="fav-btn${faved ? " on" : ""}" data-fav="d" data-favid="${esc(e.id)}" aria-pressed="${faved}" aria-label="${faved ? "取消珍藏這篇日記" : "珍藏這篇日記"}">${ico("bookmark")}</button>`,
     more = `<button type="button" class="dc-more" data-emore aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button>`,
     menu =
       `<div class="dc-menu entry-menu" hidden>${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">${ico("pencil")}編輯</button>` : ""}` +
@@ -71,7 +71,7 @@ function renderEntries() {
     );
   $("dSearchN").textContent = q && shown.length ? `找到 ${shown.length} 篇` : ""; // 0 篇時下面已經有「找不到」的卡片
   if (!shown.length) {
-    box.innerHTML = `<div class="empty">${q ? `找不到「${esc(q)}」的日記。` : who === "fav" ? "還沒有珍藏的日記，點日記右上角的星星就能珍藏。" : who === "me" ? "你還沒寫過日記。" : "對方還沒寫過日記。"}</div>`;
+    box.innerHTML = `<div class="empty">${q ? `找不到「${esc(q)}」的日記。` : who === "fav" ? "還沒有珍藏的日記，點日記右上角的書籤就能珍藏。" : who === "me" ? "你還沒寫過日記。" : "對方還沒寫過日記。"}</div>`;
     return;
   }
   const groups = new Map();
