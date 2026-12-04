@@ -111,10 +111,13 @@ function renderCapsules() {
     (sealed.length ? `<h4 class="rv-month">封存中 · ${sealed.length} 顆</h4>` : "") +
     sealed
       .map((c) => {
-        const left = Math.round((fromKey(c.openDate) - today()) / 864e5);
+        const left = Math.round((fromKey(c.openDate) - today()) / 864e5),
+          total = Math.max(1, Math.round((fromKey(c.openDate) - fromKey(dayOf(c.at))) / 864e5)),
+          pct = Math.max(4, Math.min(98, Math.round(((total - left) / total) * 100)));
         return (
           `<article class="cap-sealed"><i class="set-ic" style="--ic:#30b0c7">${ico("lock")}</i>` +
-          `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開${c.hasPh ? ` · 附 ${c.hasPh} 張照片` : ""}</small><small>${esc(nameOf(c.by))}寫於 ${esc(ymd(dayOf(c.at)))}</small></div>${del(c)}</article>`
+          `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開${c.hasPh ? ` · 附 ${c.hasPh} 張照片` : ""}</small><small>${esc(nameOf(c.by))}寫於 ${esc(ymd(dayOf(c.at)))}</small>` +
+          `<div class="cap-bar" aria-hidden="true"><i style="width:${pct}%"></i></div></div>${del(c)}</article>`
         );
       })
       .join("") +

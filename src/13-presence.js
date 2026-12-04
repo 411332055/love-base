@@ -149,14 +149,20 @@ function byChip(n) {
   return `<span class="by ${me ? "me" : "them"}${who}">${avatar(n)}${esc(n)}${me ? "（我）" : ""}</span>`;
 }
 function diaryDl(e) {
+  const moodHtml = (s) =>
+    String(s)
+      .split(/[、,，\s]+/)
+      .filter(Boolean)
+      .map((m) => `<button type="button" class="mood-tag" data-moodq="${esc(m)}">${esc(m)}</button>`)
+      .join("");
   return [
-    ["心情", e.mood],
+    ["心情", e.mood, true],
     ["吃了", e.food],
     ["最好笑", e.funny],
     ["想對你說", e.say],
   ]
     .filter((r) => r[1])
-    .map((r) => `<dt>${r[0]}</dt><dd>${escLink(r[1])}</dd>`)
+    .map((r) => `<dt>${r[0]}</dt><dd>${r[2] ? moodHtml(r[1]) : escLink(r[1])}</dd>`)
     .join("");
 }
 function diaryQuote(e) {

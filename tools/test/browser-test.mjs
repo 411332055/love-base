@@ -741,6 +741,20 @@ for (const [theme, width] of [
   if (!cell) fail("月曆找不到今天的格子");
   else if (cell.sh > cell.h + 2) fail("月曆今天的格子內容超出格子");
   else ok("月曆今天的格子正常");
+  // 月曆點中間年月快速跳月份
+  const calSelOk = await page.evaluate(() => {
+    const sel = document.getElementById("calMonthSel");
+    if (!sel || sel.options.length < 2) return false;
+    const prev = sel.value,
+      nextVal = sel.options[0].value !== prev ? sel.options[0].value : sel.options[1].value;
+    sel.value = nextVal;
+    sel.dispatchEvent(new Event("change"));
+    const changed = document.getElementById("calTitle").textContent.includes(String(Number(nextVal.slice(5))));
+    sel.value = prev;
+    sel.dispatchEvent(new Event("change"));
+    return changed;
+  });
+  calSelOk ? ok("月曆點年月可快速跳月份") : fail("月曆快速跳月份沒生效");
 
   await go(page, "memories");
   // 時光膠囊
@@ -762,6 +776,8 @@ for (const [theme, width] of [
     [room("done"), capK],
   );
   capOk ? ok("時光膠囊封存正常") : fail("時光膠囊沒有存進資料庫");
+  const capBarOk = await page.locator("#capList .cap-bar > i").count();
+  capBarOk ? ok("封存中膠囊有顯示倒數進度條") : fail("封存中膠囊沒有顯示倒數進度條");
   await page.evaluate(() => closePop());
   await page.waitForTimeout(300);
 

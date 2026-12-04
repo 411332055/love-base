@@ -319,3 +319,11 @@
 - **消除重排與重繪**：`style.css` 把「有新版」吊牌收起動畫（`ubOut`）改成純 GPU 的 `transform`＋`opacity`（不再每格改 `max-height`/`padding`/`margin`），同時拿掉 `src/12-pull-refresh.js` 更新中每格呼叫 `getBoundingClientRect()` 的強制同步重排。
 - **表情與愛心純 GPU 合成**：小角色三種表情（`.ptr-p .pm`）改用 `opacity`＋`visibility` 疊放切換（原本用 `display:none/block` 拉過門檻會重排）；愛心由下往上填滿改用雙層反向 `translate3d`（`.hclip`/`.hfill`）取代每格重繪的 `clip-path`。
 - **彈回更俐落**：`flyAway()` 彈出距離調緊為 `-90`，並把收尾的 `renderAll()` 放到下一格 `requestAnimationFrame`，不跟動畫尾段搶時間。
+
+### v380（2026-12-04）月曆快跳月份、膠囊進度條、點心情快搜、語音聲波、照片牆回頂端
+- **月曆快跳月份**：`index.html` 與 `src/19-calendar.js` 在 `#calTitle` 蓋上透明 `<select id="calMonthSel">`，點中間年月就能直接跳到最早紀錄～未來一年的任意月份。
+- **時光膠囊倒數進度條**：`src/18b-capsules-memories.js` 的 `renderCapsules()` 依封存日與解鎖日算出進度百分比，在每顆封存中膠囊底下加上細細的 `.cap-bar` 進度條。
+- **點日記心情快搜**：`src/13-presence.js` 的 `diaryDl()` 把心情詞做成 `.mood-tag` 按鈕，`src/14-diary.js` 點擊後自動開全部日記並填入搜尋框篩出相同心情的日子。
+- **語音收音聲波動畫**：`index.html` 的 `#dMic` 加入三條 `.mic-wave` 線條，收音中以純 GPU `scaleY` 跳動（含 `prefers-reduced-motion`）。
+- **照片牆回頂端圓鈕**：`index.html` 新增 `#phTop`（`.top-fab`），`src/21-nav.js` 在照片牆滑超過 480px 時顯示，點一下滑順回到最上面。
+- **測試**：`browser-test.mjs` 新增驗證月曆快速跳月份與封存中膠囊進度條。

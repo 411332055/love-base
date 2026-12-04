@@ -21,8 +21,39 @@ function renderCalendar() {
     cur,
   );
   // 未來的月份也可以翻（最多到一年後），點還沒到的日子可以直接排約會
-  const yearOut = key(addDays(today(), 365)).slice(0, 7);
-  $("calNext").disabled = calMonth >= (lastPlanMonth > yearOut ? lastPlanMonth : yearOut);
+  const yearOut = key(addDays(today(), 365)).slice(0, 7),
+    latest = lastPlanMonth > yearOut ? lastPlanMonth : yearOut;
+  $("calNext").disabled = calMonth >= latest;
+  // 點中間的年月直接跳到指定月份（清單範圍：最早有紀錄的月份～最晚可翻的月份）
+  const sel = $("calMonthSel");
+  if (sel) {
+    const sig = earliest + "~" + latest;
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      const opts = [];
+      let [cy, cm] = earliest.split("-").map(Number);
+      const [ey, em] = latest.split("-").map(Number);
+      while (cy < ey || (cy === ey && cm <= em)) {
+        const v = `${cy}-${pad(cm)}`;
+        opts.push(`<option value="${v}">${cy} 年 ${cm} 月</option>`);
+        cm++;
+        if (cm > 12) {
+          cm = 1;
+          cy++;
+        }
+      }
+      sel.innerHTML = opts.join(""); // esc-ok: 純數字年月選項
+    }
+    sel.value = calMonth;
+    if (!sel.onchange)
+      sel.onchange = () => {
+        if (!sel.value || sel.value === calMonth) return;
+        calMonth = sel.value;
+        calDay = calMonth === key(today()).slice(0, 7) ? key(today()) : null;
+        haptic(10);
+        renderCalendar();
+      };
+  }
   const missMap = missDays(),
     happyMode = calHappy(),
     hp = new Map();

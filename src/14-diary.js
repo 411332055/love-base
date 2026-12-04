@@ -133,6 +133,19 @@ function renderEntries() {
   if (q) markHits(box, q, ".entry dd, .entry blockquote, .entry .reply-t, .entry .ph-cap");
   bindEntryActs(box, "list");
 }
+// 點日記卡片裡的心情標籤：直接切到全部日記並篩出所有寫過這個心情的日子
+document.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-moodq]");
+  if (!btn) return;
+  const q = btn.dataset.moodq;
+  if (!q) return;
+  haptic(10);
+  if (view !== "diary") openFor("diary", true);
+  $("diaryMore").open = true;
+  $("dSearch").value = q;
+  $("dSearch").dispatchEvent(new Event("input", { bubbles: true }));
+  $("dSearch").scrollIntoView({ behavior: "smooth", block: "center" });
+});
 async function delEntry(id) {
   const item = entries.find((e) => e.id === id);
   if (!item) return;
