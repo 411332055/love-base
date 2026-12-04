@@ -24,7 +24,7 @@
 - 由 GitHub Pages 發布：推送到 `main` 分支後，大約一兩分鐘上線。repo 是**公開**的。
 - Firebase 從 gstatic 用 `<script>` 載入 **compat 版 10.12.2**（`firebase.firestore()`、`db.collection(...).doc(...)`）。不要改成 v9 modular 寫法。
 - 資料路徑：`rooms/{暗號}/{集合}/{文件}`。`db` 變數已經指向 `rooms/{暗號}`，程式裡寫 `db.collection("diary")`。沒有登入系統，暗號就是門鎖。
-- 是 PWA：`sw.js` 快取、`manifest.webmanifest`。寒冰用 **Android（Samsung）Chrome 加到主畫面**，夏夏用 **iPhone**（加到主畫面）。電腦是 Windows。
+- 是 PWA：`sw.js` 快取、`manifest.webmanifest`。寒冰用 **Android（Samsung）Chrome 加到主畫面**，夏夏用 **最新版 iPhone**（加到主畫面，支援 `iosHaptic` 系統震動）。電腦是 Windows。
 
 ## 不能動的東西（改了舊資料就會出問題）
 

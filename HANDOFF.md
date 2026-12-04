@@ -20,7 +20,7 @@
 | 加到行事曆 | `addToCalendar()`、`#calPop` | 手機一律下載 `.ics`（含前 2 小時提醒），再從底部滑出步驟說明（三星／iPhone 各自的步驟），可改存 Google 日曆；電腦開 Google 日曆網頁。v320～v329 |
 | 約會日期圖示 | `dayBlock()`、`.dc-day` | iPhone 日曆圖示風：上面星期（週末粉紅）、中間大日期、下面月份。v322 |
 | 小角色 | `face(名字, {mood, deco, wear})` | 表情 normal／happy／sleepy／love／tired／sad／grumpy／excited；節日裝扮 deco；換裝間配件 wear（逗號隔開，`WEAR_SLOT` 分部位）。到處都用它 |
-| 按壓回饋 | `haptic()`→`pressPop()` | 會震動的地方，剛按的按鈕會縮一下再彈（iPhone 舊機、關震動也看得到）；導覽列等滑塊不彈。v329 |
+| 按壓回饋 | `haptic()`→`pressPop()` | 會震動的地方，剛按的按鈕會縮一下再彈（關震動或舊系統也看得到）；導覽列等滑塊不彈。v329 |
 | 上傳中 | `upHtml(prog)`、`.carry` | 兩個小角色扛著照片走路＋進度。v329 |
 | 照片背景讀完、張數 | `bgLoadPhotos()`（一天最多整個讀一次）、`phCountNow()`、`lbSyncList()`、`love-base-ph-count` | v350～v354 |
 | 「有新版」／「更新好了」吊牌 | `showUpdateBar()`、`showUpdatedBar()`、`news.json`（每版寫一句） | v346～v349 |
@@ -140,7 +140,7 @@
 | 照片原圖 | 網站上存壓小的版本（`pics`，最長邊 1280）；設定「照片原圖」後（`x~orig~cfg` 存 Apps Script 網址），`savePhoto` 會 `origEnqueue` 把原圖放進 IndexedDB（`love-base-orig`），`origFlush` 在背景 POST 到 Apps Script（`GAS_BACKUP_CODE` 的 `doPost`，用暗號 SHA-256 驗證）存進雲端硬碟「戀愛基地原圖」，成功後照片紀錄加 `orig`（檔案 id）；下載／長按／打包用 `origFetch` 拿原圖，失敗就用壓小的版本；Apps Script 沒填暗號時，第一次 ping 會記住暗號的 SHA-256（Script Properties `ROOM_HASH`），之後只認它 |
 | 寫完日記的回饋 | 送出時記下 `justIn`，新卡片畫出來時（`diaryCard`／`renderDiaryToday`）加 `.just-in` 彈一下、`popFloat` 飄出線條愛心，只播一次；提示訊息看對方今天寫了沒 |
 | 左右滑換頁 | 搜尋「左右滑換分類頁」：頁面跟著手指走（touchmove 非 passive，判斷是左右滑才 preventDefault），放開時超過 22% 寬或滑得快就換頁，不然彈回；兩端沒有下一頁時像橡皮筋；`inHScroll`、`typing`、`.ph-stage` 不換頁，從照片上開始滑要更水平、更長；拿掉拖曳樣式後加 `.settled` 避免進場動畫重播 |
-| 震動回饋 | `haptic`（Android 用 `navigator.vibrate`，iPhone 用 `iosHaptic` 點隱藏的 iOS 18 開關元件）、`HAPTIC_LV`、`dragEndTick`、設定頁的「測試震動」 |
+| 震動回饋 | `haptic`（Android 用 `navigator.vibrate`，夏夏的最新版 iPhone 支援震動，用 `iosHaptic` 透過 iOS 18+ 開關元件觸發系統震動）、`HAPTIC_LV`、`dragEndTick`、設定頁的「測試震動」 |
 | 手機推播通知 | `renderPush`、`notifyPartner`、`sendPush`、`ensurePushCfg`、`vapidAuth`、`encryptPushBody`（瀏覽器端用 Web Crypto API 簽署 VAPID 與 `aes128gcm` 加密，透過 Google Apps Script 轉發） |
 | 登入畫面、連線、資料同步 | `showGate`，以及檔案最後面的啟動程式（`onSnapshot` 都在那裡） |
 | 月曆特別日子、明天提醒 | `specialOf`（不論是否到了）、`calSpecial`（月曆用，未來的日子不顯示）、`isQixi`、`renderRemind`、`renderIosNudge` |
@@ -162,7 +162,7 @@
 - **換照片不直接蓋掉**：舊的複製到垃圾桶（`archivePhoto`），復原時跟現在那張對調。
 - **程式由 `index.html`、`style.css`、`src/*.js`（28 個檔案，對照表在 `src/README.md`）與回憶冊 `book.js` 組成**，`src/*.js` 用 Prettier（寬度 120）排版，不改成 ES module。唯一的建置是 `tools/build.mjs` 把 `book.js`＋`src/*.js` 接起來用 esbuild 壓縮成 `app.min.js`、`style.css` 壓縮成 `style.min.css`（網站載入的是壓縮版），不要再加其他建置工具或框架。
 - **Gemini CLI 已經不能用個人帳號登入**，所以改用 Antigravity CLI。
-- **震動**：網頁只能控制震多久，不能控制力道，所以「強度」是震動長短。Samsung 在**靜音模式**下會擋掉所有震動，網站沒辦法繞過；使用者說沒震動時，先請他按設定裡的「測試震動」看診斷文字。iPhone 的 Safari 不支援 `navigator.vibrate`，只能用 iOS 18 的開關元件，而且只在點擊或手指放開的當下有效。
+- **震動**：兩支手機都支援震動。Android 網頁只能控制震多久，不能控制力道，所以「強度」是震動長短；Samsung 在**靜音模式**下會擋掉所有震動，網站沒辦法繞過，使用者說沒震動時先請他按設定裡的「測試震動」看診斷文字。夏夏的 iPhone 是最新版，支援透過 iOS 18+ 開關元件（`iosHaptic`）觸發系統震動，在點擊或手指放開的當下會震，強度由系統固定。
 - **寫日記的表單不放照片欄位**（使用者要求精簡），照片是寫完後在那篇日記按「加照片」。
 - **想做的事不能自己打勾**：使用者要「先約會，願望才能實現」，所以只有約會「變成回憶」時才會完成。
 - **想做的事記下來時不用選分類**：之後在清單上慢慢點；分類只有想吃、想去、想做三種（「其他」使用者覺得不需要）。
@@ -177,7 +177,7 @@
 - `diary` 和 `done` 每次都整包載入。靠 Firestore 的離線快取所以不慢（用兩年份的假資料測過，切換頁面仍很順），更多年之後可能要分批。
 - 照片存在 Firestore 文件裡，免費方案總共 1 GB，估計 2029 年左右用滿；每月 1 號會自動檢查並在超過 700 MB 時推播。
 - 名字 `寒冰`、`夏夏` 是寫死的（`NAMES`），不支援第三個人。
-- **網頁做不到的（使用者問過）**：自動打開下載的檔案（行事曆 .ics 要自己點）、從網頁直接開三星日曆的新增畫面、iPhone 的 `navigator.vibrate`（只能用 iOS 18 開關元件的小震動）、桌面小工具（要做真的 App，試做過，使用者覺得太麻煩取消）。
+- **網頁做不到的（使用者問過）**：自動打開下載的檔案（行事曆 .ics 要自己點）、從網頁直接開三星日曆的新增畫面、iPhone 自訂震動長短（最新版 iPhone 支援透過開關元件觸發系統震動，但強度固定）、桌面小工具（要做真的 App，試做過，使用者覺得太麻煩取消）。
 - 下拉重新整理只在「加到主畫面」打開時有；一般瀏覽器分頁裡用瀏覽器自己的下拉。
 - 第一次切到「日記」「更多」仍會有一點點排版成本（4 倍降速約 60～75ms，v329 已經從 180ms 降下來）。
 

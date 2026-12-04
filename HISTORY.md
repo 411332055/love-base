@@ -17,7 +17,7 @@
 
 ## v318 下拉原地更新＋效能盤點
 - 下拉拉滿放開：不再 location.reload()；角色彈上去、動畫跑完才 renderVer++ → renderAll() → prerenderIdle() → swReg.update()，toast「都是最新的了」。有新版本走原本的 updateBar 流程。
-- 拉滿的畫面回饋（iPhone 不能震動）：愛心 ptrPop 啵一下再 ptrBeat、角色 ptrWig 抖一下。
+- 拉滿的畫面回饋（就算關掉震動也看得到明顯回饋）：愛心 ptrPop 啵一下再 ptrBeat、角色 ptrWig 抖一下。
 - 效能盤點（CPU 4 倍降速，>34ms 卡幀）：換分頁只有第一次進「日記」「更多」各卡一次（瀏覽器第一次排版，之後 0）；彈窗 2、燈箱 2、左滑刪除 0、下拉 0。
 - 常駐無限動畫全部只動 transform/opacity，沒有一直重畫 filter/陰影的；飄愛心是一次性（4.8 秒移除），不用改。只有特殊日的 dayGlow／稱號 tiGlow 會動 filter，面積小先不動。
 - 量測腳本：/home/claude/work/perfall.cjs（ONLY=tab,pop,lb,swipe,pull）。
