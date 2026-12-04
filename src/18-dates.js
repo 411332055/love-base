@@ -47,15 +47,31 @@ async function readMapClip() {
 const CAN_PASTE = !!navigator.clipboard?.readText;
 const PASTE_MAP_IC =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 5h2a2 2 0 0 1 2 2v2"/><path d="M9 3m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M17 21.5l-2.8 -2.8a3.5 3.5 0 1 1 5.6 0z"/></svg>';
+// 找出這趟約會的主要交通方式（略過未填的段；若有多種取出現最多次的，平手取先選的那種）
+function mainModeOf(stops) {
+  const counts = new Map();
+  (stops || []).forEach((st) => {
+    if (GO[st.go]) counts.set(st.go, (counts.get(st.go) || 0) + 1);
+  });
+  let best = "",
+    max = 0;
+  counts.forEach((n, k) => {
+    if (n > max) {
+      max = n;
+      best = k;
+    }
+  });
+  return best;
+}
 function routeOf(stops) {
   const ss = (stops || []).filter(whereOf).slice(0, 10),
     ps = ss.map(whereOf);
   if (ps.length < 2) return "";
   const u = new URLSearchParams({ api: "1", origin: ps[0], destination: ps[ps.length - 1] });
   if (ps.length > 2) u.set("waypoints", ps.slice(1, -1).join("|"));
-  // 每一段都選了同一種交通方式，整天的路線就用那個方式算
-  const modes = new Set(ss.slice(1).map((st) => st.go || ""));
-  if (modes.size === 1 && GO[[...modes][0]]) u.set("travelmode", GO[[...modes][0]][1]);
+  // 只要有任一段選了交通方式，整天路線就帶入對應的 travelmode（未填的段不影響）
+  const mode = mainModeOf(ss);
+  if (mode) u.set("travelmode", GO[mode][1]);
   return "https://www.google.com/maps/dir/?" + u.toString();
 }
 // 交通方式：每一站記「從上一站怎麼去」（st.go），開 Google 地圖時就用那個方式算路線（機車是 Google 地圖的機車路線）
@@ -84,15 +100,17 @@ const GO = {
 const goIco = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${GO[k][2]}</svg>`;
 const NAV_IC =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18.5l7.27 2.46a.55 .55 0 0 0 .7 -.69l-7.97 -17.27l-7.97 17.27a.55 .55 0 0 0 .7 .69z"/></svg>';
-// 導航到這一站：給 from 就是「從上一站到這一站」的路線；不給就是從手機現在的位置出發，直接開始導航
-function navTo(st, from) {
+// 導航到這一站：給 from 就是「從上一站到這一站」的路線；不給就是從手機現在的位置出發
+// 若這一站沒填交通方式（例如第一站），沿用 fallbackMode；大眾運輸不加 dir_action=navigate（Google 地圖不支援）
+function navTo(st, from, fallbackMode) {
   const to = whereOf(st),
     link = String(st.text || "").match(MAPS_RE);
   if (!to) return link ? link[0] : ""; // 只貼了地圖連結：打開那個地點，再按 Google 地圖的「路線」
-  const u = new URLSearchParams({ api: "1", destination: to });
+  const u = new URLSearchParams({ api: "1", destination: to }),
+    mode = GO[st.go] ? st.go : GO[fallbackMode] ? fallbackMode : "";
   if (from && whereOf(from)) u.set("origin", whereOf(from));
-  if (GO[st.go]) u.set("travelmode", GO[st.go][1]);
-  if (!from) u.set("dir_action", "navigate");
+  if (mode) u.set("travelmode", GO[mode][1]);
+  if (!from && mode !== "transit") u.set("dir_action", "navigate");
   return "https://www.google.com/maps/dir/?" + u.toString();
 }
 // 這一站上面那一小段：怎麼從上一站過來（編輯中可以點開選；看的時候只顯示選好的）
@@ -120,7 +138,12 @@ const legHtml = (st, prev, edit) => {
   const lab = legLabel(st),
     nav = navTo(st, prev),
     open = openLeg === st.id;
-  if (!edit) return lab ? `<span class="tl-leg ro">${lab}</span>` : "";
+  if (!edit) {
+    if (!lab) return "";
+    return nav
+      ? `<span class="tl-leg ro"><a class="leg-ro-link" href="${esc(nav)}" target="_blank" rel="noopener noreferrer" aria-label="開啟這一段 Google 地圖路線">${lab}${NAV_IC}</a></span>`
+      : `<span class="tl-leg ro">${lab}</span>`;
+  }
   return (
     `<span class="tl-leg"><button type="button" class="leg-btn${lab ? " on" : ""}" data-leg aria-expanded="${open}" aria-label="從上一站怎麼去${lab ? "：" + esc(GO[st.go]?.[0] || "") + " " + esc(+st.goMin > 0 ? minText(+st.goMin) : "") : ""}">` +
     `${lab || "＋ 怎麼去"}</button>` +
@@ -153,7 +176,7 @@ function nowBanner(d) {
     n = stops.filter((st) => st.ok).length;
   if (!nx)
     return `<div class="dc-now all">${ico("check")}<b>行程都走完了！</b><span>回家後記得按「變成回憶」</span></div>`;
-  const nav = navTo(nx);
+  const nav = navTo(nx, null, mainModeOf(stops));
   return (
     `<div class="dc-now"><span class="dn-k">${n ? `下一站 · 第 ${n + 1}／${stops.length} 站` : "第一站"}</span>` +
     `<b class="dn-x">${GO[nx.go] ? goIco(nx.go) : ""}${esc(stopName(nx))}</b>` +

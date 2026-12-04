@@ -327,13 +327,22 @@ for (const [theme, width] of [
     await page.click(`${card} .stops li:nth-child(2) [data-gomode="moto"]`);
     await page.waitForTimeout(400);
     de = await dEntry();
-    const leg = await page.evaluate(
-      (c) => document.querySelector(`${c} .stops li:nth-child(2) .leg-nav`)?.href || "",
-      card,
-    );
-    de?.[1].stops[1].go === "moto" && leg.includes("travelmode=two-wheeler") && leg.includes("origin=")
-      ? ok("交通方式：選機車會存起來，那一段的路線用機車算")
-      : fail(`交通方式不正常（存的 ${de?.[1].stops[1].go}，路線 ${leg.slice(0, 120)}）`);
+    const legInfo = await page.evaluate((c) => {
+      const el = document.querySelector(c);
+      return {
+        leg: el.querySelector(".stops li:nth-child(2) .leg-nav")?.href || "",
+        route: [...el.querySelectorAll(".date-foot a")].find((a) => a.textContent.includes("路線"))?.href || "",
+        transitNav: navTo({ text: "台北車站", go: "transit" }),
+      };
+    }, card);
+    de?.[1].stops[1].go === "moto" &&
+    legInfo.leg.includes("travelmode=two-wheeler") &&
+    legInfo.leg.includes("origin=") &&
+    legInfo.route.includes("travelmode=two-wheeler") &&
+    legInfo.transitNav.includes("travelmode=transit") &&
+    !legInfo.transitNav.includes("dir_action=navigate")
+      ? ok("交通方式：選機車會存起來，單段與整天路線、大眾運輸導航皆正確帶入交通方式")
+      : fail(`交通方式不正常（存的 ${de?.[1].stops[1].go}，${JSON.stringify(legInfo)}）`);
     // v372：選完交通方式選單還開著，接著選「路上要多久」→ 存起來，那一段寫「機車 · 20 分」
     await page.fill(`${card} .stops li:nth-child(2) [data-dur="goMin"][data-unit="m"]`, "20");
     await page.press(`${card} .stops li:nth-child(2) [data-dur="goMin"][data-unit="m"]`, "Enter");

@@ -338,3 +338,8 @@
   2. 拆開後的時光膠囊新增「寫下拆開感想」功能，兩人各可留一句感想並隨時修改，存在膠囊文件的 `notes` 欄位（`src/18b-capsules-memories.js`、`style.css`）。
   3. 今天頁新增「那天的我們」精簡回憶卡（`#otdToday`），支援 1 週前、1 個月前、3 個月前、半年前、歷年的今天，點一下直接展開完整回憶（`index.html`、`src/18b-capsules-memories.js`、`style.css`）。
   4. 補上拆開感想與今天頁回憶卡測試（`tools/test/browser-test.mjs`），並執行全站深度健檢（`tools/test/audit.mjs`），抓出小角色常駐動畫掛在 SVG 內層 `<g>` 與紀念日 `dayGlow`/稱號 `tiGlow` 動到 `filter` 造成閒置每秒 60 次重畫，改為 SVG 外層純 GPU 合成，閒置重畫歸零。
+
+### v383（2026-12-04）語音日記停頓不斷線、約會路線精準帶入交通方式
+- **改了什麼**：
+  1. 「用說的寫日記」（`src/15-voice.js`）：使用者沒按停止前，瀏覽器若因停頓自動斷掉收音會隔 120ms 自動接續重聽，且連續多次無聲或送出／切到背景會自動停止。
+  2. 約會行程 Google 地圖（`src/18-dates.js`、`style.css`）：新增 `mainModeOf()`，即使只填了其中幾段交通方式，整天路線與當天第一站導航都會帶入對應的 `travelmode`；大眾運輸不加 `dir_action=navigate` 避免 Google 地圖忽略大眾運輸；檢視模式下每一段的交通標籤也變成可直接點開該段路線的連結。

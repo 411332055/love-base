@@ -1,28 +1,35 @@
 // ===== 用說的寫日記 =====
 // 「今天想記下的事」旁邊的麥克風：講的話即時打進輸入框（插在游標的地方，原本打的字不會被蓋掉）；
-// 再按一次或停頓一下就停。手機不支援就不出現；不准用麥克風、或 iPhone 加到主畫面時不能用，就提示並把按鈕藏起來。
+// 講到停頓時若瀏覽器自己結束收音，會自動接續重聽，直到使用者再按一次停止（連續多次無聲也會自動停）。
 (() => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition,
     btn = $("dMic"),
     ta = $("dSay");
   if (!btn || !ta || !SR) return;
   btn.hidden = false;
+  const VOICE_RETRY_MS = 120,
+    VOICE_MAX_SILENT = 3;
   let rec = null,
+    wantOn = false,
+    retryT = 0,
+    silentN = 0,
+    before = "",
+    after = "",
+    said = "",
     lastAt = -1; // 按麥克風時輸入框已經失去焦點：記住離開前游標在哪
   ta.addEventListener("blur", () => (lastAt = ta.selectionStart));
   ta.addEventListener("focus", () => (lastAt = -1));
   const off = () => {
+    wantOn = false;
+    clearTimeout(retryT);
     rec = null;
     btn.classList.remove("on");
     btn.setAttribute("aria-pressed", "false");
   };
-  btn.onclick = () => {
-    if (rec) return rec.stop();
-    const v = ta.value,
-      at = document.activeElement === ta ? ta.selectionStart : lastAt >= 0 && lastAt <= v.length ? lastAt : v.length,
-      before = v.slice(0, at),
-      after = v.slice(at);
-    let said = "";
+  const startRec = () => {
+    if (!wantOn) return;
+    let segFinal = "",
+      gotWord = false;
     rec = new SR();
     rec.lang = "zh-TW";
     rec.interimResults = true;
@@ -31,19 +38,39 @@
       let live = "";
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i];
-        if (r.isFinal) said += r[0].transcript;
+        if (r.isFinal) segFinal += r[0].transcript;
         else live += r[0].transcript;
       }
-      ta.value = (before + said + live + after).slice(0, ta.maxLength > 0 ? ta.maxLength : 1000);
+      if (segFinal || live) {
+        gotWord = true;
+        silentN = 0;
+      }
+      ta.value = (before + said + segFinal + live + after).slice(0, ta.maxLength > 0 ? ta.maxLength : 1000);
       ta.dispatchEvent(new Event("input", { bubbles: true })); // 草稿照常自動存
     };
     rec.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         toast("這支手機現在不能用說的（要允許使用麥克風）");
         btn.hidden = true;
-      } else if (e.error !== "no-speech" && e.error !== "aborted") toast("聽不太清楚，再試一次");
+        off();
+      } else if (e.error === "audio-capture") {
+        toast("找不到麥克風，請確認手機權限");
+        off();
+      } else if (e.error === "no-speech") {
+        silentN++;
+      } else if (e.error !== "aborted") {
+        toast("聽不太清楚，再試一次");
+      }
     };
-    rec.onend = off;
+    rec.onend = () => {
+      said += segFinal;
+      rec = null;
+      if (!wantOn) return off();
+      if (!gotWord) silentN++;
+      if (silentN >= VOICE_MAX_SILENT) return off();
+      // Android Chrome 停頓幾秒常會自動斷掉：隔 120ms 重新接續聽，避免同步呼叫 start() 拋出 InvalidStateError
+      retryT = setTimeout(startRec, VOICE_RETRY_MS);
+    };
     try {
       rec.start();
       btn.classList.add("on");
@@ -52,6 +79,39 @@
       off();
     }
   };
+  btn.onclick = () => {
+    if (wantOn) {
+      wantOn = false;
+      clearTimeout(retryT);
+      if (rec) rec.stop();
+      else off();
+      return;
+    }
+    const v = ta.value,
+      at = document.activeElement === ta ? ta.selectionStart : lastAt >= 0 && lastAt <= v.length ? lastAt : v.length;
+    before = v.slice(0, at);
+    after = v.slice(at);
+    said = "";
+    silentN = 0;
+    wantOn = true;
+    startRec();
+  };
+  $("diaryForm")?.addEventListener("submit", () => {
+    if (wantOn) {
+      wantOn = false;
+      clearTimeout(retryT);
+      if (rec) rec.stop();
+      else off();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && wantOn) {
+      wantOn = false;
+      clearTimeout(retryT);
+      if (rec) rec.stop();
+      else off();
+    }
+  });
 })();
 $("diaryForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
