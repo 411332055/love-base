@@ -66,10 +66,21 @@ function renderCapsules() {
                 `<button type="button" class="cap-ph" data-open="${esc(p.id)}" data-caplist="${esc(c.id)}" aria-label="${esc(p.by)} 的照片"><img src="${p.th}" alt="" loading="lazy" decoding="async"></button>`,
             )
             .join("")}</div>`
+        : "",
+      me = myName(),
+      notes = c.notes && typeof c.notes === "object" ? c.notes : {},
+      noteRows = NAMES.filter((n) => notes[n]).map(
+        (n) => `<div class="cap-note"><b>${avatar(n)}${esc(n)}</b><span>${esc(notes[n])}</span></div>`, // esc-ok: avatar() 只依固定名單畫圖示
+      ),
+      notesHtml = noteRows.length ? `<div class="cap-notes">${noteRows.join("")}</div>` : "",
+      mineNote = notes[me] || "",
+      noteAct = NAMES.includes(me)
+        ? `<div class="cap-note-act"><button type="button" class="btn ghost small cap-note-btn" data-capnote="${esc(c.id)}" aria-expanded="false">${ico(mineNote ? "pencil" : "message")}${mineNote ? "改一下感想" : "寫下拆開感想"}</button></div>` +
+          `<form class="cap-note-form" data-capnoteform="${esc(c.id)}" hidden autocomplete="off"><input type="text" maxlength="120" value="${esc(mineNote)}" placeholder="寫一句拆開後的感想…" aria-label="拆開感想"><button class="btn small" type="submit">存</button></form>`
         : "";
     return (
       `<article class="cap-letter${capJustOpen.has(c.id) ? " just-open" : ""}" data-cap="${esc(c.id)}"><header><span>${ymd(c.openDate)} 打開</span>${del(c)}</header>` +
-      `<p class="letter">${esc(c.text)}</p>${phHtml}<footer>— ${esc(nameOf(c.by))}，寫於 ${esc(ymd(dayOf(c.at)))}</footer></article>`
+      `<p class="letter">${esc(c.text)}</p>${phHtml}<footer>— ${esc(nameOf(c.by))}，寫於 ${esc(ymd(dayOf(c.at)))}</footer>${notesHtml}${noteAct}</article>`
     );
   };
   $("capNew").innerHTML = fresh
@@ -124,7 +135,7 @@ function renderCapsules() {
     (opened.length ? `<h4 class="rv-month">已經打開 · ${opened.length} 顆</h4>` : "") +
     opened.map(letter).join("");
   armDelete(box, "capsules");
-  [$("capNew"), box].forEach((wrap) =>
+  [$("capNew"), box].forEach((wrap) => {
     wrap.querySelectorAll("[data-caplist]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -135,8 +146,39 @@ function renderCapsules() {
               .map((p) => p.id);
           openPhoto(b.dataset.open, ids);
         }),
-    ),
-  );
+    );
+    wrap.querySelectorAll("[data-capnote]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const f = wrap.querySelector(`[data-capnoteform="${CSS.escape(b.dataset.capnote)}"]`);
+          if (!f) return;
+          const open = f.hidden;
+          f.hidden = !open;
+          b.setAttribute("aria-expanded", String(open));
+          if (open) {
+            const inp = f.querySelector("input");
+            if (inp) inp.focus();
+          }
+        }),
+    );
+    wrap.querySelectorAll("[data-capnoteform]").forEach(
+      (f) =>
+        (f.onsubmit = async (ev) => {
+          ev.preventDefault();
+          const cid = f.dataset.capnoteform,
+            c = store.capsules.find((x) => x.id === cid),
+            me = myName();
+          if (!c || !NAMES.includes(me)) return;
+          const txt = (f.querySelector("input")?.value || "").trim(),
+            next = { ...(c.notes && typeof c.notes === "object" ? c.notes : {}) };
+          if (txt) next[me] = txt;
+          else delete next[me];
+          haptic(14);
+          await updDoc("capsules", cid, { notes: next });
+          toast(txt ? "拆開感想記下來了" : "已清除感想");
+        }),
+    );
+  });
 }
 // 打開日期的快速選項：一個月後、半年後、一年後、下次週年；跟選到的日期一樣的那顆會亮起來
 function capPreset(v) {
@@ -282,10 +324,13 @@ $("capForm").addEventListener("submit", async (ev) => {
   }
 });
 
-// 回憶：一週前、一個月前、歷年的今天（主頁顯示小按鈕，點了跳到「回憶 → 回顧」）
+// 回憶：一週前、一個月前、三個月前、半年前、歷年的今天（今天頁顯示精簡回憶卡，點了打開完整回憶）
 function onThisDayHits() {
   const t = today(),
-    m = new Date(t.getFullYear(), t.getMonth() - 1, t.getDate());
+    agoM = (n) => {
+      const d = new Date(t.getFullYear(), t.getMonth() - n, t.getDate());
+      return d.getDate() === t.getDate() && d >= LOVE_START ? d : null;
+    };
   const slots = [];
   for (let yr = t.getFullYear() - 1; yr >= LOVE_START.getFullYear(); yr--) {
     const y = new Date(yr, t.getMonth(), t.getDate()),
@@ -293,7 +338,12 @@ function onThisDayHits() {
     if (y.getDate() === t.getDate() && y >= LOVE_START)
       slots.push([diff === 1 ? "一年前的今天" : `${diff} 年前的今天`, y]);
   }
-  slots.push(["一個月前的今天", m.getDate() === t.getDate() && m], ["一週前的今天", addDays(t, -7)]);
+  slots.push(
+    ["半年前的今天", agoM(6)],
+    ["三個月前的今天", agoM(3)],
+    ["一個月前的今天", agoM(1)],
+    ["一週前的今天", addDays(t, -7)],
+  );
   const allPh = calAllPhotos();
   return slots
     .filter((x) => x[1])
@@ -359,11 +409,34 @@ function renderOnThisDay() {
     );
 }
 function renderTodayFlashback() {
-  const btn = $("otdBtn");
-  if (!btn) return;
-  const hits = onThisDayHits();
-  btn.querySelector("span").textContent = hits.length ? hits[0][0] : "一週前的今天";
+  const btn = $("otdBtn"),
+    hits = onThisDayHits();
+  if (btn) btn.querySelector("span").textContent = hits.length ? hits[0][0] : "一週前的今天";
+  const card = $("otdToday");
+  if (!card) return;
+  if (!hits.length) {
+    card.hidden = true;
+    return;
+  }
+  const [label, k, es, ps] = hits[0],
+    d = fromKey(k),
+    e0 = es[0],
+    teaser =
+      (e0 && (e0.say || e0.mood || e0.funny || e0.food || e0.s1 || e0.s2)) ||
+      (ps.length ? `那天拍了 ${ps.length} 張照片` : "點開看看那天的紀錄"),
+    thumb = ps.length
+      ? `<img class="otd-th" src="${ps[0].th}" alt="" loading="lazy" decoding="async">`
+      : `<i class="otd-ic">${ico("history")}</i>`,
+    more = hits.length > 1 ? ` · 共 ${hits.length} 段回憶` : "";
+  card.innerHTML = `${thumb}<span class="otd-txt"><b>${esc(label)} · ${d.getMonth() + 1}/${d.getDate()}${more}</b><small>${esc(teaser)}</small></span>${ico("chevR")}`;
+  card.hidden = false;
 }
+if ($("otdToday"))
+  $("otdToday").onclick = () => {
+    haptic(12);
+    renderOnThisDay();
+    openPop("otdPop");
+  };
 $("otdBtn").onclick = () => {
   renderOnThisDay();
   openPop("otdPop");

@@ -182,7 +182,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:calc(14px + env(saf
 @keyframes tiShake{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(-9deg)}72%{transform:rotate(9deg)}78%{transform:rotate(-6deg)}84%{transform:rotate(4deg)}90%{transform:rotate(0)}}
 @keyframes tiTwinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(1.15) rotate(15deg);opacity:.8}}
 @keyframes tiFlicker{0%,100%{transform:scale(1,1)}25%{transform:scale(.96,1.08)}50%{transform:scale(1.03,.95)}75%{transform:scale(.98,1.05)}}
-@keyframes tiGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,255,255,0))}50%{filter:drop-shadow(0 0 3px rgba(255,255,255,.9))}}
+@keyframes tiGlow{0%,100%{transform:scale(1);opacity:.82}50%{transform:scale(1.08);opacity:1}}
 @keyframes tiSpin{to{transform:rotate(360deg)}}
 @keyframes tiCrown{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}50%{transform:translateY(-1.5px);filter:drop-shadow(0 0 3px rgba(255,255,255,.95))}}
 @media (prefers-reduced-motion:reduce){.title-ic svg,.title-ic::after{animation:none!important}}
@@ -1098,6 +1098,16 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .day-card>.cd-bar[hidden]{display:none}
 .cd-bar svg.ic{width:20px;height:20px;margin:0;color:var(--pink);flex:none}
 .cd-bar b{color:var(--pink)}
+/* 今天頁「那天的我們」精簡回憶卡 */
+.otd-card{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border-radius:var(--r);background:var(--glass-bg);border:.5px solid var(--line);box-shadow:var(--card-shadow);color:var(--fg);text-align:left;cursor:pointer;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.otd-card[hidden]{display:none}
+.otd-th{width:44px;height:44px;border-radius:11px;object-fit:cover;flex:none}
+.otd-ic{width:44px;height:44px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--pink-soft);color:var(--pink)}
+.otd-ic svg.ic{width:22px;height:22px;margin:0}
+.otd-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.otd-txt b{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.otd-txt small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.otd-card>svg.ic{width:16px;height:16px;color:var(--muted);flex:none;margin:0}
 .day-card>.xmas-card{margin:0;border:0;border-top:.5px solid var(--line);border-radius:0;box-shadow:none;background:none}
 /* 今天頁的提醒：一整行，點了就前往；往左滑出「之後再說」 */
 .nudge-swipe{border-radius:14px}
@@ -1192,6 +1202,13 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .cap-letter header{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted)}
 .cap-letter .letter{margin:0;font-size:15.5px;line-height:1.8;white-space:pre-wrap}
 .cap-letter footer{font-size:12.5px;color:var(--muted);text-align:right}
+.cap-notes{display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:.5px solid var(--line)}
+.cap-note{display:flex;align-items:flex-start;gap:6px;font-size:13.5px;line-height:1.5}
+.cap-note b{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted)}
+.cap-note span{word-break:break-word}
+.cap-note-act{display:flex;justify-content:flex-end;margin-top:2px}
+.cap-note-form{display:flex;gap:8px;align-items:center;margin-top:4px}
+.cap-note-form input{flex:1;min-width:0;font-size:16px}
 .cap-sealed .del,.cap-letter .del{font-size:12px;padding:4px 10px}
 .cap-chips .chip{font-size:13px;padding:6px 11px}
 /* 小數字不用 Fredoka（縮小後又粗又擠），改用內文字型（粉圓，兩支手機一樣） */
@@ -1232,8 +1249,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 @media (prefers-reduced-motion:reduce){.party-ic{animation:none}.party-card{transition:none}}
 /* 特別的日子：首頁卡片外框帶粉紅光暈，「在一起第 N 天」的數字一閃一閃（用 filter，閒置也不用一直重畫） */
 .hud.party-day{box-shadow:var(--card-shadow),0 0 0 1.5px color-mix(in srgb,var(--pink) 45%,transparent),0 10px 34px -6px color-mix(in srgb,var(--pink) 45%,transparent)}
-.hud.party-day .anniv .num{animation:dayGlow 2.4s ease-in-out infinite}
-@keyframes dayGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,105,160,0))}50%{filter:drop-shadow(0 0 9px rgba(255,105,160,.85))}}
+.hud.party-day .anniv .num{display:inline-block;text-shadow:0 0 10px rgba(255,105,160,.55);animation:dayGlow 2.4s ease-in-out infinite}
+@keyframes dayGlow{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.06);opacity:1}}
 /* 照片牆上面：篩選（全部／我的／對方的／有一句話）＋輪播按鈕 */
 .ph-tools{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .ph-tools .filter{flex:1;min-width:0}
@@ -1410,7 +1427,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .miss-fab.beat svg.ic{animation:heartBeatBtn .6s cubic-bezier(.34,1.56,.64,1)}
 @keyframes missRing{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
 /* 想你只在今天頁、挑一件只在約會那頁；鍵盤打開、開場動畫時不出現；電腦（側邊欄版面）沒有底部導覽列，放低一點 */
-:root[data-view]:not([data-view="today"]) .miss-fab,:root:not([data-sec="wishes"]) .pick-fab,:root:not([data-sec="photos"]) .top-fab,:root.kb-up .fab,:root.boot-in .fab,.fab[hidden]{display:none}
+:root[data-view]:not([data-view="today"]) .miss-fab,:root:not([data-sec="wishes"]) .pick-fab,:root:not([data-sec="photos"]):not([data-sec="calendar"]) .top-fab,:root.kb-up .fab,:root.boot-in .fab,.fab[hidden]{display:none}
 :root.fab-away .top-fab{transform:none;opacity:1;pointer-events:auto}
 .top-fab{width:46px;height:46px;background:var(--glass-bg);color:var(--fg);border:1px solid var(--line);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--card-shadow)}
 .top-fab svg.ic{width:22px;height:22px}
@@ -1569,16 +1586,16 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 
 /* ===== 兩個人的小角色（face()） ===== */
 .av{display:inline-flex;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative}
-.av svg{display:block;width:28px;height:31px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.av svg{display:block;width:28px;height:31px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 85%}
 .av-i{color:var(--ice)}.av-l{color:var(--leaf)}
 .av .ck{opacity:.45}
 .av .bd{transform-origin:50% 85%;transform-box:fill-box}
 .av .sprout{transform-origin:50% 100%;transform-box:fill-box}
-/* 完成了：偶爾開心地跳一下；打瞌睡：慢慢呼吸、頭上的 z 飄起來；愛心眼：輕輕晃 */
-.av.m-happy .bd{animation:avHop 4.5s ease-in-out infinite}
-.av.m-sleepy .bd{animation:avBreath 3.2s ease-in-out infinite}
-.av .zz{animation:avZz 2.6s ease-in-out infinite;transform-box:fill-box}
-.av.m-love .bd{animation:avSway 2.4s ease-in-out infinite}
+/* 完成了：偶爾開心地跳一下；打瞌睡：慢慢呼吸、頭上的 z 飄起來；愛心眼：輕輕晃。常駐動畫掛在 svg 外層跑 GPU 合成，避免 Chromium 逐格重畫 SVG 耗電 */
+.av.m-happy svg{animation:avHop 4.5s ease-in-out infinite}
+.av.m-sleepy svg{animation:avBreath 3.2s ease-in-out infinite}
+.av .zz{animation:avZz 2.6s ease-in-out 2;transform-box:fill-box}
+.av.m-love svg{animation:avSway 2.4s ease-in-out infinite}
 @keyframes avHop{0%,82%,100%{transform:none}86%{transform:translateY(-3px) scale(1.04,.97)}90%{transform:translateY(0) scale(1.05,.94)}94%{transform:translateY(-1.5px)}}
 @keyframes avBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.025,.975)}}
 @keyframes avZz{0%{opacity:0;transform:translate(-2px,2px)}30%,70%{opacity:.85}100%{opacity:0;transform:translate(2px,-3px)}}
@@ -1720,11 +1737,11 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 @media (min-width:860px){.pal-peek{bottom:0}}
 @media (prefers-reduced-motion:reduce){.pal-peek,.party-pals .av{transition:none;animation:none!important}}
 
-/* ===== 小角色的新表情：累累的雲飄、難過的眼淚滴、興奮的星星閃 ===== */
-.av .cloud{animation:avCloud 3s ease-in-out infinite;transform-box:fill-box}
-.av .tear{animation:avTear 2.2s ease-in infinite;transform-box:fill-box}
-.av .spark{animation:avSpark 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-.av.m-excited .bd{animation:avHop 1.6s ease-in-out infinite}
+/* ===== 小角色的新表情：累累的雲飄、難過的眼淚滴、興奮的星星閃（進場播幾次後停住，不無限重畫 SVG 耗電） ===== */
+.av .cloud{animation:avCloud 3s ease-in-out 2;transform-box:fill-box}
+.av .tear{animation:avTear 2.2s ease-in 2;transform-box:fill-box}
+.av .spark{animation:avSpark 1.4s ease-in-out 3;transform-box:fill-box;transform-origin:center}
+.av.m-excited svg{animation:avHop 1.6s ease-in-out infinite}
 @keyframes avCloud{0%,100%{transform:translateX(0)}50%{transform:translateX(-1.5px)}}
 @keyframes avTear{0%,20%{opacity:0;transform:translateY(-1px)}40%{opacity:1}100%{opacity:0;transform:translateY(3px)}}
 @keyframes avSpark{0%,100%{transform:scale(.7);opacity:.6}50%{transform:scale(1.15);opacity:1}}

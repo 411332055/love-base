@@ -65,7 +65,7 @@ for (const [theme, width] of [
     const emo = await page.evaluate(() => {
       const re = /[\p{Extended_Pictographic}✓✕‹›↑↓]/u, // 字型符號當圖示也不行
         skip =
-          "dd,.wish .t b,.stop-x,.dn-x,.reply,blockquote,.cap,.ph-cap,.q,.card,.entry p,.entry div,.rev-row span,#mBest p,.note,.recap-i";
+          "dd,.wish .t b,.stop-x,.dn-x,.reply,blockquote,.cap,.ph-cap,.q,.card,.entry p,.entry div,.rev-row span,#mBest p,.note,.recap-i,.otd-txt small";
       const w = document.createTreeWalker(document.querySelector(".wrap>section.current"), NodeFilter.SHOW_TEXT),
         out = [];
       let n;
@@ -1405,7 +1405,25 @@ for (const [theme, width] of [
     () => !!document.querySelector('#capNew .cap-photos [data-open="cap_open_1"]'),
   );
   capPhShown ? ok("時光膠囊拆開後顯示附的照片") : fail("時光膠囊拆開後沒有顯示照片");
+  // 拆開後的膠囊可以寫下拆開感想
+  await page.tap('#capNew [data-capnote="cOpenPh"]');
+  await page.fill('#capNew [data-capnoteform="cOpenPh"] input', "看到以前寫的覺得好暖");
+  await page.tap('#capNew [data-capnoteform="cOpenPh"] button[type="submit"]');
+  await page.waitForTimeout(300);
+  const capNoteShown = await page.evaluate(
+    () => (document.querySelector('#capNew .cap-notes')?.textContent || "").includes("看到以前寫的覺得好暖"),
+  );
+  capNoteShown ? ok("拆開膠囊可寫下拆開感想") : fail("拆開膠囊寫下感想後沒顯示");
   await page.evaluate(() => closePop());
+
+  // 今天頁「那天的我們」回憶卡（假資料有一週前的日記）
+  await go(page, "today");
+  await page.waitForTimeout(300);
+  const otdVis = await page.evaluate(() => {
+    const b = document.getElementById("otdToday");
+    return !!b && !b.hidden && b.textContent.includes("今天");
+  });
+  otdVis ? ok("今天頁顯示「那天的我們」回憶卡") : fail("今天頁沒顯示「那天的我們」回憶卡");
 
   if (errors.length) fail("v333 新功能測試有程式錯誤：" + errors.join(" | "));
   await ctx.close();

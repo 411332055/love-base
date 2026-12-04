@@ -365,13 +365,15 @@ function syncFabDodge() {
     near = r.height > 0 && r.bottom > innerHeight - 165 && r.top < innerHeight - 40;
   wp.classList.toggle("fab-dodge", near);
 }
-// 照片牆往下滑超過一定距離才顯示「回到最上面」小圓鈕
+// 照片牆或全部日記展開後往下滑超過一定距離才顯示「回到最上面」小圓鈕
 const PH_TOP_SHOW_PX = 480;
 function syncPhTop() {
   const b = $("phTop");
   if (!b) return;
-  b.hidden = !(view === "photos" && scrollY > PH_TOP_SHOW_PX);
+  const ok = view === "photos" || (view === "calendar" && $("diaryMore")?.open);
+  b.hidden = !(ok && scrollY > PH_TOP_SHOW_PX);
 }
+if ($("diaryMore")) $("diaryMore").addEventListener("toggle", syncPhTop);
 if ($("phTop"))
   $("phTop").onclick = () => {
     haptic(12);
