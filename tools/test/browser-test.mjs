@@ -333,15 +333,23 @@ for (const [theme, width] of [
         leg: el.querySelector(".stops li:nth-child(2) .leg-nav")?.href || "",
         route: [...el.querySelectorAll(".date-foot a")].find((a) => a.textContent.includes("路線"))?.href || "",
         transitNav: navTo({ text: "台北車站", go: "transit" }),
+        transitMulti: routeOf([
+          { text: "A", place: "台北車站" },
+          { text: "B", place: "西門町", go: "transit" },
+          { text: "C", place: "士林夜市", go: "transit" },
+        ]),
+        noPlaceMap: mapOf({ text: "回家休息", place: "" }),
       };
     }, card);
     de?.[1].stops[1].go === "moto" &&
-    legInfo.leg.includes("travelmode=two-wheeler") &&
+    legInfo.leg.includes("travelmode=driving") &&
     legInfo.leg.includes("origin=") &&
-    legInfo.route.includes("travelmode=two-wheeler") &&
+    legInfo.route.includes("travelmode=driving") &&
     legInfo.transitNav.includes("travelmode=transit") &&
-    !legInfo.transitNav.includes("dir_action=navigate")
-      ? ok("交通方式：選機車會存起來，單段與整天路線、大眾運輸導航皆正確帶入交通方式")
+    !legInfo.transitNav.includes("dir_action=navigate") &&
+    !legInfo.transitMulti.includes("travelmode=transit") &&
+    legInfo.noPlaceMap === ""
+      ? ok("交通方式：機車改用相容路線不空白，大眾運輸單段正常且多站不破圖，空白地點不亂導航")
       : fail(`交通方式不正常（存的 ${de?.[1].stops[1].go}，${JSON.stringify(legInfo)}）`);
     // v372：選完交通方式選單還開著，接著選「路上要多久」→ 存起來，那一段寫「機車 · 20 分」
     await page.fill(`${card} .stops li:nth-child(2) [data-dur="goMin"][data-unit="m"]`, "20");
@@ -631,11 +639,12 @@ for (const [theme, width] of [
         card,
       );
       const routeOk = routeHref.includes("鬆餅屋 Pancake") && !routeHref.includes("｜");
-      // 行程輸入框旁的「貼上地圖」
+      // 行程輸入框旁的「貼上地圖」：連結放進地點欄，內容欄自動帶入店名
       await page.click(`${card} [data-pastemap]`);
       await page.waitForTimeout(200);
-      const pasted = await page.inputValue(`${card} .stop-add [name=x]`);
+      const pasted = await page.inputValue(`${card} .stop-add [name=place]`);
       await page.fill(`${card} .stop-add [name=x]`, "");
+      await page.fill(`${card} .stop-add [name=place]`, "");
       // v370：第 30 天不另外慶祝（隔天就是滿 1 個月）；滿月那天首頁大字寫「在一起滿 N 個月」
       const sp = await page.evaluate(() => {
         const k = (d) => key(new Date(LOVE_START.getTime() + d * 864e5));

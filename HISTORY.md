@@ -360,3 +360,10 @@
   1. 照片牆每日標題 `.wall-day h3` 移除逐列疊加的 `backdrop-filter`，改為高質感半透明膠囊，大幅減少切頁與捲動時的模糊重繪（4 倍降速切頁掉幀 10→4）。
   2. 成就頁 `.rung` 加上 `content-visibility:auto`、`.badges` 加上 `contain:layout style`（4 倍降速切頁掉幀 6→1）。
   3. 大圖背景模糊由 `blur(16px)` 調整為 `blur(8px)` 並微調不透明度，手機底部滑出彈窗 `.pop-card` 加上 `will-change:transform` 並加快至 `0.34s`，開合更跟手。
+
+### v387（2026-12-05）修好約會 Google 地圖路線、分開地點欄位與直覺介面
+- **原因**：Google 地圖網址（`api=1`）官方僅支援 `driving`/`walking`/`bicycling`/`transit`，之前「機車」傳 `two-wheeler` 以及 3 站以上大眾運輸帶 `waypoints` 常讓手機 Google 地圖空白跑不出路線；且活動文字與地點混在一起容易把「吃晚餐」當地址送去導航。
+- **改了什麼**（`src/18-dates.js`、`style.css`）：
+  1. 機車路線改帶 Google 地圖保證相容的 `driving` 並在選單誠實標註進地圖後可一鍵切機車；多站大眾運輸整天路線不硬帶 `transit` 避免空白，各段單獨點「路線」維持精準 `transit`。
+  2. 每站新增獨立選填 `place` 欄位（完全相容沒有 `place` 的舊資料）；明確清空地點的純活動不顯示地圖也不塞進路線。
+  3. 加一站表單改為「內容＋時間＋加入」與「地點（選填）＋貼上地圖＋找地點」清楚兩排，編輯表單也同步加上地點欄與「貼上地圖」鈕。
