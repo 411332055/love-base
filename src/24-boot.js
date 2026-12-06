@@ -221,7 +221,11 @@ function bindSearch(id, render) {
   const sync = () => {
     if (clr) clr.hidden = !inp.value;
   };
-  inp.addEventListener("input", () => {
+  inp.addEventListener("input", (ev) => {
+    sync();
+    if (!ev.isComposing) run();
+  });
+  inp.addEventListener("compositionend", () => {
     sync();
     run();
   });

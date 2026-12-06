@@ -26,7 +26,7 @@ function diaryCard(e, where, n) {
 }
 
 let monthOpen = {}; // 月份 -> 使用者手動開合的狀態
-const SEARCH_PAGE = 30;
+const SEARCH_PAGE = 15;
 let lastQ = "",
   searchShown = SEARCH_PAGE;
 function renderEntries() {
@@ -140,7 +140,7 @@ document.addEventListener("click", (ev) => {
   const q = btn.dataset.moodq;
   if (!q) return;
   haptic(10);
-  if (view !== "diary") openFor("diary", true);
+  if (view !== "calendar") openFor("calendar", true);
   $("diaryMore").open = true;
   $("dSearch").value = q;
   $("dSearch").dispatchEvent(new Event("input", { bubbles: true }));
