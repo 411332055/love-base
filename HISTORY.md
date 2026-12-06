@@ -384,3 +384,8 @@
 - **改了什麼**（`src/18-dates.js`、`tools/test/browser-test.mjs`）：
   1. 拆出 `mapLinkOf(st)` 專門拿 📍 單點連結，只有短網址也打得開原本的店；`whereOf(st)` 則嚴格只認 `st.place` 裡的店名／地址或 `｜店名`，不把「活動名稱＋短網址」送進路線。
   2. `mapFromShare()` 補上從完整網址拆解 `/maps/place/店名` 或 `@座標`；貼上地圖只抓到連結沒有店名時，跳出提示請補打一下店名並聚焦地點欄。
+
+### v391（2026-12-06）約會行程把做什麼、店名、地圖連結分成三欄
+- **改了什麼**（`src/18-dates.js`、`style.css`、`tools/test/browser-test.mjs`）：
+  1. 「加一站」表單與「編輯站」表單全面拆成三個清楚欄位：**做什麼**（`st.text`）、**店名／地址**（`st.place`，算路線與導航用）、**Google 地圖連結**（`st.url`，點 📍 直接開那間店用）。
+  2. `mapLinkOf(st)` 優先讀取 `st.url`，舊資料沒 `st.url` 時自動相容 `st.place`／`st.text` 裡的連結；「貼上」按鈕把連結與店名自動填入對應欄位，不再把網址混進文字裡。

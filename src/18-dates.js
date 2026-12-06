@@ -10,9 +10,11 @@ const placeOf = (st) =>
   String(st?.text || "")
     .replace(/https?:\/\/\S+/g, "")
     .trim();
-// 每站的單點地圖連結（📍）：有貼 Google 地圖連結就能直接打開那個店（就算只貼了短網址也打得開）
+// 每站的單點地圖連結（📍）：優先讀 st.url，若舊資料沒有再往 st.place 或 st.text 找（就算只貼了短網址也打得開）
 function mapLinkOf(st) {
   if (!st) return "";
+  const u = String(st.url || "").match(MAPS_RE);
+  if (u) return u[0];
   const pl = Object.prototype.hasOwnProperty.call(st, "place") ? String(st.place || "") : "";
   const m = pl.match(MAPS_RE) || String(st.text || "").match(MAPS_RE);
   return m ? m[0] : "";
@@ -593,12 +595,10 @@ function dateCardHtml(d, tk) {
           .join("")}</ol>`
       : `<p class="dc-empty">還沒有行程，從下面加第一站。可以打地點、要做的事，或貼 Google 地圖的分享連結。</p>`) +
     `<form class="stop-add" data-did="${esc(d.id)}" autocomplete="off">` +
-    `<input name="x" maxlength="120" required placeholder="加一站：要做什麼或店名" aria-label="下一站（要做什麼或店名）">` +
-    `<input name="place" maxlength="160" placeholder="地點（選填：店名、地址或貼地圖連結）" aria-label="地點（選填）">` +
+    `<input name="x" maxlength="120" required placeholder="做什麼（例：吃鬆餅、看電影）" aria-label="做什麼">` +
+    `<input name="place" maxlength="100" placeholder="店名／地址（選填，算路線用）" aria-label="店名或地址（選填）">` +
+    `<div class="sa-url"><input name="url" maxlength="300" inputmode="url" placeholder="Google 地圖連結（選填）" aria-label="Google 地圖連結（選填）">${CAN_PASTE ? `<button type="button" class="btn ghost small stop-paste" data-pastemap aria-label="貼上 Google 地圖連結">${PASTE_MAP_IC}貼上</button>` : ""}</div>` +
     `<div class="sa-bar"><label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label>` +
-    (CAN_PASTE
-      ? `<button type="button" class="btn ghost small stop-paste" data-pastemap aria-label="貼上 Google 地圖連結">${PASTE_MAP_IC}貼上地圖</button>`
-      : "") +
     `<a class="btn ghost small" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">${ico("pin")}找地點</a>` +
     `<button class="btn small" type="submit">加入</button></div></form>` +
     `<div class="date-foot">${routeBtn(d)}${stops.length ? `<button type="button" class="btn ghost small" data-copydate>${ico("copy")}複製行程</button>` : ""}<button type="button" class="btn ghost small" data-addcal>${ico("calendar")}加到行事曆</button>` +
@@ -627,7 +627,7 @@ function openDateTitleEdit(card, d) {
     if (title !== String(d.title || "")) updDoc("dates", d.id, { title });
   };
 }
-// 展開單一行程站的編輯表單（內容、地點、待多久、備註）；focusPlace=true 時直接聚焦地點欄
+// 展開單一行程站的編輯表單（做什麼、店名／地址、地圖連結、待多久、備註）；focusPlace=true 時直接聚焦店名欄
 function openStopEditor(li, d, st, focusPlace) {
   const existing = li.querySelector(".stop-editor");
   if (existing) {
@@ -638,18 +638,22 @@ function openStopEditor(li, d, st, focusPlace) {
     f = document.createElement("form");
   f.className = "stop-editor";
   f.innerHTML =
-    `<label>內容<input name="x" maxlength="120" required placeholder="要做什麼或店名"></label>` +
-    `<label>地點（填店名、地址或貼地圖連結，路線才找得到）<span class="se-place"><input name="place" maxlength="160" placeholder="例：Woosa 鬆餅屋 台北松菸店">${CAN_PASTE ? `<button type="button" class="btn ghost small" data-sepaste>${PASTE_MAP_IC}貼上地圖</button>` : ""}</span></label>` +
+    `<label>做什麼<input name="x" maxlength="120" required placeholder="例：吃鬆餅、看電影"></label>` +
+    `<label>店名／地址（算路線用，留空則不導航）<input name="place" maxlength="100" placeholder="例：Woosa 鬆餅屋 台北松菸店"></label>` +
+    `<label>Google 地圖連結（選填，點 📍 直接開）<span class="se-place"><input name="url" maxlength="300" inputmode="url" placeholder="貼上 maps.app.goo.gl/… 連結">${CAN_PASTE ? `<button type="button" class="btn ghost small" data-sepaste>${PASTE_MAP_IC}貼上</button>` : ""}</span></label>` +
     `<div class="se-dur"><span>待多久</span>${durHtml("stay", st.stay, "待多久")}</div>` +
     `<label>備註<textarea name="note" rows="3" maxlength="${STOP_NOTE_MAX}" placeholder="例：訂位 18:30 王小姐、記得帶外套、預算 500"></textarea></label>` +
     `<div class="se-acts"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button></div>`;
   const inp = f.elements.x,
     plIn = f.elements.place,
-    note = f.elements.note;
-  inp.value = String(st.text || "");
-  plIn.value = Object.prototype.hasOwnProperty.call(st, "place")
-    ? String(st.place || "")
-    : [whereOf(st), mapLinkOf(st)].filter(Boolean).join(" ");
+    urlIn = f.elements.url,
+    note = f.elements.note,
+    oldX = placeOf(st) || String(st.text || ""),
+    oldPl = whereOf(st),
+    oldUrl = mapLinkOf(st);
+  inp.value = oldX;
+  plIn.value = oldPl;
+  urlIn.value = oldUrl;
   note.value = String(st.note || "");
   li.querySelector(".tl-edit").after(f);
   const target = focusPlace ? plIn : inp;
@@ -660,9 +664,13 @@ function openStopEditor(li, d, st, focusPlace) {
     pb.onclick = async () => {
       const r = await readMapClip();
       if (!r) return;
-      plIn.value = `${r.name} ${r.url}`.trim();
-      if (!inp.value.trim() && r.name) inp.value = r.name;
-      if (!r.name) toast("貼上連結了！再補打一下店名，算路線才找得到喔", 3200);
+      urlIn.value = r.url;
+      if (r.name && !plIn.value.trim()) plIn.value = r.name;
+      if (r.name && !inp.value.trim()) inp.value = r.name;
+      if (!r.name) {
+        toast("連結貼好了！補一下店名就能算路線", 3200);
+        plIn.focus({ preventScroll: true });
+      }
       haptic(10);
     };
   f.querySelector("[data-cancel]").onclick = () => f.remove();
@@ -670,18 +678,18 @@ function openStopEditor(li, d, st, focusPlace) {
     ev.preventDefault();
     const text = inp.value.trim(),
       pl = plIn.value.trim(),
+      url = urlIn.value.trim(),
       nt = note.value.trim().slice(0, STOP_NOTE_MAX),
       stay = readDur(f, "stay");
     if (!text) return;
     f.remove();
-    const oldPl = Object.prototype.hasOwnProperty.call(st, "place")
-      ? String(st.place || "")
-      : [whereOf(st), mapLinkOf(st)].filter(Boolean).join(" ");
-    if (text === st.text && pl === oldPl && nt === (st.note || "") && stay === (+st.stay || 0)) return;
+    if (text === oldX && pl === oldPl && url === oldUrl && nt === (st.note || "") && stay === (+st.stay || 0)) return;
     mutateStops(d, (cur) =>
       cur.map((x) => {
         if (x.id !== sid) return x;
         const y = { ...x, text, place: pl };
+        if (url) y.url = url;
+        else delete y.url;
         if (nt) y.note = nt;
         else delete y.note; // 清空備註就不留空欄位
         if (stay) y.stay = stay;
@@ -705,23 +713,27 @@ function bindStopAddForm(f, keep, dOf) {
     f.querySelector("[name=t]").value = k.t;
     showT();
     f.querySelector("[name=x]").value = k.x;
+    if (f.querySelector("[name=place]")) f.querySelector("[name=place]").value = k.place || "";
+    if (f.querySelector("[name=url]")) f.querySelector("[name=url]").value = k.url || "";
     if (k.focus) f.querySelector("[name=x]").focus({ preventScroll: true });
   }
   f.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && (ev.isComposing || ev.keyCode === 229)) ev.preventDefault();
   });
-  // 貼上地圖：把店名＋連結放進地點欄；若內容欄還是空的，順便幫填店名
+  // 貼上地圖：把連結放進地圖連結欄、有店名填進店名欄（內容欄空白也順便幫填）
   const pb = f.querySelector("[data-pastemap]");
   if (pb)
     pb.onclick = async () => {
       const r = await readMapClip();
       if (!r) return;
       const x = f.querySelector("[name=x]"),
-        pl = f.querySelector("[name=place]");
-      if (pl) pl.value = `${r.name} ${r.url}`.trim();
-      if (!x.value.trim()) x.value = r.name || r.url;
-      if (!r.name) toast("貼上連結了！再補打一下店名，算路線才找得到喔", 3200);
-      (r.name ? x : pl || x).focus({ preventScroll: true });
+        pl = f.querySelector("[name=place]"),
+        uIn = f.querySelector("[name=url]");
+      if (uIn) uIn.value = r.url;
+      if (pl && r.name) pl.value = r.name;
+      if (!x.value.trim() && r.name) x.value = r.name;
+      if (!r.name) toast("連結貼好了！補一下店名就能算路線", 3200);
+      (!r.name ? pl || x : x).focus({ preventScroll: true });
       haptic(10);
     };
   f.addEventListener("submit", (ev) => {
@@ -729,14 +741,17 @@ function bindStopAddForm(f, keep, dOf) {
     const d = dOf(f),
       t = f.querySelector("[name=t]").value,
       x = f.querySelector("[name=x]").value.trim(),
-      pl = (f.querySelector("[name=place]")?.value || "").trim();
+      pl = (f.querySelector("[name=place]")?.value || "").trim(),
+      u = (f.querySelector("[name=url]")?.value || "").trim();
     if (!d || !x) return;
     f.querySelector("[name=t]").value = "";
     f.querySelector("[name=x]").value = "";
     if (f.querySelector("[name=place]")) f.querySelector("[name=place]").value = "";
+    if (f.querySelector("[name=url]")) f.querySelector("[name=url]").value = "";
     showT();
     const item = { id: newStopId(), t, text: x };
     if (pl) item.place = pl;
+    if (u) item.url = u;
     mutateStops(d, (cur) => insertStop(cur, item));
   });
 }
@@ -962,8 +977,10 @@ function renderDates() {
   const keep = {};
   box.querySelectorAll(".stop-add").forEach((f) => {
     const t = f.querySelector("[name=t]").value,
-      x = f.querySelector("[name=x]").value;
-    if (t || x) keep[f.dataset.did] = { t, x, focus: f.contains(document.activeElement) };
+      x = f.querySelector("[name=x]").value,
+      place = f.querySelector("[name=place]")?.value || "",
+      url = f.querySelector("[name=url]")?.value || "";
+    if (t || x || place || url) keep[f.dataset.did] = { t, x, place, url, focus: f.contains(document.activeElement) };
   });
   box.innerHTML =
     (open.length ? "" : `<div class="empty">還沒有約會。選一天，開始排行程吧${ico("heart")}</div>`) +

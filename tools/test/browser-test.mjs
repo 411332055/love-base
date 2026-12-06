@@ -291,9 +291,10 @@ for (const [theme, width] of [
     let de = await dEntry();
     const did = de && de[0].split("~")[2];
     const card = `.date-card[data-did="${did}"]`;
-    const addStop = async (x, t = "", pl = "") => {
+    const addStop = async (x, t = "", pl = "", u = "") => {
       await page.fill(`${card} .stop-add [name=x]`, x);
       if (pl) await page.fill(`${card} .stop-add [name=place]`, pl);
+      if (u) await page.fill(`${card} .stop-add [name=url]`, u);
       if (t) await page.fill(`${card} .stop-add [name=t]`, t);
       await page.click(`${card} .stop-add [type=submit]`);
       await page.waitForTimeout(300);
@@ -304,7 +305,7 @@ for (const [theme, width] of [
     de = await dEntry();
     const order = (de?.[1].stops || []).map((st) => st.text).join(">");
     // Google 地圖：有填地點的站才有 📍 與路線；貼地圖分享連結會直接用那個連結
-    await addStop("鼎泰豐", "", "鼎泰豐 https://maps.app.goo.gl/AbCdEf123");
+    await addStop("鼎泰豐", "", "鼎泰豐", "https://maps.app.goo.gl/AbCdEf123");
     const maps = await page.evaluate((c) => {
       const el = document.querySelector(c),
         pins = [...el.querySelectorAll(".stops .stop-map")].map((a) => a.href),
@@ -647,12 +648,14 @@ for (const [theme, width] of [
         card,
       );
       const routeOk = routeHref.includes("鬆餅屋 Pancake") && !routeHref.includes("｜");
-      // 行程輸入框旁的「貼上地圖」：連結放進地點欄，內容欄自動帶入店名
+      // 行程「貼上」按鈕：連結放進地圖連結欄，店名放進店名欄
       await page.click(`${card} [data-pastemap]`);
       await page.waitForTimeout(200);
-      const pasted = await page.inputValue(`${card} .stop-add [name=place]`);
+      const pastedPl = await page.inputValue(`${card} .stop-add [name=place]`);
+      const pastedUrl = await page.inputValue(`${card} .stop-add [name=url]`);
       await page.fill(`${card} .stop-add [name=x]`, "");
       await page.fill(`${card} .stop-add [name=place]`, "");
+      await page.fill(`${card} .stop-add [name=url]`, "");
       // v370：第 30 天不另外慶祝（隔天就是滿 1 個月）；滿月那天首頁大字寫「在一起滿 N 個月」
       const sp = await page.evaluate(() => {
         const k = (d) => key(new Date(LOVE_START.getTime() + d * 864e5));
@@ -715,10 +718,11 @@ for (const [theme, width] of [
       backBar &&
       routeOk &&
       w1Stop?.text === "一起去看日出｜鬆餅屋 Pancake https://maps.app.goo.gl/abc123" &&
-      pasted === "鬆餅屋 Pancake https://maps.app.goo.gl/abc123"
-        ? ok("地圖找到地方回來能一鍵貼上排進約會、整天路線用店名；行程也能貼上地圖連結")
+      pastedPl === "鬆餅屋 Pancake" &&
+      pastedUrl === "https://maps.app.goo.gl/abc123"
+        ? ok("地圖找到地方回來能一鍵貼上排進約會、整天路線用店名；行程也能貼上地圖連結與店名分欄")
         : fail(
-            `地圖貼上不對（回來的提示 ${backBar}，路線 ${routeHref}，那一站 ${w1Stop?.text}，行程輸入框 ${pasted}）`,
+            `地圖貼上不對（回來的提示 ${backBar}，路線 ${routeHref}，那一站 ${w1Stop?.text}，店名 ${pastedPl}，連結 ${pastedUrl}）`,
           );
       look.map && look.doMap && look.fab && look.av && look.eat === "鬆餅" && picked.ok
         ? ok("想一起做的事：一行一件有小頭像、每一件都有地圖鈕，右下角圓鈕「幫我們挑一件」會挑一件並問要排進哪次約會")

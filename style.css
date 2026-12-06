@@ -962,12 +962,14 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .stop-t.pick.empty-t{border-style:dashed;background:transparent}
 /* 時間選擇器透明地蓋在膠囊上，點膠囊就跳出手機的時間選擇（跟日期一樣） */
 .stop-t.pick input{position:absolute;inset:-6px 0;width:100%;height:calc(100% + 12px);opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
-/* 加一站：內容欄、地點欄（選填），最下面一排按鈕整齊對齊 */
+/* 加一站：做什麼、店名／地址、地圖連結三欄＋底部按鈕列 */
 .stop-add{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:.5px dashed var(--line)}
 .stop-add input[name=x],.stop-add input[name=place]{width:100%;min-width:0}
+.sa-url{display:flex;gap:6px;align-items:center}
+.sa-url input[name=url]{flex:1;min-width:0}
 .sa-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sa-bar .btn[type=submit]{flex:none;margin-left:auto}
-.stop-paste{color:var(--cat-go)}
+.stop-paste{flex:none;color:var(--cat-go)}
 .stop-place{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--muted);margin-left:6px;vertical-align:baseline}
 .stop-place svg.ic{width:13px;height:13px;margin:0;color:var(--cat-go)}
 .se-place{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
