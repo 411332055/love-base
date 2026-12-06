@@ -609,6 +609,7 @@ function renderIosNudge() {
 const BK_SNOOZE = "love-base-backup-snooze";
 let dataReady = false;
 function renderBackupNudge() {
+  showLastBackup();
   let snooze = +lsGet(BK_SNOOZE) || 0;
   const lastAuto = store.backups
     .filter((b) => b.by === "自動備份")

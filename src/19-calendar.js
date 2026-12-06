@@ -322,6 +322,8 @@ function renderInstall() {
       : isIOS
         ? "用 Safari 打開這個網址，按分享按鈕，選「加入主畫面」。第一次從主畫面打開時，要再輸入一次暗號和名字。"
         : "打開瀏覽器的選單，選「加到主畫面」或「安裝應用程式」。";
+  if ($("installState"))
+    $("installState").textContent = isStandalone() ? "已在主畫面" : installEvt ? "可安裝" : "看步驟";
 }
 window.addEventListener("beforeinstallprompt", (ev) => {
   ev.preventDefault();
@@ -493,4 +495,17 @@ function saveFile(name, text) {
 function showLastBackup() {
   let v = lsGet(BK_KEY);
   bkMsg(v ? `這台裝置上次備份：${v}` : "這台裝置還沒備份過。");
+  if ($("bkState")) {
+    const cloud =
+      (store.backups || [])
+        .map((b) => dayOf(b.at))
+        .filter(Boolean)
+        .sort()
+        .pop() || "";
+    const latest = [v || "", cloud].filter(Boolean).sort().pop();
+    if (latest) {
+      const d = fromKey(latest);
+      $("bkState").textContent = `上次 ${d.getMonth() + 1}/${d.getDate()}`;
+    } else $("bkState").textContent = "還沒備份";
+  }
 }

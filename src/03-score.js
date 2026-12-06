@@ -203,6 +203,10 @@ function renderBdays() {
         ? `<span class="today">${ico("gift")}${full}</span>`
         : `<span title="${full}" aria-label="${full}">${ico("gift")}${who}<b class="num">${left}</b>天</span>`;
     }).join("");
+  const bdayFilled = NAMES.filter((n) => bdayOf(n)?.m && bdayOf(n)?.d).length;
+  if ($("bdayState"))
+    $("bdayState").textContent =
+      bdayFilled === NAMES.length ? "已設定" : bdayFilled ? `已填 ${bdayFilled}/${NAMES.length}` : "還沒填";
   const f = $("bdayForm");
   if (f.contains(document.activeElement)) return;
   f.innerHTML = NAMES.map((n) => {

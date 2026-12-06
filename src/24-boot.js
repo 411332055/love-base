@@ -179,6 +179,8 @@ function renderOpen() {
     safeRun(renderTrash);
     safeRun(renderPush);
     safeRun(renderOrigState);
+    safeRun(renderPicState);
+    safeRun(showLastBackup);
   }
   if (needRender("book")) safeRun(renderBook);
 }

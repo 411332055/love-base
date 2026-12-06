@@ -405,7 +405,7 @@ details.month summary::after,details.rules summary::after{content:"";width:18px;
 details.month[open]>summary::after,details.rules[open]>summary::after{transform:rotate(90deg);background:var(--pink)}
 details.month summary{background:var(--glass-bg);border:.5px solid var(--line);border-radius:16px;padding:13px 16px;box-shadow:var(--card-shadow);transition:border-color .18s ease}
 details.month[open]>summary{border-color:color-mix(in srgb,var(--pink) 36%,var(--line))}
-details.month summary span,details.rules summary>span{margin-left:auto;margin-right:4px;font-size:13px;font-weight:500;color:var(--muted)}
+details.month summary span,details.rules summary>span{margin-left:auto;margin-right:4px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}
 details.month summary::after,details.rules summary:has(>span)::after{margin-left:4px}
 .month-body{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .month-body ol{margin:0;padding-left:1.4em}
@@ -696,7 +696,9 @@ section.fold>div:first-child:not(:has(.sub)){display:none}
 
 
 .sec-grp{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin:6px 0 -6px 6px}
-#tools>div:first-child+.sec-grp{margin-top:0}
+.set-quick{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:12px}
+#hapticExtra{display:flex;flex-direction:column;gap:10px}
+#hapticExtra[hidden]{display:none}
 details.rules{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--card-shadow)}
 /* 設定頁：同一組的項目放進同一張圓角卡片，中間用細線隔開（iOS 設定的分組樣式） */
 .set-group{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);box-shadow:var(--card-shadow);overflow:hidden}

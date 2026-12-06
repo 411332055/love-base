@@ -127,6 +127,8 @@ function renderLayoutList() {
         commitLayout();
       });
   });
+  if ($("layoutState"))
+    $("layoutState").textContent = layout.hidden.length ? `隱藏 ${layout.hidden.length} 項` : "全部顯示";
 }
 // 拖曳排序（區塊順序、約會行程共用）：拿起來的那一列跟著手指走，其他列滑開讓位，放開才呼叫 onDrop(原本第幾個, 放到第幾個)
 function dragSort(ev, box, rowSel, row, onDrop) {
@@ -217,6 +219,7 @@ function bindSeg(id, store_, get, apply) {
       (b.onclick = () => {
         apply(b.dataset.v);
         lsSet(store_, b.dataset.v);
+        sliderTick();
         paint();
         renderChart();
       }),
@@ -259,12 +262,22 @@ bindSeg(
     R.dataset.font = v;
   },
 );
+// 偏好列摘要與震動細節連動：關閉震動時隱藏強度與測試按鈕
+function syncPrefsUI() {
+  if ($("hapticExtra")) $("hapticExtra").hidden = !hapticOn;
+  if ($("prefsState"))
+    $("prefsState").textContent =
+      `${hapticOn ? "震動開" : "震動關"} · ${lsGet("love-base-splash-mode") === "always" ? "每次開場" : "一天一次"}`;
+}
 // 開場動畫：預設一天播一次；選「每次打開」就每次打開網站都播（判斷寫在 index.html 開頭的小程式）
 bindSeg(
   "segSplash",
   "love-base-splash-mode",
   () => (lsGet("love-base-splash-mode") === "always" ? "always" : "daily"),
-  () => {},
+  (v) => {
+    lsSet("love-base-splash-mode", v);
+    syncPrefsUI();
+  },
 );
 bindSeg(
   "segOrigPre",
@@ -313,7 +326,10 @@ $("hapticTest").onclick = () => {
   let res = "這個瀏覽器不支援震動";
   try {
     if (navigator.vibrate) res = navigator.vibrate([200, 100, 200]) ? "已經叫手機震了" : "被瀏覽器擋下來";
-    else iosHaptic();
+    else if (isIOS) {
+      iosHaptic();
+      res = "已觸發 iPhone 震動";
+    }
   } catch (e) {
     res = "發生錯誤";
   }
@@ -326,6 +342,8 @@ bindSeg(
   () => hapticLv,
   (v) => {
     hapticLv = HAPTIC_LV[v] ? v : "mid";
+    syncPrefsUI();
+    if (hapticOn) haptic(18);
   },
 );
 bindSeg(
@@ -334,8 +352,21 @@ bindSeg(
   () => (hapticOn ? "on" : "off"),
   (v) => {
     hapticOn = v !== "off";
+    syncPrefsUI();
+    if (hapticOn) haptic(18);
   },
 );
+syncPrefsUI();
+// 設定頁手風琴：點擊展開某一列時自動收合其他同層設定列，避免頁面越拉越長
+document.querySelectorAll("#tools .set-group > details.rules > summary").forEach((s) => {
+  s.addEventListener("click", () => {
+    const cur = s.parentElement;
+    if (cur.open) return;
+    document.querySelectorAll("#tools .set-group > details.rules[open]").forEach((d) => {
+      if (d !== cur) d.open = false;
+    });
+  });
+});
 applyLayout();
 renderLayoutList();
 

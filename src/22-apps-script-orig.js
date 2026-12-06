@@ -664,8 +664,13 @@ if ($("origSave"))
   };
 
 // 照片空間
-let packList = [];
+let packList = [],
+  picStateScanned = "";
 const picMsg = (t) => ($("picMsg").textContent = t);
+function renderPicState(txt) {
+  if (txt) picStateScanned = txt;
+  if ($("picState")) $("picState").textContent = picStateScanned || (photos.length ? `${photos.length} 張` : "還沒有");
+}
 function loadSrc(src) {
   return new Promise((res, rej) => {
     const im = new Image();
@@ -695,6 +700,7 @@ $("picScan").onclick = async () => {
       `目前有 ${s.docs.length} 張照片，約 ${(total / 1048576).toFixed(1)}` +
         ` MB，免費空間是 1024 MB。${packList.length ? "壓縮後畫質會略降，而且無法還原，建議先做完整備份。" : "都已經夠小，不用壓縮。"}`,
     );
+    renderPicState(`${s.docs.length} 張 · ${(total / 1048576).toFixed(1)} MB`);
     lsSet(PIC_SCAN_KEY, String(Date.now()));
     renderPicNudge();
     if (packList.length) {
