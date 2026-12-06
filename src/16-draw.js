@@ -66,13 +66,17 @@ function drawWaitHtml(mine) {
     other = NAMES.find((n) => n !== me) || "對方",
     left = mine ? [me, "happy", "答好了！"] : [other, "excited", "我答好了！"],
     right = mine ? [other, "normal", "思考中…"] : [me, "normal", "換我囉"],
-    cap = mine ? `等 ${esc(other)} 回答就會一起揭曉` : `${esc(other)} 在等你回答，送出就會揭曉`;
+    cap = mine ? `等 ${esc(other)} 回答就會一起揭曉` : `${esc(other)} 在等你回答，送出就會揭曉`,
+    poke =
+      mine && db
+        ? `<button type="button" class="btn ghost small dw-poke" data-drawpoke>${ico("bell")}戳一下 ${esc(other)} 來答題</button>`
+        : "";
   return (
     `<div class="draw-wait"><span class="dw-stage">` +
     `<span class="dw-pal"><span class="dw-bub">${left[2]}</span>${face(left[0], { mood: left[1] })}</span>` + // esc-ok: face() 只畫兩個人的小角色
     `<span class="dw-dots" aria-hidden="true"><i></i><i></i><i></i></span>` +
     `<span class="dw-pal"><span class="dw-bub">${right[2]}</span>${face(right[0], { mood: right[1] })}</span>` + // esc-ok: face() 只畫兩個人的小角色
-    `</span><span class="dw-cap">${cap}</span></div>`
+    `</span><span class="dw-cap">${cap}</span>${poke}</div>`
   );
 }
 function renderDraw() {
@@ -393,4 +397,24 @@ $("ansForm").addEventListener("submit", async (ev) => {
     toast(NOSAVE);
   }
   $("ansSave").disabled = false;
+});
+// 抽題等對方回答時「戳一下」：發一則手機提醒請對方來揭曉（同一題 5 分鐘內不重複發）
+let lastDrawPoke = { id: "", at: 0 };
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-drawpoke]");
+  if (!b) return;
+  const r = shownRound(),
+    other = NAMES.find((n) => n !== myName()) || "對方";
+  if (!r || !db) return;
+  if (lastDrawPoke.id === r.id && Date.now() - lastDrawPoke.at < 5 * 60 * 1000) {
+    toast("剛剛才戳過對方囉，等等再試");
+    return;
+  }
+  lastDrawPoke = { id: r.id, at: Date.now() };
+  notifyPartner("🎲 換你答題囉", `${myName()}已經答完今天的題目了，等你來揭曉！`, "#draw", "draw-poke-" + r.id);
+  popFloat(b, "💌");
+  haptic(14);
+  b.disabled = true;
+  b.innerHTML = `${ico("check")}已輕輕戳了 ${esc(other)}`;
+  toast(`已提醒 ${other} 來答題囉 💌`);
 });

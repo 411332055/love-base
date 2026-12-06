@@ -208,6 +208,18 @@ $("capChips").addEventListener("click", (ev) => {
   saveCapDraft();
 });
 const CAP_DRAFT_KEY = "love-base-cap-draft";
+function showCapNew(on) {
+  if (!$("capForm") || !$("capOpen")) return;
+  $("capForm").hidden = !on;
+  $("capOpen").hidden = on;
+  $("capOpen").setAttribute("aria-expanded", String(on));
+  if (on) {
+    grow($("capText"));
+    $("capText").focus({ preventScroll: true });
+  }
+}
+$("capOpen")?.addEventListener("click", () => showCapNew(true));
+$("capCancel")?.addEventListener("click", () => showCapNew(false));
 function saveCapDraft() {
   const text = $("capText").value,
     openDate = $("capDate").value;
@@ -220,6 +232,7 @@ function restoreCapDraft() {
   $("capText").value = d.text;
   if (d.openDate && d.openDate > key(today())) $("capDate").value = d.openDate;
   grow($("capText"));
+  showCapNew(true);
 }
 $("capText").addEventListener("input", saveCapDraft);
 $("capDate").addEventListener("change", () => {
@@ -306,6 +319,7 @@ $("capForm").addEventListener("submit", async (ev) => {
     grow($("capText"));
     capPendingFiles = [];
     renderCapPending();
+    showCapNew(false);
     saveToast(files.length ? `封存好了（含 ${files.length} 張照片） ⏳` : "封存好了 ⏳", synced);
     notifyPartner(
       "⏳ 時光膠囊",

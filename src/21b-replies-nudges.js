@@ -650,23 +650,30 @@ function myGifts() {
     .filter((g) => g.by === myName())
     .sort((a, b) => !!a.done - !!b.done || String(b.at).localeCompare(String(a.at)));
 }
+function giftRowHtml(g) {
+  const raw = String(g.text || ""),
+    m = raw.match(/https?:\/\/\S+/i),
+    url = m ? m[0].replace(/[),。，、；：]+$/, "") : "",
+    title = url ? raw.replace(m[0], "").trim() || "禮物連結" : raw,
+    meta =
+      (g.budget ? `<span class="gift-budget">NT$ ${esc(g.budget)}</span>` : "") +
+      (url
+        ? `<a class="btn ghost small gift-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${ico("link")}開啟連結</a>`
+        : "");
+  return (
+    `<div class="swipe"><button class="swipe-del" type="button" data-giftdel="${esc(g.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
+    `<div class="swipe-card gift-item${g.done ? " done" : ""}"><button type="button" class="gift-chk" data-gifttick="${esc(g.id)}" aria-pressed="${!!g.done}" aria-label="${g.done ? "改回還沒送" : "標成送過了"}">${ico("check")}</button>` +
+    `<span class="gift-body">${esc(title)}${meta ? `<span class="gift-meta">${meta}</span>` : ""}</span><small>${esc(shortDate(dayOf(g.at)))}</small>` +
+    `<button type="button" class="wish-del" data-giftdel="${esc(g.id)}" aria-label="刪除">${ico("trash")}</button></div></div>`
+  );
+}
 function renderGifts() {
   const box = $("giftList");
   if (!box) return;
   const list = myGifts(),
     open = list.filter((g) => !g.done).length;
   $("giftN").textContent = list.length ? `${open} 個` : "";
-  const html = list.length
-    ? list
-        .map(
-          (g) =>
-            `<div class="swipe"><button class="swipe-del" type="button" data-giftdel="${esc(g.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
-            `<div class="swipe-card gift-item${g.done ? " done" : ""}"><button type="button" class="gift-chk" data-gifttick="${esc(g.id)}" aria-pressed="${!!g.done}" aria-label="${g.done ? "改回還沒送" : "標成送過了"}">${ico("check")}</button>` +
-            `<span>${escLink(g.text)}</span><small>${esc(shortDate(dayOf(g.at)))}</small>` +
-            `<button type="button" class="wish-del" data-giftdel="${esc(g.id)}" aria-label="刪除">${ico("trash")}</button></div></div>`,
-        )
-        .join("")
-    : '<div class="empty">還沒有記下任何點子。</div>';
+  const html = list.length ? list.map(giftRowHtml).join("") : '<div class="empty">還沒有記下任何點子。</div>';
   if (box._html === html) return;
   box._html = html;
   box.innerHTML = html;
@@ -687,19 +694,25 @@ function renderGifts() {
 let giftJustIn = false;
 $("giftForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const t = $("giftText").value.trim();
+  const t = $("giftText").value.trim(),
+    bEl = $("giftBudget"),
+    budget = bEl ? bEl.value.trim() : "";
   if (!t) return;
   if (!db) return toast("要先連上雲端才能記");
   $("giftText").value = "";
+  if (bEl) bEl.value = "";
   giftJustIn = true;
   try {
-    await addDoc("gifts", { text: t, by: myName(), at: nowIso() });
+    const doc = { text: t, by: myName(), at: nowIso() };
+    if (budget) doc.budget = budget;
+    await addDoc("gifts", doc);
     const btn = $("giftForm").querySelector('[type="submit"]');
     if (btn) popFloat(btn, "🎁");
     toast("記下來了，只有你看得到 🎁");
   } catch (e) {
     giftJustIn = false;
     $("giftText").value = t;
+    if (bEl) bEl.value = budget;
     toast(NOSAVE);
   }
 });

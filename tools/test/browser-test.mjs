@@ -564,10 +564,15 @@ for (const [theme, width] of [
       ? ok("刪除後按提示上的「復原」能救回來")
       : fail(`刪除／復原不正常（刪除 ${trashed}，復原 ${back}）`);
 
-    // 想一起做的事：記下來 → 點圖示分類 → 「＋ 排進約會」放進這次約會 → 變成回憶時自動完成 → 還沒結束時改回 → 刪除、復原
+    // 想一起做的事：新增區預設收合 → 點「＋ 記一件想一起做的事」展開 → 記下來後自動收合 → 點圖示分類 → 「＋ 排進約會」放進這次約會
+    const wishClosed0 = await page.isHidden("#wishForm");
+    wishClosed0 ? ok("「想一起做的事」新增區預設收合") : fail("「想一起做的事」新增區沒有收合");
+    await page.click("#wishOpen");
     await page.fill("#wText", "測試願望");
     await page.click("#wSave");
     await page.waitForTimeout(400);
+    const wishClosed1 = await page.isHidden("#wishForm");
+    wishClosed1 ? ok("記完想做的事後新增區自動收合") : fail("記完想做的事後沒有收合");
     const wish = await page.evaluate(
       (p) =>
         Object.entries(window.__store[p] || {}).find(([id, w]) => id.startsWith("x~wishes~") && w.text === "測試願望"),
@@ -589,6 +594,7 @@ for (const [theme, width] of [
         ? ok("想一起做的事：記下來、點圖示分類正常，要排進約會才算做過")
         : fail(`想一起做的事不正常（有排進約會按鈕 ${noTick}，分類 ${cat1}）`);
       // v362：一行一件（誰寫的小頭像、想去的有地圖鈕）、「幫我們挑一件」隨機挑一件還沒排的，直接問要排進哪次約會
+      if (await page.isHidden("#wishForm")) await page.click("#wishOpen");
       await page.fill("#wText", "吃鬆餅"); // 還沒分類，看字猜是想吃
       await page.click("#wSave");
       await page.waitForTimeout(400);
@@ -844,10 +850,15 @@ for (const [theme, width] of [
   // 時光膠囊在今天頁的「時光膠囊」按鈕，按了在畫面中間跳出來
   await page.evaluate(() => openCapsule());
   await page.waitForTimeout(300);
+  const capClosed0 = await page.isHidden("#capForm");
+  capClosed0 ? ok("時光膠囊「寫一封」預設收合，一打開先看到倒數與信件") : fail("時光膠囊寫信表單一開始沒有收合");
+  await page.click("#capOpen");
   await page.fill("#capText", "給未來的信");
   await page.fill("#capDate", capK);
   await page.click("#capSave");
   await page.waitForTimeout(400);
+  const capClosed1 = await page.isHidden("#capForm");
+  capClosed1 ? ok("時光膠囊封存完自動收起來") : fail("時光膠囊封存後沒有收起來");
   const capOk = await page.evaluate(
     ([p, d]) =>
       Object.entries(window.__store[p] || {}).some(
@@ -1660,6 +1671,169 @@ for (const [theme, width] of [
       : fail(`月曆滑動不對：${m0} → ${m1}（分頁 ${v1}）→ ${m2}，下個月按鈕${nextOk ? "可以按" : "不能按"}`);
   }
   if (errors.length) fail("v356 拖曳／月曆滑動測試有程式錯誤：" + errors.join(" | "));
+  await ctx.close();
+}
+
+// ===== v393：全站 10 項人性化操作升級 =====
+{
+  const todayStr = keyOf(new Date());
+  const yestD = new Date();
+  yestD.setDate(yestD.getDate() - 1);
+  const yestStr = keyOf(yestD);
+  const prevMDate = new Date();
+  prevMDate.setMonth(prevMDate.getMonth() - 1);
+  const prevMonthStr = keyOf(prevMDate);
+  const { ctx, page, errors } = await phone({
+    extra: (sd) => {
+      const done = sd[`rooms/${ROOM}/done`];
+      done[`x~wishes~w_v393`] = {
+        text: "去淡水看夕陽",
+        cat: "go",
+        done: false,
+        by: "寒冰",
+        at: new Date().toISOString(),
+      };
+      done[`x~dates~d_v393`] = {
+        date: todayStr,
+        title: "測試約會",
+        stops: [],
+        done: false,
+        by: "寒冰",
+        at: new Date().toISOString(),
+      };
+      done[`x~rounds~r_v393`] = { q: "今天想對對方說什麼？", day: todayStr, by: "寒冰", at: new Date().toISOString() };
+      done[`x~answers~a_v393`] = { round: "r_v393", text: "每天都很開心", by: "寒冰", at: new Date().toISOString() };
+      sd[`rooms/${ROOM}/diary`]["d_long_v393"] = {
+        date: yestStr,
+        by: "寒冰",
+        at: yestD.toISOString(),
+        mood: "超幸福",
+        say: "這是一段寫得很長很長的測試日記內容，".repeat(12) + "\n最後一行也要能展開全文看得到。",
+        happy: 10,
+      };
+      const dot =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+      sd[`rooms/${ROOM}/photos`][`${todayStr}_寒冰_1`] = {
+        date: todayStr,
+        by: "寒冰",
+        th: dot,
+        cap: "",
+        at: new Date().toISOString(),
+      };
+      sd[`rooms/${ROOM}/photos`][`${prevMonthStr}_夏夏_1`] = {
+        date: prevMonthStr,
+        by: "夏夏",
+        th: dot,
+        cap: "",
+        at: prevMDate.toISOString(),
+      };
+      return sd;
+    },
+  });
+  await page.goto(BASE + "#quests");
+  await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+  await go(page, "quests");
+  // #3 日記草稿即時提示＋一鍵清除
+  await page.fill("#dSay", "寫一半的草稿");
+  await page.waitForTimeout(150);
+  const draftUI = await page.evaluate(() => ({
+    msg: document.getElementById("dMsg")?.textContent || "",
+    btn: !document.getElementById("dDraftClear")?.hidden,
+  }));
+  draftUI.msg.includes("草稿") && draftUI.btn
+    ? ok("v393 #3 日記打字時即時顯示草稿提示與清除按鈕")
+    : fail(`草稿提示不對：${JSON.stringify(draftUI)}`);
+  await page.click("#dDraftClear");
+  await page.click("#dDraftClear");
+
+  // #4 長篇日記摺疊＋展開全文
+  await go(page, "calendar");
+  await page.evaluate(() => {
+    document.getElementById("diaryMore").open = true;
+  });
+  await page.waitForTimeout(250);
+  const longBefore = await page.evaluate(() => {
+    const e = document.querySelector("#entries .entry.is-long");
+    return {
+      has: !!e,
+      expanded: e?.classList.contains("expanded"),
+      btn: e?.querySelector("[data-expand]")?.textContent,
+    };
+  });
+  await page.click("#entries .entry.is-long [data-expand]");
+  const longAfter = await page.evaluate(() => {
+    const e = document.querySelector("#entries .entry.is-long");
+    return { expanded: e?.classList.contains("expanded"), btn: e?.querySelector("[data-expand]")?.textContent };
+  });
+  longBefore.has && !longBefore.expanded && longAfter.expanded && longAfter.btn === "收起"
+    ? ok("v393 #4 長篇日記預設摺疊，點「展開全文」可展開與收起")
+    : fail(`長篇日記展開不對：${JSON.stringify({ longBefore, longAfter })}`);
+
+  // #1 約會「加一站」直接從願望挑選
+  await go(page, "wishes");
+  await page.click('[data-did="d_v393"] [data-addopen]');
+  await page.click('[data-did="d_v393"] [data-pickwish]');
+  await page.click('[data-did="d_v393"] [data-addwish="w_v393"]');
+  await page.waitForTimeout(350);
+  const wishPickedToDate = await page.evaluate(() =>
+    (store.dates.find((x) => x.id === "d_v393")?.stops || []).some((st) => st.wish === "w_v393"),
+  );
+  wishPickedToDate
+    ? ok("v393 #1 約會「加一站」裡可直接展開「從願望挑」一按排入")
+    : fail("約會加一站「從願望挑」沒有排進去");
+
+  // #5 照片牆月份快速跳轉 + #6 看大圖點日期按鈕跳轉
+  await go(page, "photos");
+  await page.waitForTimeout(300);
+  const wallSelOk = await page.evaluate(() => {
+    const s = document.getElementById("wallMonthSel");
+    return !!s && !s.hidden && s.options.length >= 3;
+  });
+  await page.click("#wall [data-open]");
+  await page.waitForTimeout(250);
+  const lbDateBtnOk = await page.isVisible("#lbCap [data-lbjump]");
+  await page.click("#lbCap [data-lbjump]");
+  await page.waitForTimeout(450);
+  const jumpedDayOk = await page.evaluate(() => !document.getElementById("dayPop").hidden);
+  await page.evaluate(() => closePop());
+  wallSelOk && lbDateBtnOk && jumpedDayOk
+    ? ok("v393 #5 #6 照片牆可按月份跳轉，看大圖點日期可直接跳那天的回憶")
+    : fail(`照片牆／大圖日期跳轉不對：wallSel=${wallSelOk}, lbBtn=${lbDateBtnOk}, dayPop=${jumpedDayOk}`);
+
+  // #7 每日抽題「戳一下對方來答題」
+  await go(page, "draw");
+  await page.waitForTimeout(250);
+  const pokeVis = await page.isVisible("#reveal [data-drawpoke]");
+  if (pokeVis) await page.click("#reveal [data-drawpoke]");
+  const pokedDisabled = await page.isDisabled("#reveal [data-drawpoke]");
+  pokeVis && pokedDisabled
+    ? ok("v393 #7 每日抽題等對方回答時有「戳一下對方」按鈕並送出提醒")
+    : fail(`抽題戳一下按鈕不對：vis=${pokeVis}, disabled=${pokedDisabled}`);
+
+  // #8 長按「想你」快捷短句 & #10 禮物點子貼網址變按鈕＋記預算
+  const hugCount = await page.locator("#hugChips [data-hugchip]").count();
+  await page.evaluate(() => openGifts());
+  await page.fill("#giftText", "香氛蠟燭 https://shopee.tw/test-candle");
+  await page.fill("#giftBudget", "880");
+  await page.click('#giftForm [type="submit"]');
+  await page.waitForTimeout(350);
+  const giftCheck = await page.evaluate(() => {
+    const it = document.querySelector("#giftList .gift-item");
+    return {
+      budget: it?.querySelector(".gift-budget")?.textContent || "",
+      href: it?.querySelector(".gift-link")?.href || "",
+      txt: it?.querySelector(".gift-body")?.firstChild?.textContent || "",
+    };
+  });
+  await page.evaluate(() => closePop());
+  hugCount >= 8 &&
+  giftCheck.budget.includes("880") &&
+  giftCheck.href.includes("shopee.tw/test-candle") &&
+  giftCheck.txt.trim() === "香氛蠟燭"
+    ? ok("v393 #8 #10 「想你」快捷短句升級，禮物點子可記預算並把網址收成按鈕")
+    : fail(`想你或禮物點子不對：hug=${hugCount}, gift=${JSON.stringify(giftCheck)}`);
+
+  if (errors.length) fail("v393 測試有程式錯誤：" + errors.join(" | "));
   await ctx.close();
 }
 

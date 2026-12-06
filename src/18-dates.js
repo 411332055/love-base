@@ -598,7 +598,10 @@ function dateCardHtml(d, tk) {
     late = d.date < tk,
     tms = stopTimes(stops),
     span = dateSpan(stops),
-    addOpen = openAdd === d.id;
+    addOpen = openAdd === d.id,
+    availWishes = addOpen
+      ? store.wishes.filter((w) => !w.done && !stops.some((st) => st.wish === w.id)).slice(0, 12)
+      : [];
   return (
     `<article class="date-card${d.date === tk ? " is-today" : ""}" data-did="${esc(d.id)}">` +
     `<header class="dc-head">${dayBlock(d.date, `<input type="date" data-ddate value="${esc(d.date)}" aria-label="改約會日期">`)}` +
@@ -642,8 +645,20 @@ function dateCardHtml(d, tk) {
         `<input name="place" maxlength="100" autocomplete="off" placeholder="店名／地址（算路線用，可不填）" aria-label="店名或地址（選填）">` +
         `<input name="url" maxlength="300" inputmode="url" autocomplete="off" placeholder="Google 地圖連結（貼上會自動拆開）" aria-label="Google 地圖連結（選填）">` +
         `<div class="sa-bar"><label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label>` +
+        (availWishes.length
+          ? `<button type="button" class="btn ghost small" data-pickwish aria-expanded="false">${ico("sparkles")}從願望挑</button>`
+          : "") +
         `<button type="button" class="btn ghost small" data-addclose>收起</button>` +
-        `<button class="btn small" type="submit">加入</button></div></form>`
+        `<button class="btn small" type="submit">加入</button></div>` +
+        (availWishes.length
+          ? `<div class="sa-wishes" hidden>${availWishes
+              .map(
+                (w) =>
+                  `<button type="button" class="chip" data-addwish="${esc(w.id)}">${esc(String(w.text || "").slice(0, 26))}</button>`,
+              )
+              .join("")}</div>`
+          : "") +
+        `</form>`
       : `<button type="button" class="btn ghost stop-add-open" data-addopen aria-expanded="false">${ico("plus")}${stops.length ? "加一站" : "加第一站"}</button>`) +
     `<div class="date-foot">${routeBtn(d)}${stops.length ? `<button type="button" class="btn ghost small" data-copydate>${ico("copy")}複製行程</button>` : ""}<button type="button" class="btn ghost small" data-addcal>${ico("calendar")}加到行事曆</button>` +
     `${d.date <= tk ? `<button type="button" class="btn small" data-memo>${ico("heart")}變成回憶</button>` : ""}</div>` +
@@ -773,6 +788,25 @@ function bindStopAddForm(f, keep, dOf) {
     openAdd = null;
     renderDates();
   });
+  const pw = f.querySelector("[data-pickwish]"),
+    pwBox = f.querySelector(".sa-wishes");
+  if (pw && pwBox)
+    pw.onclick = () => {
+      const on = pwBox.hidden;
+      pwBox.hidden = !on;
+      pw.setAttribute("aria-expanded", String(on));
+    };
+  f.querySelectorAll("[data-addwish]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(f),
+          w = store.wishes.find((x) => x.id === b.dataset.addwish);
+        if (!d || !w) return;
+        openAdd = null;
+        haptic(12);
+        addWishToDate(d, w);
+      }),
+  );
   f.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const d = dOf(f),

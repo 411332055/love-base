@@ -191,8 +191,22 @@ function openPhoto(id, list) {
   $("lbImg").alt = p.by + " 的照片";
   lbResetZoom();
   const sd = shortDate(p.date),
-    mine = p.by === myName();
-  $("lbCap").textContent = `${sd ? sd + " · " : ""}${p.by}${mine ? "（我）" : ""}${p.cap ? "\n「" + p.cap + "」" : ""}`;
+    mine = p.by === myName(),
+    hasDate = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || "")),
+    canJump = hasDate && !isCapPhoto(p) && !(view === "calendar" && calDay === p.date);
+  const capEl = $("lbCap");
+  capEl.textContent = "";
+  if (sd && canJump) {
+    const jb = document.createElement("button");
+    jb.type = "button";
+    jb.className = "lb-date-btn";
+    jb.dataset.lbjump = "1";
+    jb.setAttribute("aria-label", "看這一天的回憶");
+    jb.textContent = sd;
+    capEl.append(jb, ` · ${p.by}${mine ? "（我）" : ""}${p.cap ? "\n「" + p.cap + "」" : ""}`);
+  } else {
+    capEl.textContent = `${sd ? sd + " · " : ""}${p.by}${mine ? "（我）" : ""}${p.cap ? "\n「" + p.cap + "」" : ""}`;
+  }
   $("lbCapForm").hidden = true;
   // 同一個按鈕：自己的照片還沒寫字、對方也還沒留言 →「寫一句話」；其他 →「回一句話」
   // 自己的照片的那句話（寫過的要改、還沒寫的要寫）：點照片下面的字
@@ -210,8 +224,7 @@ function openPhoto(id, list) {
     add.textContent = "✏️ 點這裡幫照片寫一句話";
     $("lbCap").append("\n", add);
   }
-  const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ""));
-  $("lbDay").hidden = !hasDate || isCapPhoto(p) || (view === "calendar" && calDay === p.date);
+  $("lbDay").hidden = !canJump;
   const del = $("lbDel");
   del.hidden = !mine;
   delete del.dataset.confirm;
@@ -694,8 +707,13 @@ function lbOpenText(mode) {
 // 再按一次同一個按鈕就收起來
 $("lbCapEdit").onclick = () =>
   $("lbCapForm").hidden ? lbOpenText($("lbCapEdit").dataset.mode || "cap") : lbCloseText();
-// 自己寫過的那句話：點它就可以改
-$("lbCap").onclick = () => {
+// 自己寫過的那句話：點它就可以改；點日期小按鈕直接看那一天的回憶
+$("lbCap").onclick = (ev) => {
+  if (ev.target.closest("[data-lbjump]")) {
+    ev.stopPropagation();
+    $("lbDay").click();
+    return;
+  }
   if ($("lbCap").classList.contains("can-edit") && $("lbCapForm").hidden) lbOpenText("cap");
 };
 $("lbDay").onclick = () => {

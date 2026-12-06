@@ -418,17 +418,43 @@ function bindSwipeRow(row) {
   row.addEventListener("touchcancel", end, { passive: true });
 }
 let wishJustIn = false;
+// 「想一起做的事」新增區：平常收合成一顆按鈕，要記新點子再展開
+function showWishNew(on) {
+  if (!$("wishForm") || !$("wishOpen")) return;
+  $("wishForm").hidden = !on;
+  $("wishOpen").hidden = on;
+  $("wishOpen").setAttribute("aria-expanded", String(on));
+  if (on) $("wText").focus({ preventScroll: true });
+}
+$("wishOpen")?.addEventListener("click", () => showWishNew(true));
+$("wishCancel")?.addEventListener("click", () => showWishNew(false));
+// 貼入 Google 地圖分享文字時自動整理成乾淨店名（不留長網址在清單上）
+$("wText").addEventListener("paste", (ev) => {
+  const raw = ev.clipboardData?.getData("text");
+  if (!raw || !MAPS_RE.test(raw)) return;
+  const r = mapFromShare(raw);
+  if (!r?.name) return;
+  ev.preventDefault();
+  $("wText").value = r.name;
+  haptic(10);
+  toast(`已自動整理店名「${r.name}」`, 2200);
+});
 bindForm(
   "wishForm",
   "wSave",
   () => {
-    const text = $("wText").value.trim();
+    let text = $("wText").value.trim();
+    if (MAPS_RE.test(text)) {
+      const r = mapFromShare(text);
+      if (r?.name) text = r.name;
+    }
     if (text) wishJustIn = true;
     return text && { c: "wishes", doc: { text, done: false, doneDate: null, by: myName(), at: nowIso() } };
   },
   () => {
     const text = $("wText").value.trim();
     $("wText").value = "";
+    showWishNew(false);
     popFloat($("wSave"), "💡");
     saveToast("記下來了 💡");
     notifyPartner(

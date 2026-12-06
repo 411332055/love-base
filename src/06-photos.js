@@ -368,21 +368,52 @@ $("phFilter").addEventListener("click", (ev) => {
     if (!m.hidden && shownNow(m) && m.getBoundingClientRect().top < innerHeight + 800) loadMorePhotos();
   });
 });
+function renderWallMonthSel(days) {
+  const sel = $("wallMonthSel");
+  if (!sel) return;
+  const ms = [...new Set((days || []).map((d) => String(d).slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))];
+  sel.hidden = ms.length < 2;
+  if (sel.hidden) return;
+  const sig = ms.join(",");
+  if (sel.dataset.sig === sig) return;
+  sel.dataset.sig = sig;
+  sel.innerHTML =
+    '<option value="">月份</option>' +
+    ms
+      .map((m) => {
+        const [y, mo] = m.split("-").map(Number);
+        return `<option value="${esc(m)}">${y}年${mo}月</option>`;
+      })
+      .join("");
+}
+$("wallMonthSel")?.addEventListener("change", (ev) => {
+  const m = ev.target.value;
+  if (!m) return;
+  const hit = $("wall")?.querySelector(`.wall-day[data-day^="${CSS.escape(m)}"]`);
+  if (hit) {
+    hit.scrollIntoView({ behavior: "smooth", block: "start" });
+    haptic(10);
+  }
+  ev.target.value = "";
+});
 function renderWall() {
   const w = $("wall");
   if (!db) {
     w.innerHTML = '<div class="empty">要連上伺服器才看得到照片。</div>';
     $("wallMore").hidden = true;
+    renderWallMonthSel([]);
     return;
   }
   if (photoErr === "rules") {
     w.innerHTML = '<div class="empty">照片功能還沒開通：要先到 Firebase 更新一次「規則」。</div>';
     $("wallMore").hidden = true;
+    renderWallMonthSel([]);
     return;
   }
   if (!photos.length) {
     w.innerHTML = '<div class="empty">還沒有照片，到「日記」頁上傳今天的第一張吧！</div>';
     $("wallMore").hidden = true;
+    renderWallMonthSel([]);
     return;
   }
   // 照片牆篩選：全部／我的／對方的／有寫一句話的／珍藏
@@ -391,6 +422,7 @@ function renderWall() {
     w.innerHTML = `<div class="empty">${phFilter === "fav" ? "還沒有珍藏的照片，點開照片按書籤就能珍藏。" : phFilter === "cap" ? "還沒有寫了一句話的照片。" : phFilter === "me" ? "你還沒傳過照片。" : "對方還沒傳過照片。"}</div>`;
     wallHtml = "";
     $("wallMore").hidden = !photoHasMore;
+    renderWallMonthSel([]);
     return;
   }
   const byDay = new Map();
@@ -416,6 +448,7 @@ function renderWall() {
   const html = parts.map((x) => x[1]).join("");
   if (wallHtml === html && w.firstElementChild?.classList.contains("wall-day")) {
     $("wallMore").hidden = !photoHasMore;
+    renderWallMonthSel(days);
     return;
   }
   // 一天一組比對：沒變的日期整組留著（照片不用重新解碼，往下滑自動載入更早的照片時不會閃、不會頓），
@@ -455,6 +488,7 @@ function renderWall() {
   }
   wallHtml = html;
   $("wallMore").hidden = !photoHasMore;
+  renderWallMonthSel(days);
 }
 
 function loadImg(file) {

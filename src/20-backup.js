@@ -506,8 +506,15 @@ function saveDraft() {
   const d = { date: $("dDate").value, happy };
   for (const [el, f] of Object.entries(FIELDS)) d[f] = $(el).value;
   const has = d.happy || Object.values(FIELDS).some((f) => d[f].trim());
-  if (has) lsSet(DRAFT_KEY, JSON.stringify(d));
-  else lsDel(DRAFT_KEY);
+  if (has) {
+    lsSet(DRAFT_KEY, JSON.stringify(d));
+    $("dDraftClear").hidden = false;
+    if (!$("dMsg").textContent || $("dMsg").textContent === "已自動留著草稿") $("dMsg").textContent = "已自動留著草稿";
+  } else {
+    lsDel(DRAFT_KEY);
+    $("dDraftClear").hidden = true;
+    if ($("dMsg").textContent === "已自動留著草稿") $("dMsg").textContent = "";
+  }
 }
 function clearDraft() {
   lsDel(DRAFT_KEY);

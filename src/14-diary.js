@@ -3,9 +3,13 @@ let justIn = null; // 剛寫好的日記 { id, popped }：畫出來時彈一下
 let diaryPending = [];
 function diaryCard(e, where, n) {
   const me = myName(),
+    totalLen = [e.mood, e.food, e.funny, e.say, e.s1, e.s2].map((v) => String(v || "")).join("").length,
+    sayLines = String(e.say || "").split("\n").length,
+    isLong = where === "list" && (totalLen >= 160 || sayLines >= 4),
     cls =
       (e.by ? (e.by === me ? "me" : "them") : "") +
       (e.by === NAMES[0] ? " by-ice" : e.by === NAMES[1] ? " by-leaf" : "") +
+      (isLong ? " is-long" : "") +
       (justIn && !justIn.popped && justIn.id === e.id && where === "today" ? " just-in" : ""),
     star = e.happy ? `${ico("star")}${esc(e.happy)}/10` : "";
   // 編輯、刪除收在右上角的「⋯」裡（跟約會卡一樣），按了才在標題下面展開
@@ -22,7 +26,10 @@ function diaryCard(e, where, n) {
     e.by === me && diaryPending.includes(e.id)
       ? `<div class="dc-pending">${ico("cloud")}還沒上傳，有網路就會自動傳上去（${esc(nameOf(NAMES.find((x) => x !== me) || "對方"))}還看不到）</div>`
       : "";
-  return `<article class="entry ${cls}">${head}${cloud}${menu}<dl>${diaryDl(e)}</dl>${diaryQuote(e)}${entryExtras(e, where)}</article>`;
+  const expandBtn = isLong
+    ? `<button type="button" class="entry-more-btn" data-expand aria-expanded="false">展開全文</button>`
+    : "";
+  return `<article class="entry ${cls}">${head}${cloud}${menu}<dl>${diaryDl(e)}</dl>${diaryQuote(e)}${expandBtn}${entryExtras(e, where)}</article>`;
 }
 
 let monthOpen = {}; // 月份 -> 使用者手動開合的狀態
@@ -130,9 +137,24 @@ function renderEntries() {
       }),
   );
   box.querySelectorAll("details.month[open]").forEach((d) => loadCalPhotos(d.dataset.m));
-  if (q) markHits(box, q, ".entry dd, .entry blockquote, .entry .reply-t, .entry .ph-cap");
+  if (q) {
+    box.querySelectorAll(".entry.is-long").forEach((el) => el.classList.add("expanded"));
+    markHits(box, q, ".entry dd, .entry blockquote, .entry .reply-t, .entry .ph-cap");
+  }
   bindEntryActs(box, "list");
 }
+// 長篇日記點「展開全文」／「收起」
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-expand]");
+  if (!b) return;
+  const ent = b.closest(".entry");
+  if (!ent) return;
+  const open = !ent.classList.contains("expanded");
+  ent.classList.toggle("expanded", open);
+  b.setAttribute("aria-expanded", String(open));
+  b.textContent = open ? "收起" : "展開全文";
+  haptic(8);
+});
 // 點日記卡片裡的心情標籤：直接切到全部日記並篩出所有寫過這個心情的日子
 document.addEventListener("click", (ev) => {
   const btn = ev.target.closest("[data-moodq]");

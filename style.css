@@ -251,6 +251,8 @@ textarea{resize:none;min-height:44px;overflow:hidden;line-height:1.55}
 .mood-tag:active{background:var(--pink-soft);border-color:color-mix(in srgb,var(--pink) 45%,var(--line))}
 .entry blockquote{position:relative;white-space:pre-wrap;margin:6px 0 2px;padding:11px 14px 11px 32px;background:linear-gradient(135deg,var(--pink-soft),color-mix(in srgb,var(--gold-soft) 42%,var(--surface)));border:1px solid color-mix(in srgb,var(--pink) 28%,var(--line));box-shadow:var(--glass-rim);border-radius:15px;font-weight:500}
 .entry blockquote::before{content:"❝";position:absolute;left:10px;top:6px;font-size:20px;line-height:1;color:var(--pink);opacity:.5;pointer-events:none}
+.entry.is-long:not(.expanded) dl,.entry.is-long:not(.expanded) blockquote{max-height:150px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 68%,transparent);mask-image:linear-gradient(180deg,#000 68%,transparent)}
+.entry-more-btn{align-self:flex-start;border:0;background:none;padding:2px 0;color:var(--pink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .edited{font-size:12px;color:var(--muted)}
 form.diary.editing{border:1.5px solid var(--pink)}
 .editbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--pink-soft);color:var(--pink);font-weight:700;border-radius:12px;padding:8px 12px;font-size:14px}
@@ -290,8 +292,10 @@ span.idea-ic.none{background:transparent;border:1.5px dashed var(--line);color:v
 /* 提示訊息在所有浮動卡片（35）和照片大圖（40）上面，不然在卡片裡操作時跳出的「復原」「再試一次」會被蓋住按不到
    置中用 left:50% 時瀏覽器只給半個螢幕寬，所以寬度跟著內容（width:max-content），短訊息一行放得下、圖示不會掉到下一行 */
 #toast svg.ic{margin:0 .25em}
-form.wishform{display:flex;gap:8px}
-.wishform input{flex:1;min-width:0}
+.btn.ghost.wish-open,.btn.ghost.cap-open{width:100%;justify-content:center;border:1.5px dashed color-mix(in srgb,var(--pink) 42%,var(--line));background:color-mix(in srgb,var(--pink) 6%,transparent);color:var(--pink);border-radius:16px;padding:11px 14px;font-size:14.5px;font-weight:700}
+.btn.ghost.wish-open:active,.btn.ghost.cap-open:active{transform:scale(.98)}
+form.wishform{display:flex;flex-wrap:wrap;gap:8px}
+.wishform input{flex:1 1 160px;min-width:0}
 .wishform .btn{flex:none}
 .wishes{display:flex;flex-direction:column;gap:6px}
 /* 一行一件：分類圖示｜內容＋小字（誰寫的、排進哪次約會）｜地圖｜排進約會；分類、改字、刪除點分類圖示打開 */
@@ -338,6 +342,7 @@ a.plan-pill{text-decoration:none}
 .btn.ghost.small.ans-edit{background:linear-gradient(135deg,color-mix(in srgb,var(--pink) 24%,var(--surface)),var(--pink-soft));border:1px solid color-mix(in srgb,var(--pink) 50%,var(--line));color:var(--pink);font-weight:700;font-size:13px;padding:6px 14px;border-radius:99px;box-shadow:var(--glass-rim),0 4px 12px -2px color-mix(in srgb,var(--pink) 26%,transparent);flex:none;margin-left:auto}
 /* 抽題等對方回答時的小角色小劇場 */
 .reveal div.draw-wait{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 12px 12px;background:var(--sunk);border:1px dashed var(--line);box-shadow:none;white-space:normal}
+.dw-poke{margin-top:2px;color:var(--pink)}
 .dw-stage{display:flex;align-items:flex-end;justify-content:center;gap:18px}
 .dw-pal{display:flex;flex-direction:column;align-items:center;gap:4px}
 .dw-pal .av{pointer-events:none}
@@ -974,9 +979,10 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .sa-top>span:first-child{font-size:13px;font-weight:800;color:var(--plan)}
 .sa-quick{display:flex;align-items:center;gap:6px}
 .sa-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.sa-bar [data-addclose]{margin-left:auto}
-.sa-bar .btn[type=submit]{flex:none}
+.sa-bar .btn[type=submit]{flex:none;margin-left:auto}
 .stop-paste{flex:none;color:var(--cat-go)}
+.sa-wishes{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:.5px dashed var(--line)}
+.sa-wishes .chip{font-size:12.5px;padding:5px 10px}
 .stop-place{display:flex;align-items:center;gap:3px;font-size:12px;line-height:1.45;color:var(--muted);margin-top:2px}
 .stop-place svg.ic{width:13px;height:13px;margin:0;color:var(--cat-go)}
 .se-place{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -1213,8 +1219,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .cap-info .num{font-size:22px;color:var(--ice);margin:0 2px}
 .cap-info small{font-size:12px;color:var(--muted)}
 /* 封存按鈕跟討抱抱的「送出抱抱」一樣撐滿整行 */
-.cap-act{display:flex;flex-direction:column;gap:6px}
-.cap-act .btn{align-self:stretch;justify-content:center;padding:12px 20px;font-size:15px}
+.cap-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cap-act #capSave{flex:1 1 160px;justify-content:center;padding:12px 20px;font-size:15px}
 .cap-act .sub:empty{display:none}
 .cap-letter{display:flex;flex-direction:column;gap:8px;border-radius:var(--r);padding:14px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 10%,var(--surface)),var(--surface));border:.5px solid color-mix(in srgb,var(--gold) 30%,var(--line));box-shadow:var(--card-shadow);position:relative}
 .cap-letter header{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted)}
@@ -1270,9 +1276,10 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .hud.party-day .anniv .num{display:inline-block;text-shadow:0 0 10px rgba(255,105,160,.55);animation:dayGlow 2.4s ease-in-out infinite}
 @keyframes dayGlow{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.06);opacity:1}}
 /* 照片牆上面：篩選（全部／我的／對方的／有一句話）＋輪播按鈕 */
-.ph-tools{display:flex;align-items:center;gap:8px;margin:0 0 12px}
-.ph-tools .filter{flex:1;min-width:0}
+.ph-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.ph-tools .filter{flex:1 1 240px;min-width:0}
 .ph-tools .filter button{padding-inline:6px;white-space:nowrap}
+.wall-msel{width:auto;flex:none;font-size:16px;padding:6px 30px 6px 12px;order:3}
 .ph-play{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--pink)}
 .ph-play svg.ic{width:18px;height:18px;margin:0 0 0 2px}
 /* 今天的心情下面一排快速選：一行左右滑，不佔高度 */
@@ -1567,11 +1574,17 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .mem-h svg.ic{width:17px;height:17px;margin:0;color:var(--pink)}
 .mem-card .rv-b+.rv-b{margin-top:8px}
 /* 5：禮物點子 */
-.gift-form input{flex:1;min-width:0}
+.gift-form{display:flex;flex-wrap:wrap;gap:8px}
+.gift-form #giftText{flex:1 1 100%;min-width:0}
+.gift-form #giftBudget{flex:1 1 120px;min-width:0}
+.gift-form .btn{flex:none}
 .gift-item{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--surface);border:.5px solid var(--line);transition:transform .28s cubic-bezier(.22,1,.36,1);touch-action:pan-y}
-.gift-item>span{flex:1;min-width:0}
+.gift-item>.gift-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
 .gift-item small{color:color-mix(in srgb,var(--muted) 75%,var(--fg));font-size:12px}
-.gift-item.done>span{text-decoration:line-through;color:var(--muted)}
+.gift-item.done>.gift-body{text-decoration:line-through;color:var(--muted)}
+.gift-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;text-decoration:none}
+.gift-budget{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--gold-soft,var(--pink-soft));color:var(--fg)}
+.gift-link{font-size:12px;padding:3px 10px;min-height:28px;color:var(--plan)}
 .gift-chk{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--pink) 55%,var(--line));background:none;display:grid;place-items:center;padding:0;color:transparent}
 .gift-chk svg.ic{width:16px;height:16px;margin:0}
 .gift-item.done .gift-chk{background:var(--pink);border-color:var(--pink);color:#fff}
@@ -2131,6 +2144,8 @@ button.pal-st::before{content:"";position:absolute;inset:-9px -6px}
 /* 自己寫過的那句話：點它可以改（文字下面一條淡淡的虛線提示） */
 .lightbox .cap.can-edit{cursor:pointer;text-decoration:underline dashed rgba(255,255,255,.35);text-underline-offset:5px}
 .lightbox .cap .cap-add{font-size:12.5px;color:rgba(255,255,255,.6)}
+.lb-date-btn{display:inline-flex;align-items:center;padding:1px 9px;border-radius:99px;border:.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;vertical-align:baseline}
+.lb-date-btn:active{transform:scale(.95)}
 /* 小頭像（日記署名、回應）：換裝間的配件、聖誕帽都看得到；太小了不動、不能點，免得一長串日記一起動很耗電 */
 .av.av-mini{pointer-events:none;vertical-align:-.28em;margin-right:.2em}
 .av.av-mini svg{width:1.15em;height:1.27em;stroke-width:2.1}
