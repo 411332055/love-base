@@ -6,9 +6,17 @@ const newStopId = () => Math.random().toString(36).slice(2, 8);
 // Google 地圖：每一站可以直接開地圖搜尋；貼 Google 地圖的分享連結也認得（直接開那個地點）。
 // 整個約會可以開「路線」：第一站到最後一站，中間的當經過點。不用金鑰，手機會直接開 Google 地圖 App。
 const MAPS_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.[a-z.]+\/maps)\S*/i;
-// 每站可另外填 st.place（店名／地址／Google 地圖連結）；若明確留空（st.place === ""）代表純活動不導航，舊資料沒這個欄位則沿用 st.text
-const rawPlaceOf = (st) =>
-  Object.prototype.hasOwnProperty.call(st || {}, "place") ? String(st.place || "") : String(st?.text || "");
+// 只有明確設了地點（填了 st.place、貼了地圖連結、或從願望找地點帶入「｜店名」）才算有地點，避免把「一起看恐怖電影」這類活動文字送進 Google 地圖路線導致一直轉圈跑不出來
+function hasConfirmedPlace(st) {
+  if (!st) return false;
+  if (Object.prototype.hasOwnProperty.call(st, "place")) return !!String(st.place || "").trim();
+  const tx = String(st.text || "");
+  return MAPS_RE.test(tx) || tx.includes("｜");
+}
+const rawPlaceOf = (st) => {
+  if (!hasConfirmedPlace(st)) return "";
+  return Object.prototype.hasOwnProperty.call(st, "place") ? String(st.place || "") : String(st.text || "");
+};
 const placeOf = (st) =>
   rawPlaceOf(st)
     .replace(/https?:\/\/\S+/g, "")
@@ -17,7 +25,7 @@ const placeOf = (st) =>
 const whereOf = (st) => placeOf(st).split("｜").pop().trim();
 function mapOf(st) {
   const raw = rawPlaceOf(st),
-    m = raw.match(MAPS_RE) || (st?.place === undefined && String(st?.text || "").match(MAPS_RE));
+    m = raw.match(MAPS_RE);
   if (m) return m[0];
   const p = whereOf(st);
   return p ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p) : "";
@@ -110,6 +118,7 @@ const NAV_IC =
 function navTo(st, from, fallbackMode) {
   const to = whereOf(st),
     link = rawPlaceOf(st).match(MAPS_RE);
+  if (from && (!whereOf(from) || !to)) return ""; // 任一站沒填地點就不產生「上一站→這一站」路線，避免 Google 地圖卡死
   if (!to) return link ? link[0] : ""; // 只貼了地圖連結：打開那個地點，再按 Google 地圖的「路線」
   const u = new URLSearchParams({ api: "1", destination: to }),
     mode = GO[st.go] ? st.go : GO[fallbackMode] ? fallbackMode : "";
@@ -154,7 +163,7 @@ const legHtml = (st, prev, edit) => {
     `${lab || "＋ 怎麼去"}</button>` +
     (nav
       ? `<a class="leg-nav" href="${esc(nav)}" target="_blank" rel="noopener noreferrer" aria-label="從上一站到這一站的路線">${NAV_IC}路線</a>`
-      : "") +
+      : `<button type="button" class="leg-nav need-pl" data-needpl aria-label="請先填上兩站地點才能看路線">${NAV_IC}先填地點</button>`) +
     `<span class="leg-pick"${open ? "" : " hidden"}>` +
     `<span class="leg-row">${Object.keys(GO)
       .map(
@@ -592,15 +601,19 @@ function openDateTitleEdit(card, d) {
     if (title !== String(d.title || "")) updDoc("dates", d.id, { title });
   };
 }
-// 展開單一行程站的編輯表單（內容、地點、待多久、備註）
-function openStopEditor(li, d, st) {
-  if (li.querySelector(".stop-editor")) return;
+// 展開單一行程站的編輯表單（內容、地點、待多久、備註）；focusPlace=true 時直接聚焦地點欄
+function openStopEditor(li, d, st, focusPlace) {
+  const existing = li.querySelector(".stop-editor");
+  if (existing) {
+    if (focusPlace && existing.elements.place) existing.elements.place.focus();
+    return;
+  }
   const sid = st.id,
     f = document.createElement("form");
   f.className = "stop-editor";
   f.innerHTML =
     `<label>內容<input name="x" maxlength="120" required placeholder="要做什麼或店名"></label>` +
-    `<label>地點（選填，留空則不導航）<span class="se-place"><input name="place" maxlength="160" placeholder="店名、地址或貼 Google 地圖連結">${CAN_PASTE ? `<button type="button" class="btn ghost small" data-sepaste>${PASTE_MAP_IC}貼上地圖</button>` : ""}</span></label>` +
+    `<label>地點（填店名、地址或貼地圖連結，路線才找得到）<span class="se-place"><input name="place" maxlength="160" placeholder="例：Woosa 鬆餅屋 台北松菸店">${CAN_PASTE ? `<button type="button" class="btn ghost small" data-sepaste>${PASTE_MAP_IC}貼上地圖</button>` : ""}</span></label>` +
     `<div class="se-dur"><span>待多久</span>${durHtml("stay", st.stay, "待多久")}</div>` +
     `<label>備註<textarea name="note" rows="3" maxlength="${STOP_NOTE_MAX}" placeholder="例：訂位 18:30 王小姐、記得帶外套、預算 500"></textarea></label>` +
     `<div class="se-acts"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button></div>`;
@@ -611,8 +624,9 @@ function openStopEditor(li, d, st) {
   plIn.value = Object.prototype.hasOwnProperty.call(st, "place") ? String(st.place || "") : rawPlaceOf(st);
   note.value = String(st.note || "");
   li.querySelector(".tl-edit").after(f);
-  inp.focus();
-  inp.setSelectionRange(inp.value.length, inp.value.length);
+  const target = focusPlace ? plIn : inp;
+  target.focus();
+  target.setSelectionRange(target.value.length, target.value.length);
   const pb = f.querySelector("[data-sepaste]");
   if (pb)
     pb.onclick = async () => {
@@ -741,6 +755,23 @@ function bindDateEvents(box, keep) {
           li = b.closest("li"),
           st = d && (d.stops || []).find((x) => x.id === li.dataset.sid);
         if (st) openStopEditor(li, d, st);
+      }),
+  );
+  // 還沒填地點就按「先填地點」：提示並直接打開這一站的地點欄
+  box.querySelectorAll("[data-needpl]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b),
+          li = b.closest("li"),
+          st = d && (d.stops || []).find((x) => x.id === li.dataset.sid);
+        if (!st) return;
+        const targetLi = !whereOf(st) ? li : li.previousElementSibling || li,
+          targetSt = (d.stops || []).find((x) => x.id === targetLi.dataset.sid) || st;
+        targetLi.classList.add("open");
+        targetLi.querySelector("[data-open]")?.setAttribute("aria-expanded", "true");
+        openStop = targetSt.id;
+        openStopEditor(targetLi, d, targetSt, true);
+        toast("先填上真正的店名或貼 Google 地圖連結，路線才跑得出來喔", 3200);
       }),
   );
   box.querySelectorAll("[data-open]").forEach(

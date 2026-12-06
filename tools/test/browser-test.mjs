@@ -291,18 +291,19 @@ for (const [theme, width] of [
     let de = await dEntry();
     const did = de && de[0].split("~")[2];
     const card = `.date-card[data-did="${did}"]`;
-    const addStop = async (x, t = "") => {
+    const addStop = async (x, t = "", pl = "") => {
       await page.fill(`${card} .stop-add [name=x]`, x);
+      if (pl) await page.fill(`${card} .stop-add [name=place]`, pl);
       if (t) await page.fill(`${card} .stop-add [name=t]`, t);
       await page.click(`${card} .stop-add [type=submit]`);
       await page.waitForTimeout(300);
     };
-    await addStop("看電影");
-    await addStop("吃晚餐", "18:30");
-    await addStop("吃午餐", "12:00");
+    await addStop("看電影", "", "信義威秀影城");
+    await addStop("吃晚餐", "18:30", "台北101");
+    await addStop("吃午餐", "12:00", "一蘭拉麵");
     de = await dEntry();
     const order = (de?.[1].stops || []).map((st) => st.text).join(">");
-    // Google 地圖：每站有 📍，兩站以上有「路線」（第一站出發、最後一站到、中間經過）；貼地圖分享連結會直接用那個連結
+    // Google 地圖：有填地點的站才有 📍 與路線；貼地圖分享連結會直接用那個連結
     await addStop("鼎泰豐 https://maps.app.goo.gl/AbCdEf123");
     const maps = await page.evaluate((c) => {
       const el = document.querySelector(c),
@@ -313,10 +314,10 @@ for (const [theme, width] of [
     }, card);
     const mapsOk =
       maps.pins.length === 4 &&
-      maps.pins.some((u) => u.includes("query=" + encodeURIComponent("吃午餐"))) &&
+      maps.pins.some((u) => u.includes("query=" + encodeURIComponent("一蘭拉麵"))) &&
       maps.pins.includes("https://maps.app.goo.gl/AbCdEf123") &&
       maps.route.startsWith("https://www.google.com/maps/dir/?api=1") &&
-      maps.route.includes("origin=" + encodeURIComponent("看電影")) &&
+      maps.route.includes("origin=" + encodeURIComponent("信義威秀影城")) &&
       maps.route.includes("waypoints=") &&
       maps.shown.trim() === "鼎泰豐";
     mapsOk
@@ -332,13 +333,14 @@ for (const [theme, width] of [
       return {
         leg: el.querySelector(".stops li:nth-child(2) .leg-nav")?.href || "",
         route: [...el.querySelectorAll(".date-foot a")].find((a) => a.textContent.includes("路線"))?.href || "",
-        transitNav: navTo({ text: "台北車站", go: "transit" }),
+        transitNav: navTo({ text: "台北車站", place: "台北車站", go: "transit" }),
         transitMulti: routeOf([
           { text: "A", place: "台北車站" },
           { text: "B", place: "西門町", go: "transit" },
           { text: "C", place: "士林夜市", go: "transit" },
         ]),
-        noPlaceMap: mapOf({ text: "回家休息", place: "" }),
+        noPlaceMap: mapOf({ text: "一起看恐怖電影" }),
+        noPlaceRoute: routeOf([{ text: "一起吃鬆餅" }, { text: "一起看恐怖電影" }]),
       };
     }, card);
     de?.[1].stops[1].go === "moto" &&
@@ -348,8 +350,9 @@ for (const [theme, width] of [
     legInfo.transitNav.includes("travelmode=transit") &&
     !legInfo.transitNav.includes("dir_action=navigate") &&
     !legInfo.transitMulti.includes("travelmode=transit") &&
-    legInfo.noPlaceMap === ""
-      ? ok("交通方式：機車改用相容路線不空白，大眾運輸單段正常且多站不破圖，空白地點不亂導航")
+    legInfo.noPlaceMap === "" &&
+    legInfo.noPlaceRoute === ""
+      ? ok("交通方式：機車改用相容路線不空白，大眾運輸單段正常且多站不破圖，沒填地點不亂送地圖")
       : fail(`交通方式不正常（存的 ${de?.[1].stops[1].go}，${JSON.stringify(legInfo)}）`);
     // v372：選完交通方式選單還開著，接著選「路上要多久」→ 存起來，那一段寫「機車 · 20 分」
     await page.fill(`${card} .stops li:nth-child(2) [data-dur="goMin"][data-unit="m"]`, "20");

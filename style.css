@@ -2155,6 +2155,7 @@ button.pal-st::before{content:"";position:absolute;inset:-9px -6px}
 .leg-btn{border:1px dashed color-mix(in srgb,var(--plan) 45%,var(--line));background:transparent;color:var(--muted)}
 .leg-btn.on{border-style:solid;color:var(--plan);background:color-mix(in srgb,var(--plan) 10%,transparent)}
 .leg-nav{border:0;background:color-mix(in srgb,var(--plan) 12%,transparent);color:var(--plan)}
+.leg-nav.need-pl{border:1px dashed var(--line);background:transparent;color:var(--muted);font-weight:600}
 .leg-pick{display:grid;gap:6px;width:100%}
 .leg-row{display:flex;flex-wrap:wrap;gap:6px}
 /* 時間長度：「□ 小時 □ 分」 */
