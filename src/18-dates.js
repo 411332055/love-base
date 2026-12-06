@@ -6,41 +6,67 @@ const newStopId = () => Math.random().toString(36).slice(2, 8);
 // Google 地圖：每一站可以直接開地圖搜尋；貼 Google 地圖的分享連結也認得（直接開那個地點）。
 // 整個約會可以開「路線」：第一站到最後一站，中間的當經過點。不用金鑰，手機會直接開 Google 地圖 App。
 const MAPS_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.[a-z.]+\/maps)\S*/i;
-// 只有明確設了地點（填了 st.place、貼了地圖連結、或從願望找地點帶入「｜店名」）才算有地點，避免把「一起看恐怖電影」這類活動文字送進 Google 地圖路線導致一直轉圈跑不出來
-function hasConfirmedPlace(st) {
-  if (!st) return false;
-  if (Object.prototype.hasOwnProperty.call(st, "place")) return !!String(st.place || "").trim();
-  const tx = String(st.text || "");
-  return MAPS_RE.test(tx) || tx.includes("｜");
-}
-const rawPlaceOf = (st) => {
-  if (!hasConfirmedPlace(st)) return "";
-  return Object.prototype.hasOwnProperty.call(st, "place") ? String(st.place || "") : String(st.text || "");
-};
 const placeOf = (st) =>
-  rawPlaceOf(st)
+  String(st?.text || "")
     .replace(/https?:\/\/\S+/g, "")
     .trim();
-// 路線、導航要找的地點：「吃鬆餅｜Hazel 鬆餅屋」只拿店名那段（整句丟給 Google 地圖常常找不到那間店）
-const whereOf = (st) => placeOf(st).split("｜").pop().trim();
+// 每站的單點地圖連結（📍）：有貼 Google 地圖連結就能直接打開那個店（就算只貼了短網址也打得開）
+function mapLinkOf(st) {
+  if (!st) return "";
+  const pl = Object.prototype.hasOwnProperty.call(st, "place") ? String(st.place || "") : "";
+  const m = pl.match(MAPS_RE) || String(st.text || "").match(MAPS_RE);
+  return m ? m[0] : "";
+}
+// 路線、導航要找的地點（Google 地圖 /maps/dir/ 不吃短網址，一定要有真正的店名／地址／座標）：
+// 1. 有填 st.place → 取 st.place 去掉網址後的文字（例：「屋莎鬆餅屋 台北京站店」）
+// 2. 沒填 st.place，但 st.text 有「｜」（願望找地點帶入的「想做的事｜店名」）→ 取「｜」後面的店名
+// 3. 只有「活動名稱＋短網址」（例：「一起看恐怖電影 https://maps.app.goo.gl/...」）→ 回傳空字串，避免把「一起看恐怖電影」丟進 Google 地圖卡死
+function whereOf(st) {
+  if (!st) return "";
+  if (Object.prototype.hasOwnProperty.call(st, "place")) {
+    const raw = String(st.place || "").trim();
+    if (!raw) return "";
+    const txt = raw.replace(/https?:\/\/\S+/g, "").trim();
+    return txt ? txt.split("｜").pop().trim() : "";
+  }
+  const tx = String(st.text || "");
+  if (tx.includes("｜")) {
+    return tx
+      .replace(/https?:\/\/\S+/g, "")
+      .split("｜")
+      .pop()
+      .trim();
+  }
+  return "";
+}
 function mapOf(st) {
-  const raw = rawPlaceOf(st),
-    m = raw.match(MAPS_RE);
-  if (m) return m[0];
+  const link = mapLinkOf(st);
+  if (link) return link;
   const p = whereOf(st);
   return p ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p) : "";
 }
 // 從 Google 地圖「分享」或「複製連結」拿到的文字裡找出連結和店名
-// （Android 分享出來是「店名\n地址\n連結」，只複製連結就只有網址，店名就空著）
+// （Android 分享出來是「店名\n地址\n連結」，只複製連結就只有網址；若網址內含 /place/店名 或 @座標 也順手拆出來）
 function mapFromShare(raw) {
   const s = String(raw || ""),
     m = s.match(MAPS_RE);
   if (!m) return null;
-  const name =
+  let name =
     s
       .split(/\n/)
       .map((l) => l.replace(MAPS_RE, "").trim())
       .find((l) => l && !/^[\d★☆·.,\s]+$/.test(l)) || "";
+  if (!name) {
+    const pm = m[0].match(/\/maps\/place\/([^/@?]+)/i),
+      cm = m[0].match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (pm) {
+      try {
+        name = decodeURIComponent(pm[1].replace(/\+/g, " "));
+      } catch (e) {}
+    } else if (cm) {
+      name = `${cm[1]},${cm[2]}`;
+    }
+  }
   return { url: m[0], name: name.slice(0, 40) };
 }
 // 「貼上地圖」：讀剪貼簿裡的 Google 地圖連結（iPhone 會先跳一個「貼上」讓人按）；沒有就說怎麼做
@@ -117,9 +143,9 @@ const NAV_IC =
 // 若這一站沒填交通方式（例如第一站），沿用 fallbackMode；大眾運輸不加 dir_action=navigate（Google 地圖不支援）
 function navTo(st, from, fallbackMode) {
   const to = whereOf(st),
-    link = rawPlaceOf(st).match(MAPS_RE);
-  if (from && (!whereOf(from) || !to)) return ""; // 任一站沒填地點就不產生「上一站→這一站」路線，避免 Google 地圖卡死
-  if (!to) return link ? link[0] : ""; // 只貼了地圖連結：打開那個地點，再按 Google 地圖的「路線」
+    link = mapLinkOf(st);
+  if (from && (!whereOf(from) || !to)) return ""; // 任一站沒填店名就不產生「上一站→這一站」路線，避免 Google 地圖卡死
+  if (!to) return link || ""; // 只貼了地圖連結：打開那個地點，再按 Google 地圖的「路線」
   const u = new URLSearchParams({ api: "1", destination: to }),
     mode = GO[st.go] ? st.go : GO[fallbackMode] ? fallbackMode : "";
   if (from && whereOf(from)) u.set("origin", whereOf(from));
@@ -621,7 +647,9 @@ function openStopEditor(li, d, st, focusPlace) {
     plIn = f.elements.place,
     note = f.elements.note;
   inp.value = String(st.text || "");
-  plIn.value = Object.prototype.hasOwnProperty.call(st, "place") ? String(st.place || "") : rawPlaceOf(st);
+  plIn.value = Object.prototype.hasOwnProperty.call(st, "place")
+    ? String(st.place || "")
+    : [whereOf(st), mapLinkOf(st)].filter(Boolean).join(" ");
   note.value = String(st.note || "");
   li.querySelector(".tl-edit").after(f);
   const target = focusPlace ? plIn : inp;
@@ -634,6 +662,7 @@ function openStopEditor(li, d, st, focusPlace) {
       if (!r) return;
       plIn.value = `${r.name} ${r.url}`.trim();
       if (!inp.value.trim() && r.name) inp.value = r.name;
+      if (!r.name) toast("貼上連結了！再補打一下店名，算路線才找得到喔", 3200);
       haptic(10);
     };
   f.querySelector("[data-cancel]").onclick = () => f.remove();
@@ -645,7 +674,9 @@ function openStopEditor(li, d, st, focusPlace) {
       stay = readDur(f, "stay");
     if (!text) return;
     f.remove();
-    const oldPl = Object.prototype.hasOwnProperty.call(st, "place") ? String(st.place || "") : rawPlaceOf(st);
+    const oldPl = Object.prototype.hasOwnProperty.call(st, "place")
+      ? String(st.place || "")
+      : [whereOf(st), mapLinkOf(st)].filter(Boolean).join(" ");
     if (text === st.text && pl === oldPl && nt === (st.note || "") && stay === (+st.stay || 0)) return;
     mutateStops(d, (cur) =>
       cur.map((x) => {
@@ -689,7 +720,8 @@ function bindStopAddForm(f, keep, dOf) {
         pl = f.querySelector("[name=place]");
       if (pl) pl.value = `${r.name} ${r.url}`.trim();
       if (!x.value.trim()) x.value = r.name || r.url;
-      x.focus({ preventScroll: true });
+      if (!r.name) toast("貼上連結了！再補打一下店名，算路線才找得到喔", 3200);
+      (r.name ? x : pl || x).focus({ preventScroll: true });
       haptic(10);
     };
   f.addEventListener("submit", (ev) => {

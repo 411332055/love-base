@@ -304,7 +304,7 @@ for (const [theme, width] of [
     de = await dEntry();
     const order = (de?.[1].stops || []).map((st) => st.text).join(">");
     // Google 地圖：有填地點的站才有 📍 與路線；貼地圖分享連結會直接用那個連結
-    await addStop("鼎泰豐 https://maps.app.goo.gl/AbCdEf123");
+    await addStop("鼎泰豐", "", "鼎泰豐 https://maps.app.goo.gl/AbCdEf123");
     const maps = await page.evaluate((c) => {
       const el = document.querySelector(c),
         pins = [...el.querySelectorAll(".stops .stop-map")].map((a) => a.href),
@@ -340,7 +340,11 @@ for (const [theme, width] of [
           { text: "C", place: "士林夜市", go: "transit" },
         ]),
         noPlaceMap: mapOf({ text: "一起看恐怖電影" }),
-        noPlaceRoute: routeOf([{ text: "一起吃鬆餅" }, { text: "一起看恐怖電影" }]),
+        noPlaceRoute: routeOf([
+          { text: "一起吃woosa的鬆餅 https://maps.app.goo.gl/aaa" },
+          { text: "一起看恐怖電影 https://maps.app.goo.gl/bbb" },
+        ]),
+        shortUrlPin: mapOf({ text: "一起看恐怖電影 https://maps.app.goo.gl/bbb" }),
       };
     }, card);
     de?.[1].stops[1].go === "moto" &&
@@ -351,8 +355,9 @@ for (const [theme, width] of [
     !legInfo.transitNav.includes("dir_action=navigate") &&
     !legInfo.transitMulti.includes("travelmode=transit") &&
     legInfo.noPlaceMap === "" &&
-    legInfo.noPlaceRoute === ""
-      ? ok("交通方式：機車改用相容路線不空白，大眾運輸單段正常且多站不破圖，沒填地點不亂送地圖")
+    legInfo.noPlaceRoute === "" &&
+    legInfo.shortUrlPin === "https://maps.app.goo.gl/bbb"
+      ? ok("交通方式：機車改用相容路線不空白，大眾運輸單段正常且多站不破圖，活動名稱＋短網址不亂送路線")
       : fail(`交通方式不正常（存的 ${de?.[1].stops[1].go}，${JSON.stringify(legInfo)}）`);
     // v372：選完交通方式選單還開著，接著選「路上要多久」→ 存起來，那一段寫「機車 · 20 分」
     await page.fill(`${card} .stops li:nth-child(2) [data-dur="goMin"][data-unit="m"]`, "20");
