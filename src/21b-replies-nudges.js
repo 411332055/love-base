@@ -258,14 +258,74 @@ function bindEntryActs(box, where) {
   box.querySelectorAll(".edit").forEach((b) => (b.onclick = () => startEdit(b.dataset.id)));
   armDelete(box, "diary", delEntry, "確定刪除？再按一次");
 }
-// 6：自己的回應往左滑出刪除鈕（跟其他清單一樣）；電腦用滑鼠時旁邊才有小 ✕
+// 6：自己的回應往左滑出刪除鈕（跟其他清單一樣）；電腦用滑鼠時旁邊才有小 ✕；點字或鉛筆可修改、刪除 5 秒內可復原
 function replyHtml(r, me) {
-  const body = `<b>${esc(r.by)}</b> ${escLink(r.text)}`;
+  const body = `<b>${esc(r.by)}</b> ${escLink(r.text)}${r.edited ? '<small class="reply-ed">（已編輯）</small>' : ""}`;
   if (r.by !== me) return `<div class="reply">${body}</div>`;
   return (
     `<div class="swipe reply-sw"><button class="swipe-del" type="button" data-replyswipe="${esc(r.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
-    `<div class="reply me">${body} <button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">${ico("x")}</button></div></div>`
+    `<div class="reply me" data-rid="${esc(r.id)}"><span class="reply-t" data-replyedit="${esc(r.id)}" role="button" tabindex="0" title="點一下修改這則回應">${body}</span>` +
+    `<button type="button" class="reply-edit" data-replyedit="${esc(r.id)}" aria-label="編輯這則回應">${ico("pencil")}</button>` +
+    `<button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">${ico("x")}</button></div></div>`
   );
+}
+function openReplyEdit(row, r) {
+  if (!row || !r || row.querySelector(".reply-edit-form")) return;
+  const f = document.createElement("form");
+  f.className = "reply-edit-form";
+  f.innerHTML = `<input maxlength="200" required aria-label="修改回應"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-rcancel>取消</button>`;
+  const inp = f.querySelector("input");
+  inp.value = String(r.text || "");
+  row.innerHTML = "";
+  row.append(f);
+  inp.focus();
+  inp.setSelectionRange(inp.value.length, inp.value.length);
+  const cancel = () => {
+    if ($("lbTalk")) $("lbTalk")._html = "";
+    renderAll();
+  };
+  f.querySelector("[data-rcancel]").onclick = cancel;
+  inp.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      cancel();
+    }
+  });
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const text = inp.value.trim();
+    if (!text) return;
+    if (text === r.text) return cancel();
+    const prev = r.text,
+      prevEd = r.edited;
+    r.text = text;
+    r.edited = nowIso();
+    renderAll();
+    try {
+      db ? await commit(xRef("replies", r.id).update({ text, edited: r.edited })) : saveLocal();
+      toast("回應改好了 ✏️");
+    } catch (e) {
+      r.text = prev;
+      if (prevEd) r.edited = prevEd;
+      else delete r.edited;
+      renderAll();
+      toast(NOSAVE);
+    }
+  };
+}
+async function restoreReply(item) {
+  if (!item || store.replies.some((r) => r.id === item.id)) return;
+  const { id, ...doc } = item;
+  store.replies.push(item);
+  renderAll();
+  try {
+    db ? await commit(xRef("replies", id).set(doc)) : saveLocal();
+    toast("回應復原了 ♻️");
+  } catch (e) {
+    store.replies = store.replies.filter((r) => r.id !== id);
+    renderAll();
+    toast(NOSAVE);
+  }
 }
 async function dropReply(id) {
   const item = store.replies.find((r) => r.id === id);
@@ -274,6 +334,7 @@ async function dropReply(id) {
   renderAll();
   try {
     db ? await commit(xRef("replies", id).delete()) : saveLocal();
+    if (item.kind === "text") toast("已刪除回應", 5000, { label: "復原", fn: () => restoreReply(item) });
   } catch (e) {
     if (!store.replies.some((r) => r.id === id)) store.replies.push(item);
     renderAll();
@@ -313,13 +374,7 @@ document.addEventListener("click", (ev) => {
       const eDate = entries.find((e) => e.id === entry)?.date,
         ans = !eDate && store.answers.find((x) => x.id === entry),
         ph = !eDate && !ans && calAllPhotos().find((x) => x.id === entry);
-      const target = ans
-        ? "#draw"
-        : ph
-          ? "#calendar:" + ph.date
-          : !eDate || eDate === key(today())
-            ? "#quests"
-            : "#calendar:" + eDate;
+      const target = ans ? "#draw" : ph ? "#photo:" + ph.id : eDate ? "#entry:" + entry : "#quests";
       addDoc("replies", { entry, kind: "emo", text, by: me, at: nowIso() })
         .then(() =>
           notifyPartner(
@@ -347,6 +402,12 @@ document.addEventListener("click", (ev) => {
   if (sw) {
     closeSwipe();
     dropReply(sw.dataset.replyswipe);
+    return;
+  }
+  const ed = ev.target.closest("[data-replyedit]");
+  if (ed && !ev.target.closest("a")) {
+    const r = store.replies.find((x) => x.id === ed.dataset.replyedit);
+    if (r && r.by === myName()) openReplyEdit(ed.closest(".reply"), r);
     return;
   }
   const d = ev.target.closest("[data-replydel]");
@@ -406,8 +467,7 @@ bindForm(
   () => {
     const txt = replyTextEl.value.trim(),
       eid = replyTo ? replyTo.entry : "",
-      eDate = entries.find((e) => e.id === eid)?.date,
-      target = !eDate || eDate === key(today()) ? "#quests" : "#calendar:" + eDate;
+      target = eid ? "#entry:" + eid : "#quests";
     replyTextEl.value = "";
     closeReply();
     saveToast("回應送出了 💬");

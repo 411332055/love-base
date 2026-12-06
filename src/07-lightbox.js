@@ -280,12 +280,7 @@ async function sendLbReply(id, text) {
   const me = myName(),
     p = findPhoto(id);
   await addDoc("replies", { entry: id, kind: "text", text, by: me, at: nowIso() });
-  notifyPartner(
-    "💬 照片回應",
-    `${me}回應了你的照片：「${text.slice(0, 30)}」`,
-    "#calendar:" + (p?.date || ""),
-    "ph-reply-" + id,
-  );
+  notifyPartner("💬 照片回應", `${me}回應了你的照片：「${text.slice(0, 30)}」`, "#photo:" + id, "ph-reply-" + id);
 }
 $("lbRetry").onclick = () => {
   if (lbId && !lbFull) loadLbFull(lbId);

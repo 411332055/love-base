@@ -34,7 +34,7 @@ function photoReplies(id) {
 }
 function photoBtn(p, cls, editable = false, eager = false) {
   const editBadge = editable
-    ? `<span class="ph-edit" role="button" tabindex="0" data-capedit="${esc(p.id)}" aria-label="${p.cap ? "修改這張照片的一句話" : "幫這張照片寫一句話"}" title="${p.cap ? "改這句話" : "寫一句話"}">${p.cap ? "💬" : "✏️"}</span>`
+    ? `<span class="ph-edit" role="button" tabindex="0" data-capedit="${esc(p.id)}" aria-label="${p.cap ? "修改這張照片的一句話" : "幫這張照片寫一句話"}" title="${p.cap ? "改這句話" : "寫一句話"}">${ico(p.cap ? "message" : "pencil")}</span>`
     : "";
   const favBadge = isFav("p", p.id) ? `<span class="ph-fav" aria-label="已珍藏">${ico("bookmark")}</span>` : "";
   return (
@@ -275,7 +275,13 @@ function renderTodayPhotos() {
         : "";
   const allCaps = [...mineAll, ...others].filter((p) => p.cap);
   if (allCaps.length)
-    h += allCaps.map((p) => `<div class="ph-note">${esc(nameOf(p.by))}：「${esc(p.cap)}」</div>`).join("");
+    h += allCaps
+      .map((p) =>
+        p.by === myName()
+          ? `<button type="button" class="ph-note can-edit" data-capedit="${esc(p.id)}" title="點一下修改這句話"><span>${esc(nameOf(p.by))}：「${esc(p.cap)}」</span>${ico("pencil")}</button>`
+          : `<div class="ph-note">${esc(nameOf(p.by))}：「${esc(p.cap)}」</div>`,
+      )
+      .join("");
   box.innerHTML = h;
   if (navigator.onLine) sharpenToday(box);
   const seg = box.querySelector(".ph-who"),

@@ -75,10 +75,13 @@ function bootPals() {
     if (dataReady) safeRun(renderTodo);
   }, 600000);
   const ob = $("offlineBar");
-  if (ob)
+  if (ob) {
     ob.innerHTML =
       `<span class="ob-pals">${face(NAMES[0], { mood: "sleepy" })}${face(NAMES[1], { mood: "sleepy" })}</span>` +
-      "<span>網路休息中，資料先存在手機</span>";
+      `<span id="offlineBarText">網路休息中，資料先存在手機</span>` +
+      `<button type="button" class="btn ghost small ob-retry" id="offlineRetry">重試連線</button>`;
+    syncOfflineBar();
+  }
   if (document.querySelector(".pal-peek")) return;
   const pk = document.createElement("div");
   pk.className = "pal-peek";

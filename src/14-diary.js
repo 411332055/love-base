@@ -29,7 +29,7 @@ function diaryCard(e, where, n) {
   const expandBtn = isLong
     ? `<button type="button" class="entry-more-btn" data-expand aria-expanded="false">展開全文</button>`
     : "";
-  return `<article class="entry ${cls}">${head}${cloud}${menu}<dl>${diaryDl(e)}</dl>${diaryQuote(e)}${expandBtn}${entryExtras(e, where)}</article>`;
+  return `<article class="entry ${cls}" data-eid="${esc(e.id)}">${head}${cloud}${menu}<dl>${diaryDl(e)}</dl>${diaryQuote(e)}${expandBtn}${entryExtras(e, where)}</article>`;
 }
 
 let monthOpen = {}; // 月份 -> 使用者手動開合的狀態

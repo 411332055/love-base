@@ -103,6 +103,11 @@ $("logout").onclick = () => {
       pendingCalTarget = "";
       requestAnimationFrame(() => focusCalTarget(d));
     }
+    if (pendingNavTarget) {
+      const t = pendingNavTarget;
+      pendingNavTarget = "";
+      requestAnimationFrame(() => focusNavTarget(t));
+    }
   };
   const timer = setTimeout(() => {
     finishBoot();

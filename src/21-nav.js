@@ -484,6 +484,14 @@ function restoreScroll(id) {
   if (y) requestAnimationFrame(() => requestAnimationFrame(() => view === id && scrollTo(0, y)));
 }
 let pendingCalTarget = "";
+let pendingNavTarget = "";
+function flashEl(el) {
+  if (!el) return;
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  el.classList.remove("flash");
+  void el.offsetWidth;
+  el.classList.add("flash");
+}
 function focusCalTarget(d) {
   if (view !== "calendar" || calDay !== d) return;
   document.documentElement.classList.remove("no-anchor");
@@ -499,8 +507,54 @@ function focusCalTarget(d) {
     }),
   );
 }
+// 點日記／照片推播通知時直接跳到那一篇日記或打開那張大圖
+async function focusNavTarget(target) {
+  document.documentElement.classList.remove("no-anchor");
+  if (target.startsWith("entry:")) {
+    const eid = target.slice(6),
+      ent = entries.find((x) => x.id === eid);
+    if (!ent) return setView("quests");
+    if (ent.date === key(today())) {
+      setView("quests");
+      renderDiaryToday();
+      requestAnimationFrame(() => flashEl(document.querySelector(`#diaryToday [data-eid="${CSS.escape(eid)}"]`)));
+    } else {
+      calMonth = ent.date.slice(0, 7);
+      calDay = ent.date;
+      setView("calendar");
+      renderCalendar();
+      requestAnimationFrame(() => flashEl(document.querySelector(`#calDetail [data-eid="${CSS.escape(eid)}"]`)));
+    }
+    return;
+  }
+  if (target.startsWith("photo:")) {
+    const pid = target.slice(6);
+    let p = findPhoto(pid);
+    if (!p && db) {
+      try {
+        const snap = await db.collection("photos").doc(pid).get();
+        if (snap.exists) {
+          p = { id: snap.id, ...snap.data() };
+          if (!p.trashed && !calPhotos.some((x) => x.id === p.id)) calPhotos.push(p);
+        }
+      } catch (e) {}
+    }
+    if (!p) return setView("photos");
+    setView(p.date === key(today()) && !p.entry ? "quests" : "photos");
+    requestAnimationFrame(() => openPhoto(pid));
+  }
+}
 function openFor(id, noScroll) {
   closePop(undefined, true);
+  if (typeof id === "string" && (id.startsWith("entry:") || id.startsWith("photo:"))) {
+    if (!dataReady) {
+      pendingNavTarget = id;
+      setView(id.startsWith("photo:") ? "photos" : "quests");
+      return;
+    }
+    focusNavTarget(id);
+    return;
+  }
   // 時光膠囊現在是今天頁上的浮動卡片（通知、提醒連過來時也一樣）
   if (id === "capsule") {
     setView("today");
@@ -987,6 +1041,10 @@ function inHScroll(el) {
   return false;
 }
 // 左右滑換分類頁：頁面跟著手指走，放開時滑得夠遠（或夠快）就換頁，不然彈回原位
+const SWIPE_LOCK_X = 14,
+  SWIPE_LOCK_Y = 12,
+  SWIPE_RATIO = 1.8,
+  SWIPE_PHOTO_RATIO = 2.5;
 (() => {
   let sx = null,
     sy = 0,
@@ -1023,7 +1081,7 @@ function inHScroll(el) {
         !$("lightbox").hidden ||
         !$("gate").hidden ||
         ev.target.closest(
-          "select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage,.swipe,.pop-wrap,#calGrid",
+          "select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage,.swipe,.pop-wrap,#calGrid,.mood-chips,.sa-times,.se-stays,.sa-wishes,.cat-pick,.dc-menu,.tl-grip,.lay-grip,.stop-add,.stop-editor,.push-cats",
         ) ||
         typing() ||
         inHScroll(ev.target)
@@ -1049,9 +1107,9 @@ function inHScroll(el) {
         mx = t.clientX - sx,
         my = t.clientY - sy;
       if (!mode) {
-        if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-        // 照片上要更水平才算左右滑，避免看照片時不小心換頁
-        mode = Math.abs(mx) > Math.abs(my) * (onPhoto ? 2.5 : 1.2) ? "h" : "v";
+        if (Math.abs(mx) < SWIPE_LOCK_X && Math.abs(my) < SWIPE_LOCK_Y) return;
+        // 斜向滑動優先當作上下捲動，水平比例夠高才進入左右換頁，減少誤觸
+        mode = Math.abs(mx) > Math.abs(my) * (onPhoto ? SWIPE_PHOTO_RATIO : SWIPE_RATIO) ? "h" : "v";
         if (mode === "v") return;
         if (sec) {
           sec.style.animation = "none";

@@ -63,7 +63,9 @@ html,body{overscroll-behavior-y:contain;overflow-x:clip}
 /* 很長的網址或沒有空格的字（例如 IG 連結）一律可以換行，不會把卡片撐出螢幕 */
 body{margin:0;min-height:100dvh;background-color:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-wrap:anywhere}
 button,summary,h1,h2,h3,.hud,.streak,.todo,.cal,.stat,.rung,.ph-slot,.wall-grid,.side{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.offline-bar{background:var(--gold-soft);border:1px solid color-mix(in srgb,var(--gold) 36%,var(--line));color:var(--fg);border-radius:14px;padding:8px 14px;font-size:13px;font-weight:600;text-align:center;box-shadow:var(--glass-rim);display:flex;align-items:center;justify-content:center;gap:8px}
+.offline-bar{background:var(--gold-soft);border:1px solid color-mix(in srgb,var(--gold) 36%,var(--line));color:var(--fg);border-radius:14px;padding:8px 14px;font-size:13px;font-weight:600;text-align:center;box-shadow:var(--glass-rim);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.ob-retry{flex:none;padding:3px 10px;min-height:28px;font-size:12px}
+.push-cats{display:flex;flex-wrap:wrap;gap:6px}
 .update-bar{background:var(--pink-soft);border:1px solid color-mix(in srgb,var(--pink) 36%,var(--line));color:var(--fg);border-radius:14px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:var(--glass-rim);position:relative;overflow:visible;padding:9px 10px 9px 12px;margin-top:26px;animation:ubDrop .7s cubic-bezier(.3,1.5,.5,1) both}
 .wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:64px;display:flex;flex-direction:column;gap:14px}
 h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.02em}
@@ -600,7 +602,13 @@ details.month[open]>.month-body,details.rules[open]>.custom,details.rules[open]>
 /* diary replies, year book */
 .replies{display:flex;flex-direction:column;gap:6px}
 .reply{background:var(--sunk);border:1px solid var(--line);box-shadow:var(--soft-rim);border-radius:14px;padding:8px 12px;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
-.reply.me{background:linear-gradient(135deg,var(--pink-soft),color-mix(in srgb,var(--pink-soft) 55%,var(--surface)));border-color:color-mix(in srgb,var(--pink) 28%,var(--line))}
+.reply.me{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--pink-soft),color-mix(in srgb,var(--pink-soft) 55%,var(--surface)));border-color:color-mix(in srgb,var(--pink) 28%,var(--line))}
+.reply-t{flex:1;min-width:0;cursor:pointer}
+.reply-ed{color:var(--muted);font-size:11px;margin-left:4px}
+.reply-edit{border:0;background:none;color:var(--muted);padding:2px 4px;flex:none;cursor:pointer;display:inline-flex;align-items:center}
+.reply-edit svg.ic{margin:0;width:14px;height:14px}
+.reply-edit-form{display:flex;gap:6px;width:100%;align-items:center}
+.reply-edit-form input{flex:1;min-width:0;padding:6px 10px;font-size:16px}
 .reply-del{border:0;background:none;color:var(--muted);font-size:12px;padding:0 2px}
 .reply-bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:4px}
 .reply-bar .react-bar{min-width:0}
@@ -771,10 +779,15 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 .ph-big .ph-slot.has>img{position:absolute;inset:0}
 .ph-slot .nm,.wall-grid .nm{position:absolute;left:6px;bottom:6px;border:.5px solid rgba(255,255,255,.3);color:#fff;font-weight:600;border-radius:99px;z-index:1;white-space:nowrap}
 .ph-edit{position:absolute;right:6px;bottom:6px;width:28px;height:28px;border-radius:50%;background:rgba(20,10,18,.68);border:.5px solid rgba(255,255,255,.35);color:#fff;font-size:13px;display:grid;place-items:center;z-index:2;cursor:pointer;transition:transform .18s ease,background-color .18s ease}
+.ph-edit svg.ic{margin:0;width:15px;height:15px}
+.ph-big .ph-edit svg.ic{width:18px;height:18px}
 .ph-edit:active{transform:scale(.9)}
 .ph-slot.editing{box-shadow:0 0 0 2.5px var(--pink),0 8px 20px -6px rgba(155,40,85,.24)}
 .ph-slot.editing .ph-edit{background:var(--pink);border-color:#fff}
 .ph-note{font-size:13px;color:var(--fg);padding:7px 12px;border-radius:12px;background:var(--sunk);border:.5px solid var(--line)}
+.ph-note.can-edit{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;font:inherit;cursor:pointer;transition:border-color .18s ease,background-color .18s ease}
+.ph-note.can-edit svg.ic{flex:none;width:15px;height:15px;margin:0;color:var(--muted)}
+.ph-note.can-edit:active{opacity:.75}
 .ph-note:empty{display:none}
 .wall{display:flex;flex-direction:column;gap:16px}
 /* 日期小膠囊不用逐個套 backdrop-filter，避免照片牆一次疊十幾層高斯模糊拖慢切頁與捲動 */
@@ -984,6 +997,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .sa-quick{display:flex;align-items:center;gap:6px}
 .sa-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sa-bar .btn[type=submit]{flex:none;margin-left:auto}
+.sa-times,.se-stays{display:flex;flex-wrap:wrap;gap:6px}
+.sa-times .chip,.se-stays .chip{min-height:32px;padding:4px 10px;font-size:12.5px}
 .stop-paste{flex:none;color:var(--cat-go)}
 .sa-wishes{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:.5px dashed var(--line)}
 .sa-wishes .chip{font-size:12.5px;padding:5px 10px}

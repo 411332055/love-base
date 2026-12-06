@@ -3,6 +3,12 @@
 // 按住右邊的把手拖曳排序。約會當天卡片最上面是「下一站」：倒數、一鍵從現在的位置導航過去、到了按「到了」。
 // 約會結束按「變成回憶」，月曆那天也看得到行程。
 const newStopId = () => Math.random().toString(36).slice(2, 8);
+const QUICK_TIMES = ["11:00", "14:00", "18:00", "20:00"];
+const QUICK_STAYS = [
+  [30, "30分"],
+  [60, "1小時"],
+  [120, "2小時"],
+];
 // Google 地圖：每一站可以直接開地圖搜尋；貼 Google 地圖的分享連結也認得（直接開那個地點）。
 // 整個約會可以開「路線」：第一站到最後一站，中間的當經過點。不用金鑰，手機會直接開 Google 地圖 App。
 const MAPS_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.[a-z.]+\/maps)\S*/i;
@@ -670,6 +676,7 @@ function dateCardHtml(d, tk) {
         `<input name="x" maxlength="120" autocomplete="off" placeholder="做什麼（例：吃鬆餅、看電影）" aria-label="做什麼">` +
         `<input name="place" maxlength="100" autocomplete="off" placeholder="店名／地址（算路線用，可不填）" aria-label="店名或地址（選填）">` +
         `<input name="url" maxlength="300" inputmode="url" autocomplete="off" placeholder="Google 地圖連結（貼上會自動拆開）" aria-label="Google 地圖連結（選填）">` +
+        `<div class="sa-times" role="group" aria-label="快速選時間">${QUICK_TIMES.map((t) => `<button type="button" class="chip" data-qt="${t}" aria-pressed="false">${t}</button>`).join("")}</div>` +
         `<div class="sa-bar"><label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label>` +
         (availWishes.length
           ? `<button type="button" class="btn ghost small" data-pickwish aria-expanded="false">${ico("sparkles")}從願望挑</button>`
@@ -727,7 +734,8 @@ function openStopEditor(li, d, st, focusPlace) {
     `<label>做什麼<input name="x" maxlength="120" autocomplete="off" placeholder="例：吃鬆餅、看電影（不填會用店名）"></label>` +
     `<label>店名／地址（算路線用，留空則不導航）<input name="place" maxlength="100" autocomplete="off" placeholder="例：Woosa 鬆餅屋 台北松菸店"></label>` +
     `<label>Google 地圖連結（選填，點 📍 直接開）<span class="se-place"><input name="url" maxlength="300" inputmode="url" autocomplete="off" placeholder="貼上 maps.app.goo.gl/… 連結">${CAN_PASTE ? `<button type="button" class="btn ghost small" data-sepaste>${PASTE_MAP_IC}貼上</button>` : ""}</span></label>` +
-    `<div class="se-dur"><span>待多久</span>${durHtml("stay", st.stay, "待多久")}</div>` +
+    `<div class="se-dur"><span>待多久</span>${durHtml("stay", st.stay, "待多久")}` +
+    `<div class="se-stays" role="group" aria-label="快速選待多久">${QUICK_STAYS.map(([m, lab]) => `<button type="button" class="chip" data-qstay="${m}" aria-pressed="${+st.stay === m}">${lab}</button>`).join("")}</div></div>` +
     `<label>備註<textarea name="note" rows="3" maxlength="${STOP_NOTE_MAX}" placeholder="例：訂位 18:30 王小姐、記得帶外套、預算 500"></textarea></label>` +
     `<div class="se-acts"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button></div>`;
   const inp = f.elements.x,
@@ -748,6 +756,22 @@ function openStopEditor(li, d, st, focusPlace) {
   target.setSelectionRange(target.value.length, target.value.length);
   const pb = f.querySelector("[data-sepaste]");
   if (pb) pb.onclick = async () => fillMapShare(await readMapClip(), inp, plIn, urlIn);
+  const syncStayChips = () => {
+    const cur = readDur(f, "stay");
+    f.querySelectorAll("[data-qstay]").forEach((b) => b.setAttribute("aria-pressed", String(cur === +b.dataset.qstay)));
+  };
+  f.querySelectorAll("[data-qstay]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const cur = readDur(f, "stay"),
+          next = cur === +b.dataset.qstay ? 0 : +b.dataset.qstay;
+        f.querySelector('[data-dur="stay"][data-unit="h"]').value = next ? Math.floor(next / 60) || "" : "";
+        f.querySelector('[data-dur="stay"][data-unit="m"]').value = next ? next % 60 || "" : "";
+        syncStayChips();
+        haptic(8);
+      }),
+  );
+  f.querySelectorAll('[data-dur="stay"]').forEach((el) => el.addEventListener("input", syncStayChips));
   f.querySelector("[data-cancel]").onclick = () => f.remove();
   f.onsubmit = (ev) => {
     ev.preventDefault();
@@ -786,8 +810,19 @@ function bindStopAddForm(f, keep, dOf) {
     showT = () => {
       tLab.textContent = tIn.value || "＋時間";
       tIn.parentNode.classList.toggle("empty-t", !tIn.value);
+      f.querySelectorAll("[data-qt]").forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.dataset.qt === tIn.value)),
+      );
     };
   tIn.addEventListener("change", showT);
+  f.querySelectorAll("[data-qt]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        tIn.value = tIn.value === b.dataset.qt ? "" : b.dataset.qt;
+        showT();
+        haptic(8);
+      }),
+  );
   if (k) {
     f.querySelector("[name=t]").value = k.t;
     showT();

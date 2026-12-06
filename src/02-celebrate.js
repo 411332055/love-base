@@ -246,7 +246,8 @@ const debounce = (fn, ms = 120) => {
   };
 };
 let busyOps = 0,
-  pendingWrites = 0;
+  pendingWrites = 0,
+  offlineQueued = 0;
 function withBusy(fn) {
   busyOps++;
   return Promise.resolve()
@@ -271,12 +272,18 @@ let lastCommitP = Promise.resolve();
 let lastCommitSynced = true;
 const commit = (p, ms = 2500) => {
   pendingWrites++;
+  if (!navigator.onLine) offlineQueued++;
   updateSyncStatus();
   const tracked = Promise.resolve(p);
   lastCommitP = tracked;
   tracked
     .finally(() => {
       pendingWrites = Math.max(0, pendingWrites - 1);
+      if (navigator.onLine && pendingWrites === 0 && offlineQueued > 0) {
+        const n = offlineQueued;
+        offlineQueued = 0;
+        toast(`剛剛暫存的 ${n} 筆都已同步給對方 🔄`, 3800);
+      }
       updateSyncStatus();
     })
     .catch(() => {});

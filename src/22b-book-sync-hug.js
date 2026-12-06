@@ -246,9 +246,20 @@ const syncBroken = { done: false, diary: false, photos: false };
 let resubscribeBroken = null;
 let wasOffline = !navigator.onLine;
 function syncOfflineBar() {
-  const bar = $("offlineBar");
+  const bar = $("offlineBar"),
+    txt = $("offlineBarText");
+  if (txt)
+    txt.textContent =
+      offlineQueued > 0
+        ? `目前離線 · 已暫存 ${offlineQueued} 筆，連上網路會自動同步`
+        : "網路休息中，資料先存在手機，有網路時自動同步";
   if (bar) bar.hidden = navigator.onLine;
 }
+document.addEventListener("click", (ev) => {
+  if (!ev.target.closest("#offlineRetry")) return;
+  if (!navigator.onLine) toast("目前還是沒有網路，連上後會自動同步");
+  else reconnect(true);
+});
 syncOfflineBar();
 function hasActiveUpload() {
   return !!(uploading || diaryUp || pendingWrites > 0 || pendingSync.done || pendingSync.diary || pendingSync.photos);
@@ -336,11 +347,19 @@ function syncNow() {
   });
 }
 window.addEventListener("online", () => {
-  updateSyncStatus();
   if (wasOffline) {
     wasOffline = false;
-    toast("已重新連線，正在同步 🔄");
+    if (offlineQueued > 0 && pendingWrites === 0) {
+      const n = offlineQueued;
+      offlineQueued = 0;
+      toast(`已重新連線，剛剛暫存的 ${n} 筆都已同步給對方 🔄`, 3800);
+    } else if (offlineQueued > 0) {
+      toast(`已重新連線，正在把暫存的 ${offlineQueued} 筆同步給對方 🔄`);
+    } else {
+      toast("已重新連線，正在同步 🔄");
+    }
   }
+  updateSyncStatus();
   reconnect();
   retryFailedCalPhotos();
   flushPendingPushes();

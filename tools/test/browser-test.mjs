@@ -2202,6 +2202,192 @@ for (const [theme, width] of [
   await ctx.close();
 }
 
+// ===== v396：日記照片、留言編輯復原、約會快選、防誤觸滑動、離線同步與推播分類直達 =====
+{
+  const todayStr = keyOf(new Date()),
+    tmrStr = keyOf(new Date(Date.now() + 864e5)),
+    now = new Date().toISOString();
+  const dot =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const { ctx, page, errors } = await phone({
+    extra: (sd) => {
+      const R = `rooms/${ROOM}/`;
+      sd[R + "photos"][`${todayStr}_寒冰`] = { date: todayStr, by: "寒冰", th: dot, cap: "今天的早午餐", at: now };
+      sd[R + "pics"][`${todayStr}_寒冰`] = { img: dot, date: todayStr, by: "寒冰" };
+      sd[R + "diary"]["d_v396"] = {
+        date: todayStr,
+        by: "夏夏",
+        mood: "開心",
+        say: "今天天氣超好",
+        happy: 9,
+        at: now,
+      };
+      sd[R + "done"]["x~dates~d_v396d"] = {
+        date: tmrStr,
+        title: "週末小約會",
+        stops: [{ id: "s1", t: "11:00", text: "吃早午餐", place: "早午餐店" }],
+        done: false,
+        by: "寒冰",
+        at: now,
+      };
+      return sd;
+    },
+  });
+  await page.goto(BASE + "#quests");
+  await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+  await go(page, "quests");
+
+  // #2 今天照片右下角線條圖示 + 點說明字可直接改寫
+  await page.click('#todayPhotos [data-who="mine"]');
+  const phCheck = await page.evaluate(() => ({
+    hasSvg: !!document.querySelector("#todayPhotos .ph-edit svg.ic"),
+    noEmoji: !/[✏️💬]/.test(document.querySelector("#todayPhotos .ph-edit")?.textContent || ""),
+    noteText: document.querySelector("#todayPhotos button.ph-note.can-edit")?.textContent || "",
+  }));
+  await page.click("#todayPhotos button.ph-note.can-edit");
+  await page.waitForSelector("#photoCapForm:not([hidden])");
+  await page.fill("#photoCap", "晚上的散步");
+  await page.click('#photoCapForm button[type="submit"]');
+  await page.waitForTimeout(250);
+  const capUpdated = await page.textContent("#todayPhotos button.ph-note.can-edit");
+  phCheck.hasSvg && phCheck.noEmoji && phCheck.noteText.includes("今天的早午餐") && capUpdated.includes("晚上的散步")
+    ? ok("v396 #2 今天的照片改用線條圖示且點說明字可直接編輯")
+    : fail(`照片圖示或點字編輯異常：${JSON.stringify({ phCheck, capUpdated })}`);
+
+  // #3 日記留言可編輯（含已編輯標記）+ 刪除 5 秒內可按復原救回
+  await page.click('#diaryToday [data-eid="d_v396"] [data-reply="d_v396"]');
+  await page.fill("#replyText", "好好吃");
+  await page.click("#replySend");
+  await page.waitForSelector('#diaryToday [data-eid="d_v396"] .reply.me .reply-edit');
+  await page.click('#diaryToday [data-eid="d_v396"] .reply.me .reply-edit');
+  await page.fill('#diaryToday [data-eid="d_v396"] .reply-edit-form input', "超幸福");
+  await page.click('#diaryToday [data-eid="d_v396"] .reply-edit-form button[type="submit"]');
+  await page.waitForTimeout(250);
+  const editedTxt = await page.textContent('#diaryToday [data-eid="d_v396"] .reply.me .reply-t');
+  await page.$eval('#diaryToday [data-eid="d_v396"] [data-replyswipe]', (b) => b.click());
+  await page.waitForTimeout(250);
+  const toastUndo = await page.textContent("#toast .toast-act");
+  const afterDelCount = await page.evaluate(() => store.replies.filter((r) => r.entry === "d_v396").length);
+  await page.click("#toast .toast-act");
+  await page.waitForTimeout(250);
+  const restoredTxt = await page.textContent('#diaryToday [data-eid="d_v396"] .reply.me .reply-t');
+  editedTxt.includes("超幸福") && editedTxt.includes("已編輯") && toastUndo === "復原" && afterDelCount === 0 && restoredTxt.includes("超幸福")
+    ? ok("v396 #3 日記留言可修改內容，刪除後可一鍵復原")
+    : fail(`留言編輯或復原異常：${JSON.stringify({ editedTxt, toastUndo, afterDelCount, restoredTxt })}`);
+
+  // #7 防誤觸左右滑換頁：斜滑與在心情列橫滑都不換頁
+  const stayedDiag = await page.evaluate(async () => {
+    const el = document.querySelector("#quests .photo-card");
+    const mk = (type, x, y) =>
+      new TouchEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        touches: type === "touchend" ? [] : [new Touch({ identifier: 11, target: el, clientX: x, clientY: y })],
+        changedTouches: [new Touch({ identifier: 11, target: el, clientX: x, clientY: y })],
+      });
+    el.dispatchEvent(mk("touchstart", 250, 320));
+    el.dispatchEvent(mk("touchmove", 180, 260));
+    el.dispatchEvent(mk("touchend", 170, 250));
+    await new Promise((r) => setTimeout(r, 250));
+    return document.querySelector(".wrap>section.current")?.id;
+  });
+  const stayedChip = await page.evaluate(async () => {
+    const el = document.querySelector("#moodChips");
+    const mk = (type, x, y) =>
+      new TouchEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        touches: type === "touchend" ? [] : [new Touch({ identifier: 12, target: el, clientX: x, clientY: y })],
+        changedTouches: [new Touch({ identifier: 12, target: el, clientX: x, clientY: y })],
+      });
+    el.dispatchEvent(mk("touchstart", 300, 400));
+    el.dispatchEvent(mk("touchmove", 150, 400));
+    el.dispatchEvent(mk("touchend", 150, 400));
+    await new Promise((r) => setTimeout(r, 250));
+    return document.querySelector(".wrap>section.current")?.id;
+  });
+  stayedDiag === "quests" && stayedChip === "quests"
+    ? ok("v396 #7 斜向滑動與橫滑心情列不會誤觸換頁")
+    : fail(`防誤觸滑動失敗：diag=${stayedDiag}, chip=${stayedChip}`);
+
+  // #5 約會加一站快捷常用時間 + 編輯站待多久快捷按鈕
+  await go(page, "wishes");
+  await page.click('[data-did="d_v396d"] [data-addopen]');
+  await page.click('[data-did="d_v396d"] [data-qt="14:00"]');
+  const pickedTime = await page.evaluate(() => ({
+    val: document.querySelector('[data-did="d_v396d"] .stop-add [name=t]')?.value,
+    pressed: document.querySelector('[data-did="d_v396d"] [data-qt="14:00"]')?.getAttribute("aria-pressed"),
+  }));
+  await page.fill('[data-did="d_v396d"] .stop-add [name=x]', "逛展覽");
+  await page.click('[data-did="d_v396d"] .stop-add button[type="submit"]');
+  await page.waitForTimeout(250);
+  await page.click('[data-did="d_v396d"] .tl li:nth-child(2) [data-open]');
+  await page.click('[data-did="d_v396d"] .tl li:nth-child(2) [data-sedit]');
+  await page.click('[data-did="d_v396d"] [data-qstay="60"]');
+  const stayHour = await page.inputValue('[data-did="d_v396d"] [data-dur="stay"][data-unit="h"]');
+  await page.click('[data-did="d_v396d"] .stop-editor button[type="submit"]');
+  await page.waitForTimeout(250);
+  const stopStay = await page.evaluate(() => store.dates.find((d) => d.id === "d_v396d")?.stops?.[1]?.stay);
+  pickedTime.val === "14:00" && pickedTime.pressed === "true" && stayHour === "1" && stopStay === 60
+    ? ok("v396 #5 約會加一站常用時間與編輯待多久快選鈕正常")
+    : fail(`約會快選異常：${JSON.stringify({ pickedTime, stayHour, stopStay })}`);
+
+  // #8 離線寫入顯示已暫存筆數與重試按鈕，連線後明確通知已同步給對方
+  await ctx.setOffline(true);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("offline"));
+    commit(xRef("wishes", "off_v396").set({ text: "離線心願", by: "寒冰", at: new Date().toISOString() }));
+  });
+  await page.waitForTimeout(150);
+  const offBar = await page.evaluate(() => ({
+    hidden: document.getElementById("offlineBar")?.hidden,
+    txt: document.getElementById("offlineBarText")?.textContent || "",
+    hasRetry: !!document.getElementById("offlineRetry"),
+  }));
+  await ctx.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await page.waitForTimeout(250);
+  const onToast = await page.textContent("#toast");
+  !offBar.hidden && offBar.txt.includes("已暫存 1 筆") && offBar.hasRetry && onToast.includes("同步給對方")
+    ? ok("v396 #8 離線暫存筆數提示、重試鈕與連回網路同步通知正常")
+    : fail(`離線同步提示異常：${JSON.stringify({ offBar, onToast })}`);
+
+  // #9 推播類別自訂開關 + 點通知直達日記或照片大圖
+  await go(page, "tools");
+  await page.click("#pushBox > summary");
+  await page.waitForSelector('#pushCats [data-pcat="photo"]');
+  const catCount = await page.locator("#pushCats [data-pcat]").count();
+  await page.click('#pushCats [data-pcat="photo"]');
+  await page.waitForTimeout(250);
+  const muteChk = await page.evaluate(() => ({
+    pressed: document.querySelector('#pushCats [data-pcat="photo"]')?.getAttribute("aria-pressed"),
+    muted: mutedCatsOf(myName()),
+    tagCat: pushCatOf("photo-2026-12-06"),
+  }));
+  await page.evaluate(() => openFor("entry:d_v396"));
+  await page.waitForTimeout(250);
+  const entryJump = await page.evaluate(() => ({
+    view: document.querySelector(".wrap>section.current")?.id,
+    flashed: !!document.querySelector('#diaryToday [data-eid="d_v396"].flash'),
+  }));
+  await page.evaluate(() => openFor(`photo:${key(today())}_寒冰`));
+  await page.waitForSelector("#lightbox:not([hidden])");
+  const lbOpen = await page.evaluate(() => !document.getElementById("lightbox").hidden);
+  await page.evaluate(() => closePhotoNow());
+  catCount === 6 &&
+  muteChk.pressed === "false" &&
+  muteChk.muted.includes("photo") &&
+  muteChk.tagCat === "photo" &&
+  entryJump.view === "quests" &&
+  entryJump.flashed &&
+  lbOpen
+    ? ok("v396 #9 推播類別開關與點通知直達特定日記／照片大圖正常")
+    : fail(`推播分類或直達異常：${JSON.stringify({ catCount, muteChk, entryJump, lbOpen })}`);
+
+  if (errors.length) fail("v396 測試有程式錯誤：" + errors.join(" | "));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failed) {

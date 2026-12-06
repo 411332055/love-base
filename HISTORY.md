@@ -423,3 +423,12 @@
   2. **分組清楚＋手風琴展開**：「外觀與版面」拆成「手感與偏好」（`#prefs`）和「版面順序與顯示」（`#layoutBox`）兩列；點擊頂層設定列展開時自動收合前一列（不影響內層設定步驟與既有測試）；關閉震動回饋時自動隱藏 `#hapticExtra`（強度與測試按鈕），切換震動或強度時直接震一下試手感。
   3. **每列右側即時狀態摘要**：補齊 `#prefsState`、`#layoutState`、`#bdayState`、`#installState`、`#bkState`、`#picState`，不展開就能一眼看懂目前狀態；並修正 `#hapticTest` 在 iPhone 上觸發 `iosHaptic()` 卻誤顯示「這個瀏覽器不支援震動」的問題。
   4. **設定頁全項自動化測試**：在 `tools/test/browser-test.mjs` 新增 v395 區塊，實測快速區、手風琴、手感與偏好、版面隱藏與恢復、生日防呆與雙方儲存、主畫面說明、推播晚上提醒、文字／完整備份匯出與檔案補回資料、照片空間掃描、原圖網址驗證、垃圾桶復原與更換暗號驗證。
+
+### v396（2026-12-06）照片圖示、留言編輯復原、約會快選、防誤滑與推播分類直達
+- **改了什麼**（`index.html`、`style.css`、`src/02-celebrate.js`、`src/06-photos.js`、`src/07-lightbox.js`、`src/13-presence.js`、`src/14-diary.js`、`src/15-voice.js`、`src/18-dates.js`、`src/21-nav.js`、`src/21b-replies-nudges.js`、`src/22b-book-sync-hug.js`、`src/23-push.js`、`src/25-firebase.js`、`tools/test/browser-test.mjs`）：
+  1. **#2 今天的照片線條圖示與點字改說明**（`src/06-photos.js`、`style.css`）：把照片右下角編輯鈕從表情符號換成線條圖示（`pencil`／`message`），並將自己寫的照片說明變成可點擊按鈕（`.ph-note.can-edit`），點字直接開啟編輯。
+  2. **#3 日記／照片留言編輯與 5 秒刪除復原**（`src/21b-replies-nudges.js`、`style.css`）：新增 `openReplyEdit()` 與 `restoreReply()`，點自己的留言或鉛筆按鈕即可原地修改並顯示「（已編輯）」，刪除文字留言會彈出 5 秒「復原」提示。
+  3. **#5 約會加一站常用時間＋待多久快捷鈕**（`src/18-dates.js`、`style.css`）：新增 `QUICK_TIMES`（`11:00`／`14:00`／`18:00`／`20:00`）與 `QUICK_STAYS`（`30分`／`1小時`／`2小時`）快捷膠囊按鈕，一點即填、再點取消。
+  4. **#7 左右滑換頁防誤觸**（`src/21-nav.js`）：提高水平判斷門檻（`SWIPE_LOCK_X`／`SWIPE_RATIO`）並將 `.mood-chips`、`.sa-times`、`.se-stays`、`.stop-add`、`.stop-editor`、`.push-cats` 等納入保護，斜滑捲動或橫滑列不再誤換頁。
+  5. **#8 離線暫存筆數、重試連線與同步通知**（`index.html`、`src/02-celebrate.js`、`src/13-presence.js`、`src/22b-book-sync-hug.js`、`style.css`）：`offlineQueued` 追蹤離線期間寫入筆數，橫幅顯示「已暫存 N 筆」＋「重試連線」鈕，連回網路時明確通知暫存資料已同步給對方。
+  6. **#9 推播通知類別自訂與點通知直達**（`index.html`、`src/23-push.js`、`src/14-diary.js`、`src/15-voice.js`、`src/07-lightbox.js`、`src/21-nav.js`、`src/25-firebase.js`）：設定頁新增 6 類推播開關（`PUSH_CATS`，存在 `prefs.mute` 並在 `sendPush()` 過濾）；通知連結改帶 `#entry:id`／`#photo:id`，點開通知直接捲動閃亮該篇日記或打開該張照片大圖。

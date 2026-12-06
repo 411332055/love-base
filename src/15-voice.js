@@ -215,7 +215,7 @@ $("diaryForm").addEventListener("submit", async (ev) => {
   notifyPartner(
     "💌 新日記",
     `${myName()}寫了一篇新日記${preview ? `：「${preview}」` : ""}`,
-    e.date === key(today()) ? "#quests" : "#calendar:" + e.date,
+    "#entry:" + id,
     "diary-" + e.date,
   );
   let rolledBack = false;
