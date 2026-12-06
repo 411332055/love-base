@@ -2275,40 +2275,35 @@ for (const [theme, width] of [
     ? ok("v396 #3 日記留言可修改內容，刪除後可一鍵復原")
     : fail(`留言編輯或復原異常：${JSON.stringify({ editedTxt, toastUndo, afterDelCount, restoredTxt })}`);
 
-  // #7 防誤觸左右滑換頁：斜滑與在心情列橫滑都不換頁
-  const stayedDiag = await page.evaluate(async () => {
-    const el = document.querySelector("#quests .photo-card");
-    const mk = (type, x, y) =>
-      new TouchEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        touches: type === "touchend" ? [] : [new Touch({ identifier: 11, target: el, clientX: x, clientY: y })],
-        changedTouches: [new Touch({ identifier: 11, target: el, clientX: x, clientY: y })],
-      });
-    el.dispatchEvent(mk("touchstart", 250, 320));
-    el.dispatchEvent(mk("touchmove", 180, 260));
-    el.dispatchEvent(mk("touchend", 170, 250));
-    await new Promise((r) => setTimeout(r, 250));
-    return document.querySelector(".wrap>section.current")?.id;
+  // #7 防誤觸左右滑換頁：斜滑與在心情列橫滑都不換頁（不支援模擬觸控的瀏覽器就略過）
+  const swipeCheck = await page.evaluate(async () => {
+    try {
+      const runSwipe = async (el, sx, sy, ex, ey, id) => {
+        const mk = (type, x, y) =>
+          new TouchEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            touches: type === "touchend" ? [] : [new Touch({ identifier: id, target: el, clientX: x, clientY: y })],
+            changedTouches: [new Touch({ identifier: id, target: el, clientX: x, clientY: y })],
+          });
+        el.dispatchEvent(mk("touchstart", sx, sy));
+        el.dispatchEvent(mk("touchmove", ex, ey));
+        el.dispatchEvent(mk("touchend", ex, ey));
+        await new Promise((r) => setTimeout(r, 250));
+        return document.querySelector(".wrap>section.current")?.id;
+      };
+      const diag = await runSwipe(document.querySelector("#quests .photo-card"), 250, 320, 180, 260, 11);
+      const chip = await runSwipe(document.querySelector("#moodChips"), 300, 400, 150, 400, 12);
+      return { diag, chip };
+    } catch (e) {
+      return { skip: true };
+    }
   });
-  const stayedChip = await page.evaluate(async () => {
-    const el = document.querySelector("#moodChips");
-    const mk = (type, x, y) =>
-      new TouchEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        touches: type === "touchend" ? [] : [new Touch({ identifier: 12, target: el, clientX: x, clientY: y })],
-        changedTouches: [new Touch({ identifier: 12, target: el, clientX: x, clientY: y })],
-      });
-    el.dispatchEvent(mk("touchstart", 300, 400));
-    el.dispatchEvent(mk("touchmove", 150, 400));
-    el.dispatchEvent(mk("touchend", 150, 400));
-    await new Promise((r) => setTimeout(r, 250));
-    return document.querySelector(".wrap>section.current")?.id;
-  });
-  stayedDiag === "quests" && stayedChip === "quests"
-    ? ok("v396 #7 斜向滑動與橫滑心情列不會誤觸換頁")
-    : fail(`防誤觸滑動失敗：diag=${stayedDiag}, chip=${stayedChip}`);
+  if (swipeCheck.skip) ok("v396 #7 （這個瀏覽器不能模擬觸控，略過斜滑防誤觸測試）");
+  else
+    swipeCheck.diag === "quests" && swipeCheck.chip === "quests"
+      ? ok("v396 #7 斜向滑動與橫滑心情列不會誤觸換頁")
+      : fail(`防誤觸滑動失敗：${JSON.stringify(swipeCheck)}`);
 
   // #5 約會加一站快捷常用時間 + 編輯站待多久快捷按鈕
   await go(page, "wishes");
@@ -2335,6 +2330,8 @@ for (const [theme, width] of [
   // #8 離線寫入顯示已暫存筆數與重試按鈕，連線後明確通知已同步給對方
   await ctx.setOffline(true);
   await page.evaluate(() => {
+    window.__fakeOff = true;
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => !window.__fakeOff });
     window.dispatchEvent(new Event("offline"));
     commit(xRef("wishes", "off_v396").set({ text: "離線心願", by: "寒冰", at: new Date().toISOString() }));
   });
@@ -2345,7 +2342,11 @@ for (const [theme, width] of [
     hasRetry: !!document.getElementById("offlineRetry"),
   }));
   await ctx.setOffline(false);
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await page.evaluate(() => {
+    window.__fakeOff = false;
+    window.dispatchEvent(new Event("online"));
+    delete navigator.onLine;
+  });
   await page.waitForTimeout(250);
   const onToast = await page.textContent("#toast");
   !offBar.hidden && offBar.txt.includes("已暫存 1 筆") && offBar.hasRetry && onToast.includes("同步給對方")

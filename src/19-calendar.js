@@ -492,9 +492,10 @@ function downloadBlob(name, blob) {
 function saveFile(name, text) {
   downloadBlob(name, new Blob([text], { type: "text/html;charset=utf-8" }));
 }
-function showLastBackup() {
+function showLastBackup(force) {
   let v = lsGet(BK_KEY);
-  bkMsg(v ? `這台裝置上次備份：${v}` : "這台裝置還沒備份過。");
+  const cur = $("bkMsg")?.textContent || "";
+  if (force || !cur || cur.startsWith("這台裝置")) bkMsg(v ? `這台裝置上次備份：${v}` : "這台裝置還沒備份過。");
   if ($("bkState")) {
     const cloud =
       (store.backups || [])

@@ -436,3 +436,6 @@
 ### v397（2026-12-06）修好日記「⋯」選單同步時自動收合
 - **原因**：日記卡片「⋯」選單（`.entry-menu`）展開狀態原本只留在畫面上，送出日記或背景同步重畫時會自己縮回去，也導致 iPhone WebKit 自動測試偶爾點不到編輯。
 - **改了什麼**（`src/14-diary.js`、`src/21b-replies-nudges.js`、`src/21-nav.js`）：新增 `entryMenuOpen` 記住目前打開「⋯」的那篇日記 id，同步重畫時維持展開；點編輯、刪除或切換分頁時自動清掉。
+
+### v398（2026-12-06）修好備份還原完成訊息不被同步重畫洗掉
+- **改了什麼**（`src/19-calendar.js`、`src/20-backup.js`、`tools/test/browser-test.mjs`）：`showLastBackup()` 在背景同步重畫時不覆寫「補回完成」等提示訊息（只在主動匯出備份或原本空著／顯示上次日期時更新），並調整 iPhone WebKit 相容的觸控／離線測試寫法。

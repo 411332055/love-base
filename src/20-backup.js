@@ -23,7 +23,7 @@ async function exportBackup(full) {
       try {
         await addDoc("backups", { full, by: myName(), at: nowIso() });
       } catch (e) {}
-      showLastBackup();
+      showLastBackup(true);
       toast("備份下載好了 💾");
     } catch (e) {
       bkMsg("備份失敗，請確認網路後再試一次。");
