@@ -1839,6 +1839,127 @@ for (const [theme, width] of [
   await ctx.close();
 }
 
+// ===== v394：約會順延、補寫昨天、純淨看圖、搜照片與隨機穿搭 =====
+{
+  const todayStr = keyOf(new Date());
+  const yestD = new Date();
+  yestD.setDate(yestD.getDate() - 1);
+  const yestStr = keyOf(yestD);
+  const { ctx, page, errors } = await phone({
+    extra: (sd) => {
+      const done = sd[`rooms/${ROOM}/done`];
+      done[`x~dates~d_v394`] = {
+        date: todayStr,
+        title: "週日約會",
+        stops: [
+          { id: "s1", t: "12:00", text: "吃午餐", place: "小餐館" },
+          { id: "s2", t: "14:00", text: "看電影", place: "電影院" },
+        ],
+        done: false,
+        by: "寒冰",
+        at: new Date().toISOString(),
+      };
+      const dot =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+      sd[`rooms/${ROOM}/photos`][`${todayStr}_寒冰_1`] = {
+        date: todayStr,
+        by: "寒冰",
+        th: dot,
+        cap: "淡水看夕陽好美",
+        at: new Date().toISOString(),
+      };
+      sd[`rooms/${ROOM}/photos`][`${yestStr}_夏夏_1`] = {
+        date: yestStr,
+        by: "夏夏",
+        th: dot,
+        cap: "一起喝草莓奶茶",
+        at: yestD.toISOString(),
+      };
+      return sd;
+    },
+  });
+  await page.goto(BASE + "#quests");
+  await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+  await go(page, "quests");
+
+  // #3 補寫昨天一鍵切換
+  await page.click("#dYestBtn");
+  const yestCheck = await page.evaluate(() => ({
+    val: document.getElementById("dDate")?.value,
+    pressed: document.getElementById("dYestBtn")?.getAttribute("aria-pressed"),
+  }));
+  await page.click("#dYestBtn");
+  const backToday = await page.inputValue("#dDate");
+  yestCheck.val === yestStr && yestCheck.pressed === "true" && backToday === todayStr
+    ? ok("v394 #3 寫日記可一鍵切換「補寫昨天」與「改回今天」")
+    : fail(`補寫昨天不對：${JSON.stringify({ yestCheck, backToday })}`);
+
+  // #1 約會整組時間一鍵順延 30 分鐘與復原
+  await go(page, "wishes");
+  await page.click('[data-did="d_v394"] [data-more]');
+  await page.click('[data-did="d_v394"] [data-shift="30"]');
+  await page.waitForTimeout(350);
+  const shifted = await page.evaluate(() =>
+    (store.dates.find((x) => x.id === "d_v394")?.stops || []).map((st) => st.t).join(","),
+  );
+  await page.click("#toast .toast-act");
+  await page.waitForTimeout(350);
+  const restored = await page.evaluate(() =>
+    (store.dates.find((x) => x.id === "d_v394")?.stops || []).map((st) => st.t).join(","),
+  );
+  shifted === "12:30,14:30" && restored === "12:00,14:00"
+    ? ok("v394 #1 約會整組時間可一鍵順延 30 分並復原")
+    : fail(`約會順延不對：shifted=${shifted}, restored=${restored}`);
+
+  // #6 照片牆收合式搜尋 + #5 看大圖輕點進入純淨看圖
+  await go(page, "photos");
+  const phSearchClosed0 = await page.isHidden("#phSearchWrap");
+  await page.click("#phSearchBtn");
+  await page.fill("#phSearch", "夕陽");
+  await page.waitForTimeout(350);
+  const phSearchHit = await page.evaluate(() => ({
+    n: document.getElementById("phSearchN")?.textContent || "",
+    cards: document.querySelectorAll("#wall [data-open]").length,
+  }));
+  await page.click("#phSearchBtn");
+  await page.waitForTimeout(200);
+  const phRestored = await page.evaluate(
+    () => document.getElementById("phSearchWrap")?.hidden && document.querySelectorAll("#wall [data-open]").length > 1,
+  );
+  phSearchClosed0 && phSearchHit.n === "找到 1 張" && phSearchHit.cards === 1 && phRestored
+    ? ok("v394 #6 照片牆搜尋框預設收合，搜尋與收起清除正常")
+    : fail(`照片牆搜尋不對：${JSON.stringify({ phSearchClosed0, phSearchHit, phRestored })}`);
+
+  await page.click("#wall [data-open]");
+  await page.waitForTimeout(250);
+  await page.click("#lbImg");
+  await page.waitForTimeout(320);
+  const cleanOn = await page.evaluate(() => document.getElementById("lightbox").classList.contains("lb-clean"));
+  await page.click("#lbImg");
+  await page.waitForTimeout(320);
+  const cleanOff = await page.evaluate(() => !document.getElementById("lightbox").classList.contains("lb-clean"));
+  await page.evaluate(() => closePhotoNow());
+  cleanOn && cleanOff
+    ? ok("v394 #5 看大圖輕點照片可切換純淨看圖模式")
+    : fail(`大圖純淨模式不對：cleanOn=${cleanOn}, cleanOff=${cleanOff}`);
+
+  // #8 換裝間隨機穿搭＋一鍵全脫
+  await go(page, "ladder");
+  await page.waitForTimeout(200);
+  await page.click("#wardrobe [data-wdrand]");
+  await page.waitForTimeout(300);
+  const wornAfterRand = await page.evaluate(() => avWear("寒冰"));
+  await page.click("#wardrobe [data-wdclear]");
+  await page.waitForTimeout(300);
+  const wornAfterClear = await page.evaluate(() => avWear("寒冰"));
+  wornAfterRand.length > 0 && wornAfterClear === ""
+    ? ok("v394 #8 換裝間「隨機穿搭」與「一鍵全脫」正常")
+    : fail(`換裝間隨機穿搭不對：rand=${wornAfterRand}, clear=${wornAfterClear}`);
+
+  if (errors.length) fail("v394 測試有程式錯誤：" + errors.join(" | "));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failed) {

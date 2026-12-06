@@ -222,10 +222,35 @@ function clearPromptHint() {
   $("dPromptHint").textContent = "";
   $("dPromptHint").hidden = true;
 }
-// 「多寫一點」（日期、吃了什麼）平常收起來；編輯舊日記、日期不是今天或已經填了吃了什麼時自動展開
+// 「多寫一點」（日期、吃了什麼）平常收起來；編輯舊日記、日期不是今天或昨天、或已經填了吃了什麼時自動展開
 function syncDiaryMore() {
-  $("dMore").open = !!($("dFood").value.trim() || ($("dDate").value && $("dDate").value !== key(today())));
+  const dt = $("dDate").value;
+  $("dMore").open = !!($("dFood").value.trim() || (dt && dt !== key(today()) && dt !== key(addDays(today(), -1))));
 }
+// 「補寫昨天」快捷鈕：不用展開「多寫一點」，一按在今天／昨天之間切換（編輯舊日記時藏起來）
+function syncYestBtn() {
+  const b = $("dYestBtn");
+  if (!b) return;
+  b.hidden = !!editId;
+  if (b.hidden) return;
+  const yk = key(addDays(today(), -1)),
+    on = $("dDate").value === yk;
+  b.setAttribute("aria-pressed", String(on));
+  b.textContent = on ? "改回今天" : "補寫昨天";
+}
+$("dYestBtn")?.addEventListener("click", () => {
+  const tk = key(today()),
+    y = addDays(today(), -1),
+    yk = key(y),
+    toYest = $("dDate").value !== yk;
+  $("dDate").value = toYest ? yk : tk;
+  syncYestBtn();
+  syncDiaryMore();
+  saveDraft();
+  haptic(10);
+  toast(toYest ? `已切到昨天（${y.getMonth() + 1}/${y.getDate()}）補寫` : "已切回今天", 2200);
+});
+$("dDate").addEventListener("change", syncYestBtn);
 function resetDiaryFields() {
   for (const el of Object.keys(FIELDS)) $(el).value = "";
   syncMoodChips();
@@ -237,6 +262,7 @@ function resetDiaryFields() {
   renderHearts();
   growAll();
   syncDiaryMore();
+  syncYestBtn();
 }
 function startEdit(id) {
   const e = entries.find((x) => x.id === id);
@@ -253,6 +279,7 @@ function startEdit(id) {
   renderHearts();
   growAll();
   syncDiaryMore();
+  syncYestBtn();
   $("editBar").hidden = false;
   $("editText").innerHTML = `${ico("pencil")}正在編輯 ${esc(e.date ? mdw(e.date) : "")} 的日記`;
   delete $("editCancel").dataset.confirm;
@@ -280,6 +307,7 @@ function endEdit() {
   $("dSave").textContent = "寫進日記";
   resetDiaryFields();
   restoreDraft();
+  syncYestBtn();
   renderDiaryToday();
 }
 $("editCancel").onclick = () => {

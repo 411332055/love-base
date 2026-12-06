@@ -304,9 +304,26 @@ function lbStep(n) {
 }
 $("lbPrev").onclick = () => lbStep(-1);
 $("lbNext").onclick = () => lbStep(1);
-// 大圖手勢：雙指捏合縮放、連點兩下放大／還原、放大時單指拖曳視角、未放大時左右滑換張與下滑關閉
+// 大圖手勢：雙指捏合縮放、連點兩下放大／還原、輕點一下隱藏或顯示按鈕（純淨看圖）、放大時單指拖曳視角、未放大時左右滑換張與下滑關閉
 let lbResetZoom = () => {},
-  lbKeepTouch = false; // 滑到一半換張時，不要把手指正在做的手勢清掉
+  lbKeepTouch = false, // 滑到一半換張時，不要把手指正在做的手勢清掉
+  lbTapTimer = 0,
+  lastTouchEnd = 0;
+function setLbClean(on) {
+  $("lightbox")?.classList.toggle("lb-clean", !!on);
+}
+const cancelLbTap = () => {
+  clearTimeout(lbTapTimer);
+  lbTapTimer = 0;
+};
+const toggleLbCleanSoon = () => {
+  if (!$("lbCapForm").hidden) return;
+  cancelLbTap();
+  lbTapTimer = setTimeout(() => {
+    lbTapTimer = 0;
+    setLbClean(!$("lightbox").classList.contains("lb-clean"));
+  }, 260);
+};
 (() => {
   let mode = "",
     x0 = null,
@@ -451,6 +468,7 @@ let lbResetZoom = () => {},
       if (e.target.closest("button")) return;
       im.style.transition = "none";
       if (e.touches.length === 2) {
+        cancelLbTap();
         const [t0, t1] = e.touches,
           r = im.getBoundingClientRect();
         mode = "pinch";
@@ -547,6 +565,7 @@ let lbResetZoom = () => {},
       if (!moved && e.changedTouches.length === 1) {
         const now = Date.now();
         if (now - lastTap < 280 && Math.hypot(endX - tapX, endY - tapY) < 40) {
+          cancelLbTap();
           lastTap = 0;
           mode = "";
           toggleZoomAt(endX, endY);
@@ -555,6 +574,8 @@ let lbResetZoom = () => {},
         lastTap = now;
         tapX = endX;
         tapY = endY;
+        lastTouchEnd = now;
+        if (!e.target.closest("button, a, input")) toggleLbCleanSoon();
       }
       if (mode === "pan") {
         mode = "";
@@ -647,7 +668,12 @@ let lbResetZoom = () => {},
     },
     { passive: true },
   );
+  im.addEventListener("click", () => {
+    if (Date.now() - lastTouchEnd < 500) return;
+    toggleLbCleanSoon();
+  });
   im.addEventListener("dblclick", (e) => {
+    cancelLbTap();
     e.preventDefault();
     toggleZoomAt(e.clientX, e.clientY);
   });
@@ -692,6 +718,8 @@ let lbResetZoom = () => {},
 function lbOpenText(mode) {
   const p = findPhoto(lbId);
   if (!p) return;
+  cancelLbTap();
+  setLbClean(false);
   const f = $("lbCapForm"),
     t = $("lbCapText");
   f.dataset.mode = mode;
@@ -965,6 +993,8 @@ function closePhoto() {
   closePhotoNow();
 }
 function closePhotoNow() {
+  cancelLbTap();
+  setLbClean(false);
   $("lightbox").classList.remove("lb-zoom", "lb-drag-y", "lb-out");
   $("lightbox").style.backgroundColor = "";
   clearTimeout(lbSlowTimer);

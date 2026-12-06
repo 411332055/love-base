@@ -535,6 +535,25 @@ const toMin = (t) => {
   return h * 60 + m;
 };
 const fromMin = (n) => `${pad(Math.floor(n / 60) % 24)}:${pad(n % 60)}`;
+// 整場約會所有已填時間的站一起順延或提前幾分鐘（並附「復原」鈕）
+function shiftDateStops(d, mins, silent) {
+  if (!d || !mins) return;
+  mutateStops(d, (cur) =>
+    cur.map((st) => {
+      if (!/^\d\d:\d\d$/.test(st.t || "")) return st;
+      const next = Math.max(0, Math.min(23 * 60 + 59, toMin(st.t) + mins));
+      return { ...st, t: fromMin(next) };
+    }),
+  );
+  haptic(12);
+  if (silent) toast("已改回原本的時間");
+  else
+    toast(mins > 0 ? `整天行程都延後 ${mins} 分鐘了` : `整天行程都提前 ${-mins} 分鐘了`, 5000, {
+      label: "復原",
+      icon: "undo",
+      fn: () => shiftDateStops(d, -mins, true),
+    });
+}
 // 每一站要顯示的時間：有填就用填的；沒填但上一站有時間、又填了待多久 → 上一站時間＋待多久＋路上多久（est: true，畫面上淡一點）
 function stopTimes(stops) {
   let next = null;
@@ -608,7 +627,14 @@ function dateCardHtml(d, tk) {
     `<div class="dc-title"><b>${esc(d.title || "約會")}</b><span class="date-when${late ? " late" : ""}">${dateWhen(d.date)}` +
     `${stops.length ? ` · ${stops.length} 站` : ""}${span ? ` · ${span}` : ""}</span></div>` +
     `<button type="button" class="dc-more" data-more aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button></header>` +
-    `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost small" type="button" data-dtitle="${esc(d.id)}">改名稱</button><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button></div>` +
+    `<div class="dc-menu" hidden><span class="sub">${esc(d.by || "")} 開的</span><button class="btn ghost small" type="button" data-dtitle="${esc(d.id)}">改名稱</button><button class="btn ghost del" type="button" data-id="${esc(d.id)}">刪除這個約會</button>` +
+    (stops.some((st) => /^\d\d:\d\d$/.test(st.t || ""))
+      ? `<span class="dc-shift"><small>整組時間</small>` +
+        `<button class="btn ghost small" type="button" data-shift="-15">-15分</button>` +
+        `<button class="btn ghost small" type="button" data-shift="15">+15分</button>` +
+        `<button class="btn ghost small" type="button" data-shift="30">+30分</button></span>`
+      : "") +
+    `</div>` +
     (d.date === tk ? nowBanner(d) : "") +
     (stops.length
       ? `<ol class="stops tl edit${tms.some((x) => x.t) ? "" : " no-t"}">${stops
@@ -875,6 +901,13 @@ function bindDateEvents(box, keep) {
       (b.onclick = () => {
         const d = dOf(b);
         if (d) openDateTitleEdit(b.closest(".date-card"), d);
+      }),
+  );
+  box.querySelectorAll("[data-shift]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b);
+        if (d) shiftDateStops(d, +b.dataset.shift);
       }),
   );
   box.querySelectorAll("[data-sedit]").forEach(

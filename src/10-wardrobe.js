@@ -74,18 +74,49 @@ function avWear(n) {
   }
 }
 let wdDebut = false;
+// 共用存檔：單件穿戴、隨機穿搭、一鍵全脫都走這裡，失敗自動還原
+async function saveWear(me, v, msg, debut) {
+  const old = store.prefs.find((x) => x.id === me),
+    before = old ? { ...old } : null;
+  haptic(15);
+  if (old) old.wear = v;
+  else store.prefs.push({ id: me, wear: v });
+  wdDebut = !!debut;
+  renderWardrobe();
+  wdDebut = false;
+  renderStreak.html = "";
+  safeRun(renderStreak);
+  try {
+    await commit(xRef("prefs", me).set({ wear: v, by: me, at: nowIso() }, { merge: true }));
+    toast(msg);
+  } catch (e) {
+    store.prefs = store.prefs.filter((x) => x.id !== me);
+    if (before) store.prefs.push(before);
+    renderWardrobe();
+    toast(NOSAVE);
+  }
+}
 function renderWardrobe() {
   const box = $("wardrobe"),
     me = myName();
   if (!box || !NAMES.includes(me)) return;
   const other = NAMES.find((x) => x !== me),
     got = wearUnlocked(),
+    sg = seasonUnlocked(me),
     cur = avWear(me),
     curL = cur.split(",").filter(Boolean),
-    bName = (id) => (BADGES.find((b) => b[0] === id) || [, , ""])[2];
+    bName = (id) => (BADGES.find((b) => b[0] === id) || [, , ""])[2],
+    unlockedIds = [
+      ...WEAR.filter(([, , b]) => got.has(b)).map(([id]) => id),
+      ...SEASON_WEAR.filter(([id]) => sg.has(id)).map(([id]) => id),
+    ];
   const html =
     `<div class="row between"><h3>換裝間</h3><small class="sub">帽子、髮飾、眼鏡、脖子各可以戴一件</small></div>` +
     `<div class="wd-stage"><div class="wd-me${wdDebut ? " debut" : ""}">${face(me, { mood: "happy" })}<b>${esc(me)}（我）</b></div><div>${face(other, { mood: "happy" })}<b>${esc(other)}</b></div></div>` +
+    (unlockedIds.length
+      ? `<div class="wd-acts"><button type="button" class="btn ghost small" data-wdrand>${ico("dice")}隨機穿搭</button>` +
+        `<button type="button" class="btn ghost small" data-wdclear${cur ? "" : " disabled"}>一鍵全脫</button></div>`
+      : "") +
     `<div class="wd-items" role="group" aria-label="選配件">` +
     `<button type="button" class="wd-it" data-wear="" aria-pressed="${!cur}">${face(me, { wear: "", deco: "" })}<span>全部拿下</span></button>` +
     WEAR.map(([id, label, badge]) =>
@@ -96,8 +127,7 @@ function renderWardrobe() {
     `</div>` +
     // 季節限定：這一季寫滿 15 篇日記就解鎖（看自己寫的）
     (() => {
-      const sg = seasonUnlocked(me),
-        nowSk = seasonKey(key(today())),
+      const nowSk = seasonKey(key(today())),
         nowI = +nowSk.split(":")[0],
         cnt = seasonCounts(me)[me + "|" + nowSk] || 0;
       return (
@@ -115,38 +145,46 @@ function renderWardrobe() {
   box.innerHTML = html; // esc-ok: 名字、徽章名稱都是程式裡固定的字
   box.querySelectorAll("[data-wear]").forEach(
     (b) =>
-      (b.onclick = async () => {
+      (b.onclick = () => {
         // 點一件：沒戴就戴上（同一個位置原本那件拿下來），已經戴著就拿下來；「全部拿下」清空
         const id = b.dataset.wear,
-          old = store.prefs.find((x) => x.id === me),
-          before = old ? { ...old } : null,
           was = curL.includes(id),
           gone = id ? curL.find((w) => w !== id && WEAR_SLOT[w] === WEAR_SLOT[id]) : "",
           v = id ? (was ? curL.filter((w) => w !== id) : curL.filter((w) => w !== gone).concat(id)).join(",") : "",
           nameOfW = (w) => ([...WEAR, ...SEASON_WEAR].find((x) => x[0] === w) || [, ""])[1];
-        haptic(15);
-        if (old) old.wear = v;
-        else store.prefs.push({ id: me, wear: v });
-        wdDebut = !!id && !was;
-        renderWardrobe();
-        wdDebut = false;
-        renderStreak.html = "";
-        safeRun(renderStreak);
-        try {
-          await commit(xRef("prefs", me).set({ wear: v, by: me, at: nowIso() }, { merge: true }));
-          toast(
-            !id
-              ? "配件都拿下來了"
-              : was
-                ? `${nameOfW(id)}拿下來了`
-                : `戴上${nameOfW(id)}了${gone ? `（換掉${nameOfW(gone)}）` : ""}`,
-          );
-        } catch (e) {
-          store.prefs = store.prefs.filter((x) => x.id !== me);
-          if (before) store.prefs.push(before);
-          renderWardrobe();
-          toast(NOSAVE);
-        }
+        saveWear(
+          me,
+          v,
+          !id
+            ? "配件都拿下來了"
+            : was
+              ? `${nameOfW(id)}拿下來了`
+              : `戴上${nameOfW(id)}了${gone ? `（換掉${nameOfW(gone)}）` : ""}`,
+          !!id && !was,
+        );
       }),
   );
+  const randBtn = box.querySelector("[data-wdrand]");
+  if (randBtn)
+    randBtn.onclick = () => {
+      const slots = new Map();
+      unlockedIds.forEach((id) => {
+        const sl = WEAR_SLOT[id];
+        if (sl) (slots.get(sl) || slots.set(sl, []).get(sl)).push(id);
+      });
+      const list = [...slots.values()];
+      let next = "";
+      for (let t = 0; t < 6; t++) {
+        const pick = list.filter(() => Math.random() < 0.65);
+        const chosen = (pick.length ? pick : [list[Math.floor(Math.random() * list.length)]]).map(
+          (arr) => arr[Math.floor(Math.random() * arr.length)],
+        );
+        next = chosen.join(",");
+        if (next !== cur) break;
+      }
+      if (!next && list.length) next = list[0][0];
+      saveWear(me, next, "換上隨機穿搭了 ✨", true);
+    };
+  const clrBtn = box.querySelector("[data-wdclear]");
+  if (clrBtn) clrBtn.onclick = () => cur && saveWear(me, "", "配件都拿下來了", false);
 }

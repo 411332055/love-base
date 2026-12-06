@@ -243,6 +243,7 @@ function bindSearch(id, render) {
 bindSearch("wSearch", renderWishes);
 bindSearch("dSearch", renderEntries);
 bindSearch("lSearch", renderLog);
+bindSearch("phSearch", renderWall);
 $("filter")
   .querySelectorAll("button")
   .forEach(

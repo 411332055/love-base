@@ -532,6 +532,7 @@ function restoreDraft() {
   renderHearts();
   growAll();
   syncDiaryMore();
+  syncYestBtn();
   const dt = fromKey($("dDate").value);
   $("dMsg").textContent = `已恢復 ${dt.getMonth() + 1}/${dt.getDate()} 沒寫完的草稿`;
   $("dDraftClear").hidden = false;

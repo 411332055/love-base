@@ -396,30 +396,62 @@ $("wallMonthSel")?.addEventListener("change", (ev) => {
   }
   ev.target.value = "";
 });
+// 照片牆收合式搜尋：點放大鏡展開，收起時若裡面有字就一併清掉
+$("phSearchBtn")?.addEventListener("click", () => {
+  const wrap = $("phSearchWrap"),
+    inp = $("phSearch"),
+    btn = $("phSearchBtn");
+  if (!wrap || !btn) return;
+  const open = wrap.hidden;
+  wrap.hidden = !open;
+  btn.classList.toggle("on", open);
+  btn.setAttribute("aria-expanded", String(open));
+  haptic(10);
+  if (open) inp?.focus({ preventScroll: true });
+  else if (inp && inp.value) {
+    inp.value = "";
+    const clr = wrap.querySelector(".search-x");
+    if (clr) clr.hidden = true;
+    renderWall();
+  }
+});
 function renderWall() {
-  const w = $("wall");
+  const w = $("wall"),
+    q = ($("phSearch")?.value || "").trim().toLowerCase(),
+    sn = $("phSearchN");
   if (!db) {
     w.innerHTML = '<div class="empty">要連上伺服器才看得到照片。</div>';
     $("wallMore").hidden = true;
+    if (sn) sn.textContent = "";
     renderWallMonthSel([]);
     return;
   }
   if (photoErr === "rules") {
     w.innerHTML = '<div class="empty">照片功能還沒開通：要先到 Firebase 更新一次「規則」。</div>';
     $("wallMore").hidden = true;
+    if (sn) sn.textContent = "";
     renderWallMonthSel([]);
     return;
   }
   if (!photos.length) {
     w.innerHTML = '<div class="empty">還沒有照片，到「日記」頁上傳今天的第一張吧！</div>';
     $("wallMore").hidden = true;
+    if (sn) sn.textContent = "";
     renderWallMonthSel([]);
     return;
   }
-  // 照片牆篩選：全部／我的／對方的／有寫一句話的／珍藏
-  const shown = photos.filter((p) => phPass(p, phFilter));
+  // 照片牆篩選：全部／我的／對方的／有寫一句話的／珍藏＋文字或日期搜尋
+  const hit = (p) =>
+    !q ||
+    [p.cap, p.date, shortDate(p.date), p.by].some((v) =>
+      String(v || "")
+        .toLowerCase()
+        .includes(q),
+    );
+  const shown = photos.filter((p) => phPass(p, phFilter) && hit(p));
+  if (sn) sn.textContent = q && shown.length ? `找到 ${shown.length} 張` : "";
   if (!shown.length) {
-    w.innerHTML = `<div class="empty">${phFilter === "fav" ? "還沒有珍藏的照片，點開照片按書籤就能珍藏。" : phFilter === "cap" ? "還沒有寫了一句話的照片。" : phFilter === "me" ? "你還沒傳過照片。" : "對方還沒傳過照片。"}</div>`;
+    w.innerHTML = `<div class="empty">${q ? `找不到「${esc(q)}」的照片。` : phFilter === "fav" ? "還沒有珍藏的照片，點開照片按書籤就能珍藏。" : phFilter === "cap" ? "還沒有寫了一句話的照片。" : phFilter === "me" ? "你還沒傳過照片。" : "對方還沒傳過照片。"}</div>`;
     wallHtml = "";
     $("wallMore").hidden = !photoHasMore;
     renderWallMonthSel([]);
