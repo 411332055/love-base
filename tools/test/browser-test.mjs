@@ -198,7 +198,9 @@ for (const [theme, width] of [
   await page.waitForTimeout(300);
   const revDiff = revAligned
     ? await page.evaluate(() => {
-        const xs = [...document.querySelectorAll("#reveal .rev-row>span>span")].map((s) => s.getBoundingClientRect().left);
+        const xs = [...document.querySelectorAll("#reveal .rev-row>span>span")].map(
+          (s) => s.getBoundingClientRect().left,
+        );
         return xs.length >= 2 ? Math.abs(xs[0] - xs[1]) : 99;
       })
     : 99;
@@ -291,7 +293,18 @@ for (const [theme, width] of [
     let de = await dEntry();
     const did = de && de[0].split("~")[2];
     const card = `.date-card[data-did="${did}"]`;
+    const closedAdd0 = await page.evaluate(
+      (c) => !document.querySelector(`${c} .stop-add`) && !!document.querySelector(`${c} [data-addopen]`),
+      card,
+    );
+    closedAdd0 ? ok("約會「加一站」預設收合，要加再展開") : fail("約會「加一站」一開始沒有收合");
+    await page.click(`${card} [data-addopen]`);
+    const openedAdd = await page.isVisible(`${card} .stop-add`);
+    await page.click(`${card} [data-addclose]`);
+    const reclosedAdd = await page.evaluate((c) => !document.querySelector(`${c} .stop-add`), card);
+    openedAdd && reclosedAdd ? ok("「加一站」點一下展開，按「收起」就收回去") : fail("「加一站」展開或收起失敗");
     const addStop = async (x, t = "", pl = "", u = "") => {
+      if (!(await page.$(`${card} .stop-add`))) await page.click(`${card} [data-addopen]`);
       await page.fill(`${card} .stop-add [name=x]`, x);
       if (pl) await page.fill(`${card} .stop-add [name=place]`, pl);
       if (u) await page.fill(`${card} .stop-add [name=url]`, u);
@@ -310,8 +323,12 @@ for (const [theme, width] of [
       const el = document.querySelector(c),
         pins = [...el.querySelectorAll(".stops .stop-map")].map((a) => a.href),
         route = [...el.querySelectorAll(".date-foot a")].find((a) => a.textContent.includes("路線"))?.href || "",
-        shown = el.querySelector(".stops li:last-child .stop-x")?.textContent || "";
-      return { pins, route, shown };
+        shown = el.querySelector(".stops li:last-child .stop-x")?.textContent || "",
+        autoClosed = !el.querySelector(".stop-add"),
+        pinEl = el.querySelector(".stops .stop-map"),
+        ctxEv = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+      if (pinEl) pinEl.dispatchEvent(ctxEv);
+      return { pins, route, shown, autoClosed, noSavePopup: !!pinEl && ctxEv.defaultPrevented };
     }, card);
     const mapsOk =
       maps.pins.length === 4 &&
@@ -320,9 +337,11 @@ for (const [theme, width] of [
       maps.route.startsWith("https://www.google.com/maps/dir/?api=1") &&
       maps.route.includes("origin=" + encodeURIComponent("信義威秀影城")) &&
       maps.route.includes("waypoints=") &&
-      maps.shown.trim() === "鼎泰豐";
+      maps.shown.includes("鼎泰豐") &&
+      maps.autoClosed &&
+      maps.noSavePopup;
     mapsOk
-      ? ok("Google 地圖：每一站有 📍、整天有路線、貼地圖連結只顯示店名")
+      ? ok("Google 地圖：每一站有 📍、長按不跳儲存選單、送出後「加一站」自動收合")
       : fail("Google 地圖連結不對：" + JSON.stringify(maps));
     // 交通方式：第 2 站點「＋ 怎麼去」選機車 → 存起來、那一段的路線用機車算
     await page.click(`${card} .stops li:nth-child(2) [data-leg]`);
@@ -375,7 +394,10 @@ for (const [theme, width] of [
       : fail(`路上要多久不對（存的 ${de?.[1].stops[1].goMin}，顯示 ${legTxt}）`);
     // 拖曳排序：把最後一站（鼎泰豐）拖到最上面
     {
-      await page.evaluate((c) => document.querySelector(`${c} .stops`)?.scrollIntoView({ block: "center", behavior: "instant" }), card);
+      await page.evaluate(
+        (c) => document.querySelector(`${c} .stops`)?.scrollIntoView({ block: "center", behavior: "instant" }),
+        card,
+      );
       await page.waitForTimeout(150);
       const g = await page.locator(`${card} .stops li:last-child .tl-grip`).boundingBox(),
         top = await page.locator(`${card} .stops li:first-child`).boundingBox();
@@ -396,8 +418,8 @@ for (const [theme, width] of [
         d = store.dates.find((x) => x.id === did);
       return d && document.querySelector(`${c} [data-copydate]`) ? dateShareText(d) : "";
     }, card);
-    copyTxt.includes("約會") && copyTxt.includes("1. ")
-      ? ok("約會行程有一鍵複製文字行程表")
+    copyTxt.includes("約會") && copyTxt.includes("1. ") && copyTxt.includes("https://maps.app.goo.gl/AbCdEf123")
+      ? ok("約會行程有一鍵複製文字行程表（含地圖連結）")
       : fail(`約會複製行程表不對（${copyTxt.slice(0, 60)}）`);
     // 加到行事曆（電腦）：開 Google 日曆新增畫面，有時間的話從第一站到最後一站
     const calUrl = await page.evaluate((c) => {
@@ -648,7 +670,8 @@ for (const [theme, width] of [
         card,
       );
       const routeOk = routeHref.includes("鬆餅屋 Pancake") && !routeHref.includes("｜");
-      // 行程「貼上」按鈕：連結放進地圖連結欄，店名放進店名欄
+      // 行程「貼上」按鈕：點「加一站」展開 → 連結放進地圖連結欄，店名放進店名欄，隨便貼哪一格也會自動拆開，只填店名也能直接加入
+      await page.click(`${card} [data-addopen]`);
       await page.click(`${card} [data-pastemap]`);
       await page.waitForTimeout(200);
       const pastedPl = await page.inputValue(`${card} .stop-add [name=place]`);
@@ -656,6 +679,33 @@ for (const [theme, width] of [
       await page.fill(`${card} .stop-add [name=x]`, "");
       await page.fill(`${card} .stop-add [name=place]`, "");
       await page.fill(`${card} .stop-add [name=url]`, "");
+      const smartSplit = await page.evaluate((c) => {
+        const f = document.querySelector(`${c} .stop-add`);
+        applyMapShare(
+          "好丘貝果 四四南村\nhttps://maps.app.goo.gl/ZyxWv999",
+          f.elements.x,
+          f.elements.place,
+          f.elements.url,
+        );
+        return { x: f.elements.x.value, pl: f.elements.place.value, url: f.elements.url.value };
+      }, card);
+      await page.fill(`${card} .stop-add [name=x]`, "");
+      await page.fill(`${card} .stop-add [name=url]`, "");
+      await page.fill(`${card} .stop-add [name=place]`, "好丘貝果");
+      await page.click(`${card} .stop-add [type=submit]`);
+      await page.waitForTimeout(300);
+      de = await dEntry();
+      const placeOnlyAdded = (de?.[1].stops || []).some((st) => st.text === "好丘貝果" && st.place === "好丘貝果");
+      if (placeOnlyAdded) {
+        await page.evaluate((id) => {
+          const d = store.dates.find((x) => x.id === id);
+          if (d) mutateStops(d, (cur) => cur.filter((st) => st.text !== "好丘貝果"));
+        }, did);
+        await page.waitForTimeout(250);
+      }
+      smartSplit.pl === "好丘貝果 四四南村" && smartSplit.url === "https://maps.app.goo.gl/ZyxWv999" && placeOnlyAdded
+        ? ok("智慧貼上會自動拆店名＋連結，而且只填店名也能直接加入")
+        : fail(`智慧貼上／只填店名不對（${JSON.stringify(smartSplit)}，加入=${placeOnlyAdded}）`);
       // v370：第 30 天不另外慶祝（隔天就是滿 1 個月）；滿月那天首頁大字寫「在一起滿 N 個月」
       const sp = await page.evaluate(() => {
         const k = (d) => key(new Date(LOVE_START.getTime() + d * 864e5));
@@ -833,7 +883,9 @@ for (const [theme, width] of [
   // 設定頁最下面的版本號點一下能展開看這版改了什麼
   await page.click("#appVer .ver-btn");
   await page.waitForTimeout(300);
-  const verNote = await page.$eval("#appVer .ver-note", (el) => (el.hidden ? "" : el.textContent.trim())).catch(() => "");
+  const verNote = await page
+    .$eval("#appVer .ver-note", (el) => (el.hidden ? "" : el.textContent.trim()))
+    .catch(() => "");
   /^v\d+：.+/.test(verNote) ? ok("設定頁點版本號可展開新版說明") : fail(`設定頁點版本號沒顯示說明（${verNote}）`);
   await page.click("#appVer .ver-btn");
   await page.evaluate(() => (document.getElementById("bkBox").open = true));
@@ -1440,8 +1492,8 @@ for (const [theme, width] of [
   await page.fill('#capNew [data-capnoteform="cOpenPh"] input', "看到以前寫的覺得好暖");
   await page.tap('#capNew [data-capnoteform="cOpenPh"] button[type="submit"]');
   await page.waitForTimeout(300);
-  const capNoteShown = await page.evaluate(
-    () => (document.querySelector('#capNew .cap-notes')?.textContent || "").includes("看到以前寫的覺得好暖"),
+  const capNoteShown = await page.evaluate(() =>
+    (document.querySelector("#capNew .cap-notes")?.textContent || "").includes("看到以前寫的覺得好暖"),
   );
   capNoteShown ? ok("拆開膠囊可寫下拆開感想") : fail("拆開膠囊寫下感想後沒顯示");
   await page.evaluate(() => closePop());

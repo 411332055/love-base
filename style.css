@@ -900,6 +900,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .date-day{flex-direction:row;white-space:nowrap;padding:9px 14px}
 #dateList{display:flex;flex-direction:column;gap:12px}
 .date-card{position:relative;background:var(--glass-bg);border:.5px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:14px;scroll-margin-top:90px}
+.date-card a,.date-today a,.cal-date a,.stop-place{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .date-card.is-today{border-color:color-mix(in srgb,var(--plan) 55%,var(--line));box-shadow:var(--card-shadow),0 0 0 3px color-mix(in srgb,var(--plan) 18%,transparent)}
 .date-card.done{gap:10px;padding:14px}
 .date-card.flash{animation:dateFlash 1.2s ease}
@@ -962,15 +963,21 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .stop-t.pick.empty-t{border-style:dashed;background:transparent}
 /* 時間選擇器透明地蓋在膠囊上，點膠囊就跳出手機的時間選擇（跟日期一樣） */
 .stop-t.pick input{position:absolute;inset:-6px 0;width:100%;height:calc(100% + 12px);opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
-/* 加一站：做什麼、店名／地址、地圖連結三欄＋底部按鈕列 */
-.stop-add{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:.5px dashed var(--line)}
-.stop-add input[name=x],.stop-add input[name=place]{width:100%;min-width:0}
-.sa-url{display:flex;gap:6px;align-items:center}
-.sa-url input[name=url]{flex:1;min-width:0}
+/* 加一站：預設收合成一顆按鈕，點開才展開做什麼／店名／地圖連結 */
+.btn.ghost.stop-add-open{width:100%;justify-content:center;border:1.5px dashed color-mix(in srgb,var(--plan) 45%,var(--line));background:color-mix(in srgb,var(--plan) 6%,transparent);color:var(--plan);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700}
+.btn.ghost.stop-add-open:active{transform:scale(.98)}
+.stop-add{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:var(--sunk);border:.5px solid var(--line);animation:stopAddIn .2s cubic-bezier(.22,1,.36,1)}
+@keyframes stopAddIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.stop-add{animation:none}}
+.stop-add input[name=x],.stop-add input[name=place],.stop-add input[name=url]{width:100%;min-width:0}
+.sa-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sa-top>span:first-child{font-size:13px;font-weight:800;color:var(--plan)}
+.sa-quick{display:flex;align-items:center;gap:6px}
 .sa-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.sa-bar .btn[type=submit]{flex:none;margin-left:auto}
+.sa-bar [data-addclose]{margin-left:auto}
+.sa-bar .btn[type=submit]{flex:none}
 .stop-paste{flex:none;color:var(--cat-go)}
-.stop-place{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--muted);margin-left:6px;vertical-align:baseline}
+.stop-place{display:flex;align-items:center;gap:3px;font-size:12px;line-height:1.45;color:var(--muted);margin-top:2px}
 .stop-place svg.ic{width:13px;height:13px;margin:0;color:var(--cat-go)}
 .se-place{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .se-place input{flex:1 1 160px;min-width:0}

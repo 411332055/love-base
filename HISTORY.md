@@ -389,3 +389,9 @@
 - **改了什麼**（`src/18-dates.js`、`style.css`、`tools/test/browser-test.mjs`）：
   1. 「加一站」表單與「編輯站」表單全面拆成三個清楚欄位：**做什麼**（`st.text`）、**店名／地址**（`st.place`，算路線與導航用）、**Google 地圖連結**（`st.url`，點 📍 直接開那間店用）。
   2. `mapLinkOf(st)` 優先讀取 `st.url`，舊資料沒 `st.url` 時自動相容 `st.place`／`st.text` 裡的連結；「貼上」按鈕把連結與店名自動填入對應欄位，不再把網址混進文字裡。
+
+### v392（2026-12-06）約會加一站可收合、防長按彈窗與智慧貼上
+- **做了什麼**（`src/18-dates.js`、`style.css`、`tools/test/browser-test.mjs`、`tools/test/audit.mjs`）：
+  1. **長按地點／路線不再跳出瀏覽器「儲存／下載連結」**：對約會卡、`#dateToday`、月曆行程裡的地圖與路線連結加上 `-webkit-touch-callout:none` 並攔截 `contextmenu`，同時幫單站編輯表單加上 `autocomplete="off"`。
+  2. **「加一站」預設收合**：用 `openAdd` 狀態控制，每張約會卡平常只顯示一顆虛線按鈕「＋ 加一站／加第一站」，點了才展開「貼上地圖／去地圖找＋三欄表單」，送出或按「收起」就自動收回來，畫面清爽不擁擠。
+  3. **人性化智慧貼上與店名管理**：新增共用 `fillMapShare()`／`applyMapShare()`／`bindSmartPaste()`，無論把 Google 地圖分享文字貼到「做什麼」、「店名／地址」或「地圖連結」哪一格都會自動拆開填好；不填「做什麼」只填店名也能直接加入；單站 `.stop-place` 統一換行對齊、編輯列有店名時多一顆「複製店名」，`dateShareText()` 一鍵複製行程同步帶入 `st.place` 與 `st.url`。

@@ -174,6 +174,7 @@ if (ENGINE === "chromium") {
   // 連按三次「加入」：行程只多一站
   await go(page, "wishes");
   const one = await page.evaluate(() => {
+    document.querySelector("[data-addopen]")?.click();
     const f = document.querySelector(".stop-add");
     if (!f) return -1;
     const d = store.dates.find((x) => x.id === f.dataset.did),

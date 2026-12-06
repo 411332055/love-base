@@ -87,6 +87,36 @@ async function readMapClip() {
 const CAN_PASTE = !!navigator.clipboard?.readText;
 const PASTE_MAP_IC =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 5h2a2 2 0 0 1 2 2v2"/><path d="M9 3m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M17 21.5l-2.8 -2.8a3.5 3.5 0 1 1 5.6 0z"/></svg>';
+// 把拆好的地圖結果（店名＋連結）填入「做什麼／店名／連結」三個欄位
+function fillMapShare(r, xIn, plIn, urlIn) {
+  if (!r) return false;
+  if (urlIn) urlIn.value = r.url;
+  if (r.name) {
+    if (plIn && (!plIn.value.trim() || MAPS_RE.test(plIn.value))) plIn.value = r.name;
+    if (xIn && (!xIn.value.trim() || MAPS_RE.test(xIn.value))) xIn.value = r.name;
+    toast(`已自動填好「${r.name}」和地圖連結`, 2400);
+  } else {
+    toast("連結貼好了！補一下店名就能算路線", 3200);
+    (plIn || xIn)?.focus({ preventScroll: true });
+  }
+  haptic(10);
+  return true;
+}
+function applyMapShare(raw, xIn, plIn, urlIn) {
+  return fillMapShare(mapFromShare(raw), xIn, plIn, urlIn);
+}
+// 隨便貼進「做什麼／店名／地圖連結」哪一格，只要含有地圖連結就自動拆開填好
+function bindSmartPaste(form) {
+  const xIn = form.querySelector("[name=x]"),
+    plIn = form.querySelector("[name=place]"),
+    urlIn = form.querySelector("[name=url]");
+  [xIn, plIn, urlIn].filter(Boolean).forEach((el) =>
+    el.addEventListener("paste", (ev) => {
+      const raw = ev.clipboardData?.getData("text");
+      if (raw && MAPS_RE.test(raw) && applyMapShare(raw, xIn, plIn, urlIn)) ev.preventDefault();
+    }),
+  );
+}
 // 找出這趟約會的主要交通方式（略過未填的段；若有多種取出現最多次的，平手取先選的那種）
 function mainModeOf(stops) {
   const counts = new Map();
@@ -249,6 +279,10 @@ document.addEventListener("click", (ev) => {
   const was = (d.stops || []).find((x) => x.id === sid)?.ok;
   mutateStops(d, (cur) => cur.map((x) => (x.id === sid ? { ...x, ok: x.ok ? null : nowIso() } : x)));
   if (!was) popFloat(b, "💞");
+});
+// 長按地圖📍、路線、或行程列時不要跳出瀏覽器的「儲存／下載連結」選單
+document.addEventListener("contextmenu", (ev) => {
+  if (ev.target.closest(".date-card a, .date-today a, .cal-date a, .tl-hit, .tl-grip")) ev.preventDefault();
 });
 // 顯示的時候把地圖連結藏起來（用 📍 按鈕開），只留店名
 const stopName = (st) => (MAPS_RE.test(String(st.text || "")) ? placeOf(st) || "地圖上的地點" : String(st.text || ""));
@@ -555,6 +589,7 @@ const dayBlock = (k, input = "") => {
   return `<label class="dc-day"><span class="dc-w">週${"日一二三四五六"[d.getDay()]}</span><b>${d.getDate()}</b><span class="dc-m">${d.getMonth() + 1} 月</span>${input}</label>`;
 };
 let openStop = null; // 點開編輯的那一站（重畫後維持打開）
+let openAdd = null; // 哪一張約會卡正在展開「加一站」
 let datesSig = "",
   datesDoneOpen = false;
 // 畫一張還沒變成回憶的約會卡片
@@ -562,7 +597,8 @@ function dateCardHtml(d, tk) {
   const stops = d.stops || [],
     late = d.date < tk,
     tms = stopTimes(stops),
-    span = dateSpan(stops);
+    span = dateSpan(stops),
+    addOpen = openAdd === d.id;
   return (
     `<article class="date-card${d.date === tk ? " is-today" : ""}" data-did="${esc(d.id)}">` +
     `<header class="dc-head">${dayBlock(d.date, `<input type="date" data-ddate value="${esc(d.date)}" aria-label="改約會日期">`)}` +
@@ -583,6 +619,9 @@ function dateCardHtml(d, tk) {
                   `<div class="tl-edit"><label class="stop-t pick${st.t ? "" : " empty-t"}">${st.t ? "改時間" : "＋時間"}` +
                   `<input type="time" value="${esc(st.t || "")}" aria-label="第 ${i + 1} 站的時間"></label>` +
                   `<button type="button" class="btn ghost small" data-sedit>${ico("pencil")}編輯</button>` +
+                  (whereOf(st)
+                    ? `<button type="button" class="btn ghost small" data-copypl>${ico("copy")}複製店名</button>`
+                    : "") +
                   (d.date === tk
                     ? `<button type="button" class="btn ghost small" data-arrive="${esc(st.id)}" data-did="${esc(d.id)}">${st.ok ? "還沒到" : "到了"}</button>`
                     : "") +
@@ -593,14 +632,19 @@ function dateCardHtml(d, tk) {
               `</li>`,
           )
           .join("")}</ol>`
-      : `<p class="dc-empty">還沒有行程，從下面加第一站。可以打地點、要做的事，或貼 Google 地圖的分享連結。</p>`) +
-    `<form class="stop-add" data-did="${esc(d.id)}" autocomplete="off">` +
-    `<input name="x" maxlength="120" required placeholder="做什麼（例：吃鬆餅、看電影）" aria-label="做什麼">` +
-    `<input name="place" maxlength="100" placeholder="店名／地址（選填，算路線用）" aria-label="店名或地址（選填）">` +
-    `<div class="sa-url"><input name="url" maxlength="300" inputmode="url" placeholder="Google 地圖連結（選填）" aria-label="Google 地圖連結（選填）">${CAN_PASTE ? `<button type="button" class="btn ghost small stop-paste" data-pastemap aria-label="貼上 Google 地圖連結">${PASTE_MAP_IC}貼上</button>` : ""}</div>` +
-    `<div class="sa-bar"><label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label>` +
-    `<a class="btn ghost small" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">${ico("pin")}找地點</a>` +
-    `<button class="btn small" type="submit">加入</button></div></form>` +
+      : `<p class="dc-empty">還沒有行程，點「＋ 加第一站」開始排吧。</p>`) +
+    (addOpen
+      ? `<form class="stop-add" data-did="${esc(d.id)}" autocomplete="off">` +
+        `<div class="sa-top"><span>${stops.length ? "加一站" : "加第一站"}</span><span class="sa-quick">` +
+        `${CAN_PASTE ? `<button type="button" class="btn ghost small stop-paste" data-pastemap aria-label="貼上 Google 地圖連結">${PASTE_MAP_IC}貼上地圖</button>` : ""}` +
+        `<a class="btn ghost small" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">${ico("pin")}去地圖找</a></span></div>` +
+        `<input name="x" maxlength="120" autocomplete="off" placeholder="做什麼（例：吃鬆餅、看電影）" aria-label="做什麼">` +
+        `<input name="place" maxlength="100" autocomplete="off" placeholder="店名／地址（算路線用，可不填）" aria-label="店名或地址（選填）">` +
+        `<input name="url" maxlength="300" inputmode="url" autocomplete="off" placeholder="Google 地圖連結（貼上會自動拆開）" aria-label="Google 地圖連結（選填）">` +
+        `<div class="sa-bar"><label class="stop-t pick empty-t"><span>＋時間</span><input type="time" name="t" aria-label="時間（可不填）"></label>` +
+        `<button type="button" class="btn ghost small" data-addclose>收起</button>` +
+        `<button class="btn small" type="submit">加入</button></div></form>`
+      : `<button type="button" class="btn ghost stop-add-open" data-addopen aria-expanded="false">${ico("plus")}${stops.length ? "加一站" : "加第一站"}</button>`) +
     `<div class="date-foot">${routeBtn(d)}${stops.length ? `<button type="button" class="btn ghost small" data-copydate>${ico("copy")}複製行程</button>` : ""}<button type="button" class="btn ghost small" data-addcal>${ico("calendar")}加到行事曆</button>` +
     `${d.date <= tk ? `<button type="button" class="btn small" data-memo>${ico("heart")}變成回憶</button>` : ""}</div>` +
     `</article>`
@@ -637,10 +681,11 @@ function openStopEditor(li, d, st, focusPlace) {
   const sid = st.id,
     f = document.createElement("form");
   f.className = "stop-editor";
+  f.setAttribute("autocomplete", "off");
   f.innerHTML =
-    `<label>做什麼<input name="x" maxlength="120" required placeholder="例：吃鬆餅、看電影"></label>` +
-    `<label>店名／地址（算路線用，留空則不導航）<input name="place" maxlength="100" placeholder="例：Woosa 鬆餅屋 台北松菸店"></label>` +
-    `<label>Google 地圖連結（選填，點 📍 直接開）<span class="se-place"><input name="url" maxlength="300" inputmode="url" placeholder="貼上 maps.app.goo.gl/… 連結">${CAN_PASTE ? `<button type="button" class="btn ghost small" data-sepaste>${PASTE_MAP_IC}貼上</button>` : ""}</span></label>` +
+    `<label>做什麼<input name="x" maxlength="120" autocomplete="off" placeholder="例：吃鬆餅、看電影（不填會用店名）"></label>` +
+    `<label>店名／地址（算路線用，留空則不導航）<input name="place" maxlength="100" autocomplete="off" placeholder="例：Woosa 鬆餅屋 台北松菸店"></label>` +
+    `<label>Google 地圖連結（選填，點 📍 直接開）<span class="se-place"><input name="url" maxlength="300" inputmode="url" autocomplete="off" placeholder="貼上 maps.app.goo.gl/… 連結">${CAN_PASTE ? `<button type="button" class="btn ghost small" data-sepaste>${PASTE_MAP_IC}貼上</button>` : ""}</span></label>` +
     `<div class="se-dur"><span>待多久</span>${durHtml("stay", st.stay, "待多久")}</div>` +
     `<label>備註<textarea name="note" rows="3" maxlength="${STOP_NOTE_MAX}" placeholder="例：訂位 18:30 王小姐、記得帶外套、預算 500"></textarea></label>` +
     `<div class="se-acts"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button></div>`;
@@ -656,29 +701,22 @@ function openStopEditor(li, d, st, focusPlace) {
   urlIn.value = oldUrl;
   note.value = String(st.note || "");
   li.querySelector(".tl-edit").after(f);
+  bindSmartPaste(f);
   const target = focusPlace ? plIn : inp;
   target.focus();
   target.setSelectionRange(target.value.length, target.value.length);
   const pb = f.querySelector("[data-sepaste]");
-  if (pb)
-    pb.onclick = async () => {
-      const r = await readMapClip();
-      if (!r) return;
-      urlIn.value = r.url;
-      if (r.name && !plIn.value.trim()) plIn.value = r.name;
-      if (r.name && !inp.value.trim()) inp.value = r.name;
-      if (!r.name) {
-        toast("連結貼好了！補一下店名就能算路線", 3200);
-        plIn.focus({ preventScroll: true });
-      }
-      haptic(10);
-    };
+  if (pb) pb.onclick = async () => fillMapShare(await readMapClip(), inp, plIn, urlIn);
   f.querySelector("[data-cancel]").onclick = () => f.remove();
   f.onsubmit = (ev) => {
     ev.preventDefault();
-    const text = inp.value.trim(),
-      pl = plIn.value.trim(),
-      url = urlIn.value.trim(),
+    const rawX = inp.value.trim(),
+      rawPl = plIn.value.trim(),
+      rawUrl = urlIn.value.trim(),
+      parsed = !rawUrl ? mapFromShare(rawX) || mapFromShare(rawPl) : mapFromShare(rawUrl),
+      url = rawUrl ? parsed?.url || rawUrl : parsed?.url || "",
+      pl = rawPl.replace(MAPS_RE, "").trim() || parsed?.name || "",
+      text = rawX.replace(MAPS_RE, "").trim() || pl || (url ? "地圖上的地點" : ""),
       nt = note.value.trim().slice(0, STOP_NOTE_MAX),
       stay = readDur(f, "stay");
     if (!text) return;
@@ -720,35 +758,45 @@ function bindStopAddForm(f, keep, dOf) {
   f.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && (ev.isComposing || ev.keyCode === 229)) ev.preventDefault();
   });
+  bindSmartPaste(f);
   // 貼上地圖：把連結放進地圖連結欄、有店名填進店名欄（內容欄空白也順便幫填）
   const pb = f.querySelector("[data-pastemap]");
   if (pb)
-    pb.onclick = async () => {
-      const r = await readMapClip();
-      if (!r) return;
-      const x = f.querySelector("[name=x]"),
-        pl = f.querySelector("[name=place]"),
-        uIn = f.querySelector("[name=url]");
-      if (uIn) uIn.value = r.url;
-      if (pl && r.name) pl.value = r.name;
-      if (!x.value.trim() && r.name) x.value = r.name;
-      if (!r.name) toast("連結貼好了！補一下店名就能算路線", 3200);
-      (!r.name ? pl || x : x).focus({ preventScroll: true });
-      haptic(10);
-    };
+    pb.onclick = async () =>
+      fillMapShare(
+        await readMapClip(),
+        f.querySelector("[name=x]"),
+        f.querySelector("[name=place]"),
+        f.querySelector("[name=url]"),
+      );
+  f.querySelector("[data-addclose]")?.addEventListener("click", () => {
+    openAdd = null;
+    renderDates();
+  });
   f.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const d = dOf(f),
       t = f.querySelector("[name=t]").value,
-      x = f.querySelector("[name=x]").value.trim(),
-      pl = (f.querySelector("[name=place]")?.value || "").trim(),
-      u = (f.querySelector("[name=url]")?.value || "").trim();
-    if (!d || !x) return;
+      rawX = f.querySelector("[name=x]").value.trim(),
+      rawPl = (f.querySelector("[name=place]")?.value || "").trim(),
+      rawU = (f.querySelector("[name=url]")?.value || "").trim();
+    if (!d) return;
+    const parsed = !rawU ? mapFromShare(rawX) || mapFromShare(rawPl) : mapFromShare(rawU),
+      u = rawU ? parsed?.url || rawU : parsed?.url || "",
+      pl = rawPl.replace(MAPS_RE, "").trim() || parsed?.name || "",
+      x = rawX.replace(MAPS_RE, "").trim() || pl || (u ? "地圖上的地點" : "");
+    if (!x) {
+      toast("至少填一下要做什麼或店名喔");
+      f.querySelector("[name=x]")?.focus({ preventScroll: true });
+      return;
+    }
     f.querySelector("[name=t]").value = "";
     f.querySelector("[name=x]").value = "";
     if (f.querySelector("[name=place]")) f.querySelector("[name=place]").value = "";
     if (f.querySelector("[name=url]")) f.querySelector("[name=url]").value = "";
     showT();
+    openAdd = null;
+    haptic(12);
     const item = { id: newStopId(), t, text: x };
     if (pl) item.place = pl;
     if (u) item.url = u;
@@ -925,6 +973,32 @@ function bindDateEvents(box, keep) {
         if (d && confirmTap(b, "確定刪除？", "刪除")) mutateStops(d, (cur) => cur.filter((x) => x.id !== sid));
       }),
   );
+  box.querySelectorAll("[data-addopen]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b);
+        if (!d) return;
+        openAdd = d.id;
+        renderDates();
+        document.querySelector(`.date-card[data-did="${CSS.escape(d.id)}"] .stop-add [name=x]`)?.focus({
+          preventScroll: true,
+        });
+      }),
+  );
+  box.querySelectorAll("[data-copypl]").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        const d = dOf(b),
+          sid = b.closest("li")?.dataset.sid,
+          st = d && (d.stops || []).find((x) => x.id === sid),
+          p = st && whereOf(st);
+        if (!p) return;
+        if (await copyText(p)) {
+          haptic(10);
+          toast(`📋 已複製「${p}」`);
+        }
+      }),
+  );
   box.querySelectorAll(".stop-add").forEach((f) => bindStopAddForm(f, keep, dOf));
   box.querySelectorAll("[data-copydate]").forEach(
     (b) =>
@@ -969,9 +1043,13 @@ function renderDates() {
     return;
   const open = upcomingDates(),
     past = store.dates.filter((d) => d.done).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  // 內容沒變就不重畫，正在打字的行程才不會被清掉
+  // 內容與展開狀態都沒變就不重畫，正在打字的行程才不會被清掉
   const sig =
-    tk + JSON.stringify([open, past.map((d) => d.id + d.date), store.wishes.map((w) => w.id + !!w.done + w.text)]);
+    tk +
+    "|" +
+    (openAdd || "") +
+    "|" +
+    JSON.stringify([open, past.map((d) => d.id + d.date), store.wishes.map((w) => w.id + !!w.done + w.text)]);
   if (sig === datesSig && box.children.length) return;
   datesSig = sig;
   const keep = {};
@@ -980,7 +1058,10 @@ function renderDates() {
       x = f.querySelector("[name=x]").value,
       place = f.querySelector("[name=place]")?.value || "",
       url = f.querySelector("[name=url]")?.value || "";
-    if (t || x || place || url) keep[f.dataset.did] = { t, x, place, url, focus: f.contains(document.activeElement) };
+    if (t || x || place || url) {
+      keep[f.dataset.did] = { t, x, place, url, focus: f.contains(document.activeElement) };
+      openAdd = f.dataset.did;
+    }
   });
   box.innerHTML =
     (open.length ? "" : `<div class="empty">還沒有約會。選一天，開始排行程吧${ico("heart")}</div>`) +
@@ -1030,11 +1111,13 @@ function dateShareText(d) {
     const leg = i ? legLabel(st) : "";
     if (leg) lines.push(`  ↓ ${leg}`);
     const tStr = tm[i].t ? (tm[i].est ? "約 " : "") + tm[i].t + " " : "",
-      stayStr = +st.stay > 0 ? `（待 ${minText(+st.stay)}）` : "";
-    lines.push(`${i + 1}. ${tStr}${stopName(st)}${stayStr}`);
+      stayStr = +st.stay > 0 ? `（待 ${minText(+st.stay)}）` : "",
+      pl = whereOf(st),
+      plStr = pl && pl !== stopName(st) ? `（${pl}）` : "";
+    lines.push(`${i + 1}. ${tStr}${stopName(st)}${plStr}${stayStr}`);
     if (st.note) lines.push(`   備註：${String(st.note).replace(/\n/g, " / ")}`);
-    const m = String(st.text || "").match(MAPS_RE);
-    if (m) lines.push(`   地圖：${m[0]}`);
+    const link = mapLinkOf(st);
+    if (link) lines.push(`   地圖：${link}`);
   });
   const rt = routeOf(stops);
   if (rt) lines.push("", `整天路線：${rt}`);
