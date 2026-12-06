@@ -157,31 +157,24 @@ function wishRowHtml(w, back) {
 }
 // 打開想一起做的事「改字」行內表單
 function openWishEdit(card, w) {
-  const pick = card.querySelector(".cat-pick");
-  if (pick) pick.remove();
+  card.querySelector(".cat-pick")?.remove();
   catOpen = null; // 之後重畫也不要再把分類那排打開
   if (card.querySelector(".inline-edit")) return;
-  const f = document.createElement("form");
-  f.className = "inline-edit";
-  f.innerHTML = `<input maxlength="120" required aria-label="修改想一起做的事"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
-  const inp = f.querySelector("input");
-  inp.value = String(w.text || "");
-  card.querySelector(".wish-extra").append(f); // 放在下面那一整行，不要擠進一行一件的格子裡
-  inp.focus();
-  inp.setSelectionRange(inp.value.length, inp.value.length);
-  f.querySelector("[data-cancel]").onclick = () => {
-    catOpen = null;
-    renderWishes();
-  };
-  f.onsubmit = (ev) => {
-    ev.preventDefault();
-    const text = inp.value.trim();
-    if (!text) return;
-    inp.blur(); // 離開輸入框，清單才會重畫
-    catOpen = null;
-    if (text !== w.text) updDoc("wishes", w.id, { text });
-    else renderWishes();
-  };
+  openInlineEdit({
+    label: "修改想一起做的事",
+    value: w.text,
+    mount: (f) => card.querySelector(".wish-extra").append(f), // 放在下面那一整行，不要擠進一行一件的格子裡
+    onCancel: () => {
+      catOpen = null;
+      renderWishes();
+    },
+    onSave: (text, _, inp) => {
+      inp.blur(); // 離開輸入框，清單才會重畫
+      catOpen = null;
+      if (text !== w.text) updDoc("wishes", w.id, { text });
+      else renderWishes();
+    },
+  });
 }
 // 綁定想一起做的事清單上的所有按鈕與互動
 function bindWishEvents(box, free, q) {

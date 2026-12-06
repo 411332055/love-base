@@ -369,6 +369,75 @@ async function updDoc(c, id, data) {
     toast(NOSAVE);
   }
 }
+// 共用個人設定（x~prefs~名字）存檔與失敗自動還原，給穿搭、小角色狀態、晚上提醒、推播分類、自動備份標記共用
+async function savePref(patch, { onChange, onRollback, okMsg, requireDb = false, quiet = false } = {}) {
+  const me = myName();
+  if (!me) return false;
+  if (requireDb && !db) {
+    if (!quiet) toast("要先連上雲端才能設定");
+    return false;
+  }
+  const old = store.prefs.find((x) => x.id === me),
+    before = old ? { ...old, ...(Array.isArray(old.mute) ? { mute: [...old.mute] } : {}) } : null;
+  if (old) Object.assign(old, patch);
+  else store.prefs.push({ id: me, ...patch });
+  if (onChange) onChange();
+  try {
+    if (db) await commit(xRef("prefs", me).set({ ...patch, by: me, at: nowIso() }, { merge: true }));
+    else saveLocal();
+    if (okMsg) toast(typeof okMsg === "function" ? okMsg() : okMsg);
+    return true;
+  } catch (e) {
+    store.prefs = store.prefs.filter((x) => x.id !== me);
+    if (before) store.prefs.push(before);
+    (onRollback || onChange)?.();
+    if (!quiet) toast(NOSAVE);
+    return false;
+  }
+}
+// 捲到目標元素並重播閃一下（.flash）提示位置
+function flashEl(el, block = "center") {
+  if (!el) return;
+  el.scrollIntoView({ block, behavior: "smooth" });
+  el.classList.remove("flash");
+  void el.offsetWidth;
+  el.classList.add("flash");
+}
+// 共用行內單行編輯表單（願望改字、約會改名稱、留言編輯）
+function openInlineEdit({
+  cls = "inline-edit",
+  max = 120,
+  placeholder = "",
+  label = "修改內容",
+  value = "",
+  allowEmpty = false,
+  mount,
+  onSave,
+  onCancel,
+}) {
+  const f = document.createElement("form");
+  f.className = cls;
+  f.innerHTML = `<input maxlength="${Number(max) || 120}"${allowEmpty ? "" : " required"} aria-label="${esc(label)}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
+  const inp = f.querySelector("input");
+  inp.value = String(value || "");
+  mount(f);
+  inp.focus();
+  inp.setSelectionRange(inp.value.length, inp.value.length);
+  f.querySelector("[data-cancel]").onclick = () => onCancel?.(f);
+  inp.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      onCancel?.(f);
+    }
+  });
+  f.onsubmit = (ev) => {
+    ev.preventDefault();
+    const text = inp.value.trim();
+    if (!text && !allowEmpty) return;
+    onSave(text, f, inp);
+  };
+  return f;
+}
 const TRASH_DAYS = 30;
 const trashMark = () => ({ at: nowIso(), by: myName() });
 async function delDoc(c, id) {

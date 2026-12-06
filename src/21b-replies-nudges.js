@@ -269,49 +269,48 @@ function replyHtml(r, me) {
     `<button type="button" class="reply-del" data-replydel="${esc(r.id)}" aria-label="刪除這則回應">${ico("x")}</button></div></div>`
   );
 }
+// 編輯單則留言後只刷新留言看得到的區塊，不必整個網站重算
+function refreshReplyViews() {
+  _entryMeta = null;
+  if ($("lbTalk")) $("lbTalk")._html = "";
+  if (view === "quests") renderDiaryToday();
+  if (view === "calendar") {
+    renderCalendar();
+    if ($("diaryMore")?.open) renderEntries();
+  }
+  if (!$("lightbox").hidden && lbId) renderLbTalk();
+}
 function openReplyEdit(row, r) {
   if (!row || !r || row.querySelector(".reply-edit-form")) return;
-  const f = document.createElement("form");
-  f.className = "reply-edit-form";
-  f.innerHTML = `<input maxlength="200" required aria-label="修改回應"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-rcancel>取消</button>`;
-  const inp = f.querySelector("input");
-  inp.value = String(r.text || "");
-  row.innerHTML = "";
-  row.append(f);
-  inp.focus();
-  inp.setSelectionRange(inp.value.length, inp.value.length);
-  const cancel = () => {
-    if ($("lbTalk")) $("lbTalk")._html = "";
-    renderAll();
-  };
-  f.querySelector("[data-rcancel]").onclick = cancel;
-  inp.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape") {
-      ev.preventDefault();
-      cancel();
-    }
+  openInlineEdit({
+    cls: "reply-edit-form",
+    max: 200,
+    label: "修改回應",
+    value: r.text,
+    mount: (f) => {
+      row.innerHTML = "";
+      row.append(f);
+    },
+    onCancel: refreshReplyViews,
+    onSave: async (text) => {
+      if (text === r.text) return refreshReplyViews();
+      const prev = r.text,
+        prevEd = r.edited;
+      r.text = text;
+      r.edited = nowIso();
+      refreshReplyViews();
+      try {
+        db ? await commit(xRef("replies", r.id).update({ text, edited: r.edited })) : saveLocal();
+        toast("回應改好了 ✏️");
+      } catch (e) {
+        r.text = prev;
+        if (prevEd) r.edited = prevEd;
+        else delete r.edited;
+        refreshReplyViews();
+        toast(NOSAVE);
+      }
+    },
   });
-  f.onsubmit = async (ev) => {
-    ev.preventDefault();
-    const text = inp.value.trim();
-    if (!text) return;
-    if (text === r.text) return cancel();
-    const prev = r.text,
-      prevEd = r.edited;
-    r.text = text;
-    r.edited = nowIso();
-    renderAll();
-    try {
-      db ? await commit(xRef("replies", r.id).update({ text, edited: r.edited })) : saveLocal();
-      toast("回應改好了 ✏️");
-    } catch (e) {
-      r.text = prev;
-      if (prevEd) r.edited = prevEd;
-      else delete r.edited;
-      renderAll();
-      toast(NOSAVE);
-    }
-  };
 }
 async function restoreReply(item) {
   if (!item || store.replies.some((r) => r.id === item.id)) return;

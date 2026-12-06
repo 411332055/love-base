@@ -75,26 +75,16 @@ function avWear(n) {
 }
 let wdDebut = false;
 // 共用存檔：單件穿戴、隨機穿搭、一鍵全脫都走這裡，失敗自動還原
-async function saveWear(me, v, msg, debut) {
-  const old = store.prefs.find((x) => x.id === me),
-    before = old ? { ...old } : null;
+function saveWear(me, v, msg, debut) {
   haptic(15);
-  if (old) old.wear = v;
-  else store.prefs.push({ id: me, wear: v });
-  wdDebut = !!debut;
-  renderWardrobe();
-  wdDebut = false;
-  renderStreak.html = "";
-  safeRun(renderStreak);
-  try {
-    await commit(xRef("prefs", me).set({ wear: v, by: me, at: nowIso() }, { merge: true }));
-    toast(msg);
-  } catch (e) {
-    store.prefs = store.prefs.filter((x) => x.id !== me);
-    if (before) store.prefs.push(before);
+  const paint = (useDebut) => {
+    wdDebut = !!useDebut;
     renderWardrobe();
-    toast(NOSAVE);
-  }
+    wdDebut = false;
+    renderStreak.html = "";
+    safeRun(renderStreak);
+  };
+  savePref({ wear: v }, { onChange: () => paint(debut), onRollback: () => paint(false), okMsg: msg });
 }
 function renderWardrobe() {
   const box = $("wardrobe"),

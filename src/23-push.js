@@ -377,28 +377,23 @@ function paintPushCats() {
   ).join(""); // esc-ok: PUSH_CATS 是固定的字
   box.querySelectorAll("[data-pcat]").forEach(
     (b) =>
-      (b.onclick = async () => {
-        if (!db) return toast("要先連上雲端才能設定");
+      (b.onclick = () => {
         const k = b.dataset.pcat,
           cur = mutedCatsOf(me),
           on = !cur.includes(k),
           next = on ? [...cur, k] : cur.filter((x) => x !== k),
-          old = store.prefs.find((x) => x.id === me),
-          before = old ? { ...old, mute: Array.isArray(old.mute) ? [...old.mute] : old.mute } : null;
-        if (old) old.mute = next;
-        else store.prefs.push({ id: me, mute: next });
-        paintPushCats();
-        sliderTick();
-        try {
-          await commit(xRef("prefs", me).set({ mute: next, by: me, at: nowIso() }, { merge: true }));
-          const label = PUSH_CATS.find((x) => x[0] === k)?.[1] || "這類通知";
-          toast(on ? `已暫停接收「${label}」通知` : `已開啟接收「${label}」通知`);
-        } catch (e) {
-          store.prefs = store.prefs.filter((x) => x.id !== me);
-          if (before) store.prefs.push(before);
-          paintPushCats();
-          toast(NOSAVE);
-        }
+          label = PUSH_CATS.find((x) => x[0] === k)?.[1] || "這類通知";
+        savePref(
+          { mute: next },
+          {
+            requireDb: true,
+            onChange: () => {
+              paintPushCats();
+              sliderTick();
+            },
+            okMsg: on ? `已暫停接收「${label}」通知` : `已開啟接收「${label}」通知`,
+          },
+        );
       }),
   );
 }

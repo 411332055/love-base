@@ -345,12 +345,7 @@ function addWishToDate(d, w, text) {
   toast(`🗓️ 排進 ${mdw(d.date)} 的約會了`);
 }
 function scrollToDate(id) {
-  const el = document.querySelector(`.date-card[data-did="${CSS.escape(id)}"]`);
-  if (!el) return;
-  el.scrollIntoView({ behavior: "smooth", block: "start" });
-  el.classList.remove("flash");
-  void el.offsetWidth;
-  el.classList.add("flash");
+  flashEl(document.querySelector(`.date-card[data-did="${CSS.escape(id)}"]`), "start");
 }
 // 願望旁的「排進約會」：在那一件下面列出還沒到的約會讓她選；沒有約會就請她先開一個
 // （打開哪一件記在 wishDateOpen，清單每次重畫都會再呼叫這裡畫回來）
@@ -703,21 +698,20 @@ function openDateTitleEdit(card, d) {
   const menu = card.querySelector(".dc-menu");
   if (menu) menu.hidden = true;
   if (card.querySelector(".dc-title-edit")) return;
-  const f = document.createElement("form");
-  f.className = "inline-edit dc-title-edit";
-  f.innerHTML = `<input maxlength="40" placeholder="約會名稱" aria-label="修改約會名稱"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button>`;
-  const inp = f.querySelector("input");
-  inp.value = String(d.title || "");
-  card.querySelector(".dc-head").after(f);
-  inp.focus();
-  inp.setSelectionRange(inp.value.length, inp.value.length);
-  f.querySelector("[data-cancel]").onclick = () => f.remove();
-  f.onsubmit = (ev) => {
-    ev.preventDefault();
-    const title = inp.value.trim();
-    f.remove();
-    if (title !== String(d.title || "")) updDoc("dates", d.id, { title });
-  };
+  openInlineEdit({
+    cls: "inline-edit dc-title-edit",
+    max: 40,
+    placeholder: "約會名稱",
+    label: "修改約會名稱",
+    value: d.title,
+    allowEmpty: true,
+    mount: (f) => card.querySelector(".dc-head").after(f),
+    onCancel: (f) => f.remove(),
+    onSave: (title, f) => {
+      f.remove();
+      if (title !== String(d.title || "")) updDoc("dates", d.id, { title });
+    },
+  });
 }
 // 展開單一行程站的編輯表單（做什麼、店名／地址、地圖連結、待多久、備註）；focusPlace=true 時直接聚焦店名欄
 function openStopEditor(li, d, st, focusPlace) {
@@ -898,19 +892,8 @@ function bindStopAddForm(f, keep, dOf) {
     mutateStops(d, (cur) => insertStop(cur, item));
   });
 }
-// 綁定約會清單上所有互動事件（改日期、改時間、編輯、交通、拖曳、行事曆、變成回憶）
-function bindDateEvents(box, keep) {
-  const dOf = (el) => store.dates.find((d) => d.id === el.closest(".date-card").dataset.did);
-  box.querySelectorAll("input[data-ddate]").forEach((inp) =>
-    inp.addEventListener("change", () => {
-      const d = dOf(inp);
-      if (d && isDay(inp.value) && inp.value !== d.date) {
-        updDoc("dates", d.id, { date: inp.value });
-        toast(`📅 改到 ${mdw(inp.value)} 了`);
-        notifyPartner("🗓️ 約會改日期", `${myName()}把約會改到 ${mdw(inp.value)}`, "#wishes", "date-move-" + d.id);
-      }
-    }),
-  );
+// 綁定約會清單上單站操作（改時間、編輯、交通、拖曳排序、複製店名、刪除）
+function bindDateStopEvents(box, dOf) {
   box.querySelectorAll(".stops input[type=time]").forEach((inp) =>
     inp.addEventListener("change", () => {
       const d = dOf(inp),
@@ -919,7 +902,6 @@ function bindDateEvents(box, keep) {
       if (!d) return;
       const st = d.stops.find((x) => x.id === sid);
       if (!st || st.t === val) return;
-      // 改了時間就照時間重新排（沒填時間的那幾站留在原本的位置後面）
       mutateStops(d, (cur) => {
         const hit = cur.find((x) => x.id === sid);
         return hit
@@ -931,20 +913,6 @@ function bindDateEvents(box, keep) {
       });
     }),
   );
-  box.querySelectorAll("[data-dtitle]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const d = dOf(b);
-        if (d) openDateTitleEdit(b.closest(".date-card"), d);
-      }),
-  );
-  box.querySelectorAll("[data-shift]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const d = dOf(b);
-        if (d) shiftDateStops(d, +b.dataset.shift);
-      }),
-  );
   box.querySelectorAll("[data-sedit]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -954,7 +922,6 @@ function bindDateEvents(box, keep) {
         if (st) openStopEditor(li, d, st);
       }),
   );
-  // 還沒填地點就按「先填地點」：提示並直接打開這一站的地點欄
   box.querySelectorAll("[data-needpl]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -985,15 +952,6 @@ function bindDateEvents(box, keep) {
         openStop = on ? li.dataset.sid : null;
       }),
   );
-  box.querySelectorAll("[data-more]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const m = b.closest(".date-card").querySelector(".dc-menu");
-        m.hidden = !m.hidden;
-        b.setAttribute("aria-expanded", String(!m.hidden));
-      }),
-  );
-  // 交通：點「＋ 怎麼去」展開，選交通方式、路上要多久，選了就存（再點一次同一個＝取消）；選單開著直到再點一次那顆
   box.querySelectorAll("[data-leg]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -1023,7 +981,6 @@ function bindDateEvents(box, keep) {
     );
   };
   box.querySelectorAll("[data-gomode]").forEach((b) => (b.onclick = () => setLeg(b, "go", b.dataset.gomode)));
-  // 路上要多久：兩格都打完、離開這兩格（或按 Enter）才存，0 或空白＝不填（在兩格之間換不會存，不然畫面重畫會打斷）
   box.querySelectorAll(".tl-leg .dur").forEach((dur) => {
     dur.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter") ev.target.blur();
@@ -1047,7 +1004,6 @@ function bindDateEvents(box, keep) {
       );
     });
   });
-  // 按住右邊的把手上下拖：換順序（有填時間的不會自動重排，照你拖的順序）
   box.querySelectorAll(".tl-grip").forEach(
     (g) =>
       (g.onpointerdown = (ev) => {
@@ -1075,18 +1031,6 @@ function bindDateEvents(box, keep) {
         if (d && confirmTap(b, "確定刪除？", "刪除")) mutateStops(d, (cur) => cur.filter((x) => x.id !== sid));
       }),
   );
-  box.querySelectorAll("[data-addopen]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const d = dOf(b);
-        if (!d) return;
-        openAdd = d.id;
-        renderDates();
-        document.querySelector(`.date-card[data-did="${CSS.escape(d.id)}"] .stop-add [name=x]`)?.focus({
-          preventScroll: true,
-        });
-      }),
-  );
   box.querySelectorAll("[data-copypl]").forEach(
     (b) =>
       (b.onclick = async () => {
@@ -1099,6 +1043,53 @@ function bindDateEvents(box, keep) {
           haptic(10);
           toast(`📋 已複製「${p}」`);
         }
+      }),
+  );
+}
+// 綁定約會卡層級操作（改日期、標題、⋯選單、順延時間、加一站、複製、行事曆、變成回憶）
+function bindDateCardEvents(box, keep, dOf) {
+  box.querySelectorAll("input[data-ddate]").forEach((inp) =>
+    inp.addEventListener("change", () => {
+      const d = dOf(inp);
+      if (d && isDay(inp.value) && inp.value !== d.date) {
+        updDoc("dates", d.id, { date: inp.value });
+        toast(`📅 改到 ${mdw(inp.value)} 了`);
+        notifyPartner("🗓️ 約會改日期", `${myName()}把約會改到 ${mdw(inp.value)}`, "#wishes", "date-move-" + d.id);
+      }
+    }),
+  );
+  box.querySelectorAll("[data-dtitle]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b);
+        if (d) openDateTitleEdit(b.closest(".date-card"), d);
+      }),
+  );
+  box.querySelectorAll("[data-shift]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b);
+        if (d) shiftDateStops(d, +b.dataset.shift);
+      }),
+  );
+  box.querySelectorAll("[data-more]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const m = b.closest(".date-card").querySelector(".dc-menu");
+        m.hidden = !m.hidden;
+        b.setAttribute("aria-expanded", String(!m.hidden));
+      }),
+  );
+  box.querySelectorAll("[data-addopen]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = dOf(b);
+        if (!d) return;
+        openAdd = d.id;
+        renderDates();
+        document.querySelector(`.date-card[data-did="${CSS.escape(d.id)}"] .stop-add [name=x]`)?.focus({
+          preventScroll: true,
+        });
       }),
   );
   box.querySelectorAll(".stop-add").forEach((f) => bindStopAddForm(f, keep, dOf));
@@ -1128,7 +1119,6 @@ function bindDateEvents(box, keep) {
         const d = dOf(b);
         if (!d) return;
         updDoc("dates", d.id, { done: false, doneAt: null });
-        // 這次約會實現的願望也改回還沒實現
         store.wishes
           .filter((w) => w.done && w.doneBy === d.id)
           .forEach((w) => updDoc("wishes", w.id, { done: false, doneDate: null, doneBy: null }));
@@ -1136,6 +1126,11 @@ function bindDateEvents(box, keep) {
   );
   box.querySelectorAll("[data-cal]").forEach((b) => (b.onclick = () => openDay(b.dataset.cal)));
   armDelete(box, "dates");
+}
+function bindDateEvents(box, keep) {
+  const dOf = (el) => store.dates.find((d) => d.id === el.closest(".date-card").dataset.did);
+  bindDateStopEvents(box, dOf);
+  bindDateCardEvents(box, keep, dOf);
 }
 function renderDates() {
   const box = $("dateList"),

@@ -319,7 +319,71 @@ const toggleLbCleanSoon = () => {
     setLbClean(!$("lightbox").classList.contains("lb-clean"));
   }, 260);
 };
-(() => {
+function lbClampPan(im, x, y, s) {
+  if (s <= 1) return [0, 0];
+  const mx = Math.max(0, (im.offsetWidth * (s - 1)) / 2),
+    my = Math.max(0, (im.offsetHeight * (s - 1)) / 2);
+  return [Math.max(-mx, Math.min(mx, x)), Math.max(-my, Math.min(my, y))];
+}
+function lbDragClose(im) {
+  const lb = $("lightbox");
+  sliderTick();
+  if (lb) {
+    lb.classList.add("lb-out");
+    lb.style.backgroundColor = "";
+  }
+  return lb;
+}
+function lbSetZoomStyle(im, zScale, zX, zY, animate) {
+  im.style.transition = animate ? "transform .22s cubic-bezier(.22,1,.36,1),opacity .2s ease" : "none";
+  im.style.opacity = "";
+  im.style.cursor = zScale > 1 ? "grab" : "";
+  im.style.transform =
+    zScale > 1 ? `translate3d(${zX.toFixed(1)}px,${zY.toFixed(1)}px,0) scale(${zScale.toFixed(3)})` : "";
+}
+// 電腦滑鼠滾輪縮放與放大時左鍵拖曳平移
+function lbBindMouseZoom(stage, im, getState, setState) {
+  let mousePan = false,
+    x0 = 0,
+    y0 = 0,
+    pX = 0,
+    pY = 0;
+  stage.addEventListener(
+    "wheel",
+    (e) => {
+      if ($("lightbox").hidden) return;
+      e.preventDefault();
+      const st = getState();
+      const ns = Math.max(1, Math.min(4, st.scale * (e.deltaY < 0 ? 1.18 : 0.85)));
+      setState(ns < 1.05 ? 1 : ns, st.x, st.y, false);
+    },
+    { passive: false },
+  );
+  im.addEventListener("pointerdown", (e) => {
+    const st = getState();
+    if (e.pointerType !== "mouse" || e.button !== 0 || st.scale <= 1.02) return;
+    mousePan = true;
+    x0 = e.clientX;
+    y0 = e.clientY;
+    pX = st.x;
+    pY = st.y;
+    im.style.cursor = "grabbing";
+    im.setPointerCapture?.(e.pointerId);
+  });
+  im.addEventListener("pointermove", (e) => {
+    if (!mousePan) return;
+    setState(getState().scale, pX + e.clientX - x0, pY + e.clientY - y0, false);
+  });
+  const endMousePan = () => {
+    if (!mousePan) return;
+    mousePan = false;
+    im.style.cursor = getState().scale > 1 ? "grab" : "";
+  };
+  im.addEventListener("pointerup", endMousePan);
+  im.addEventListener("pointercancel", endMousePan);
+}
+// 綁定大圖的手勢：雙指縮放、單指拖曳、雙擊放大、左右換張、往下拉關閉
+function bindLightboxGestures() {
   let mode = "",
     x0 = null,
     y0 = 0,
@@ -344,7 +408,6 @@ const toggleLbCleanSoon = () => {
     moved = false;
   const im = $("lbImg"),
     stage = document.querySelector("#lightbox .stage"),
-    // 3：左右滑時旁邊那張跟著手指一起滑進來（像相簿）
     peek = document.createElement("img");
   peek.className = "peek";
   peek.alt = "";
@@ -352,9 +415,11 @@ const toggleLbCleanSoon = () => {
   peek.hidden = true;
   stage.prepend(peek);
   let peekDir = 0,
-    switching = false, // 剛放開、正在換成下一張（預覽那張還蓋在中間）：這段時間不能動預覽，不然中間會閃出別張
-    queued = 0; // 換到一半又滑了一次：記下方向，換好再接著換
+    switching = false,
+    queued = 0;
   const peekGap = () => stage.offsetWidth + 20;
+  const clampPan = (x, y, s) => lbClampPan(im, x, y, s);
+  const applyZoom = (animate) => lbSetZoomStyle(im, zScale, zX, zY, animate);
   function setPeek(dir) {
     if (dir === peekDir) return;
     peekDir = dir;
@@ -366,7 +431,6 @@ const toggleLbCleanSoon = () => {
     }
     peek.src = picCache.get(nid) || p.th;
     peek.hidden = false;
-    // 原圖還沒到：先放縮圖，原圖一到就換上（手指還在拖也一樣）
     if (!picCache.has(nid))
       fetchPicImg(nid)
         .then((img) => {
@@ -380,19 +444,6 @@ const toggleLbCleanSoon = () => {
     peek.style.transition = "none";
     peek.style.transform = "";
   }
-  function clampPan(x, y, s) {
-    if (s <= 1) return [0, 0];
-    const mx = Math.max(0, (im.offsetWidth * (s - 1)) / 2),
-      my = Math.max(0, (im.offsetHeight * (s - 1)) / 2);
-    return [Math.max(-mx, Math.min(mx, x)), Math.max(-my, Math.min(my, y))];
-  }
-  function applyZoom(animate) {
-    im.style.transition = animate ? "transform .22s cubic-bezier(.22,1,.36,1),opacity .2s ease" : "none";
-    im.style.opacity = "";
-    im.style.cursor = zScale > 1 ? "grab" : "";
-    im.style.transform =
-      zScale > 1 ? `translate3d(${zX.toFixed(1)}px,${zY.toFixed(1)}px,0) scale(${zScale.toFixed(3)})` : "";
-  }
   lbResetZoom = () => {
     if (!lbKeepTouch) {
       mode = "";
@@ -401,9 +452,7 @@ const toggleLbCleanSoon = () => {
     zScale = 1;
     zX = zY = 0;
     im.style.transition = "none";
-    im.style.transform = "";
-    im.style.opacity = "";
-    im.style.cursor = "";
+    im.style.transform = im.style.opacity = im.style.cursor = "";
     const lb = $("lightbox");
     if (lb) {
       lb.classList.remove("lb-drag-y");
@@ -426,11 +475,8 @@ const toggleLbCleanSoon = () => {
   }
   function paint() {
     raf = 0;
-    if (switching) return; // 換好以後會再畫一次（跟上手指現在的位置）
-    if (mode === "pinch" || mode === "pan") {
-      applyZoom(false);
-      return;
-    }
+    if (switching) return;
+    if (mode === "pinch" || mode === "pan") return applyZoom(false);
     if (x0 === null) return;
     if (axis === "y") {
       const lb = $("lightbox"),
@@ -447,8 +493,8 @@ const toggleLbCleanSoon = () => {
       }
     } else if (axis === "x") {
       const i = lbList.indexOf(lbId),
-        atEdge = (dx > 0 && i <= 0) || (dx < 0 && i >= lbList.length - 1);
-      const x = dx * (atEdge ? 0.18 : 1);
+        atEdge = (dx > 0 && i <= 0) || (dx < 0 && i >= lbList.length - 1),
+        x = dx * (atEdge ? 0.18 : 1);
       im.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
       setPeek(atEdge || !dx ? 0 : dx < 0 ? 1 : -1);
       if (peekDir) {
@@ -456,6 +502,49 @@ const toggleLbCleanSoon = () => {
         peek.style.transform = `translate3d(${(x + peekDir * peekGap()).toFixed(1)}px,0,0)`;
       }
     }
+  }
+  function finishSwipeX(dir) {
+    const ease = "transform .24s cubic-bezier(.22,1,.36,1)";
+    if (!(peekDir === dir && !peek.hidden)) {
+      hidePeek();
+      lbResetZoom();
+      return lbStep(dir);
+    }
+    im.style.transition = ease;
+    im.style.transform = `translate3d(${-dir * peekGap()}px,0,0)`;
+    peek.style.transition = ease;
+    peek.style.transform = "translate3d(0,0,0)";
+    switching = true;
+    queued = 0;
+    setTimeout(() => {
+      im.style.visibility = "hidden";
+      lbKeepTouch = true;
+      try {
+        lbResetZoom();
+        lbStep(dir);
+      } finally {
+        lbKeepTouch = false;
+      }
+      let shown = false;
+      const swap = () => {
+        if (shown) return;
+        shown = true;
+        lbFit();
+        requestAnimationFrame(() => {
+          im.style.visibility = "";
+          hidePeek();
+          switching = false;
+          if (queued) {
+            const q = queued;
+            queued = 0;
+            lbResetZoom();
+            lbStep(q);
+          } else if (x0 !== null && axis === "x" && !raf) raf = requestAnimationFrame(paint);
+        });
+      };
+      (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(swap);
+      setTimeout(swap, 500);
+    }, 240);
   }
   stage.addEventListener(
     "touchstart",
@@ -485,13 +574,7 @@ const toggleLbCleanSoon = () => {
       dx = dy = 0;
       axis = "";
       moved = false;
-      if (zScale > 1.02) {
-        mode = "pan";
-        pX = zX;
-        pY = zY;
-      } else {
-        mode = "swipe";
-      }
+      mode = zScale > 1.02 ? ((pX = zX), (pY = zY), "pan") : "swipe";
     },
     { passive: true },
   );
@@ -546,9 +629,7 @@ const toggleLbCleanSoon = () => {
         if (zScale < 1.05) {
           zScale = 1;
           zX = zY = 0;
-        } else {
-          [zX, zY] = clampPan(zX, zY, zScale);
-        }
+        } else [zX, zY] = clampPan(zX, zY, zScale);
         applyZoom(true);
         mode = "";
         return;
@@ -563,8 +644,7 @@ const toggleLbCleanSoon = () => {
           cancelLbTap();
           lastTap = 0;
           mode = "";
-          toggleZoomAt(endX, endY);
-          return;
+          return toggleZoomAt(endX, endY);
         }
         lastTap = now;
         tapX = endX;
@@ -575,78 +655,21 @@ const toggleLbCleanSoon = () => {
       if (mode === "pan") {
         mode = "";
         [zX, zY] = clampPan(zX, zY, zScale);
-        applyZoom(true);
-        return;
+        return applyZoom(true);
       }
       mode = "";
       if (switching) {
-        // 上一張還在換：這一下先記著，換好馬上接著換（不動蓋在中間的預覽）
         if (axis === "x" && Math.abs(dx) > 45) queued = dx < 0 ? 1 : -1;
         return;
       }
       const nextIdx = lbList.indexOf(lbId) + (dx < 0 ? 1 : -1);
-      if (axis === "x" && Math.abs(dx) > 45 && nextIdx >= 0 && nextIdx < lbList.length) {
-        const dir = dx < 0 ? 1 : -1,
-          ease = "transform .24s cubic-bezier(.22,1,.36,1)";
-        if (peekDir === dir && !peek.hidden) {
-          im.style.transition = ease;
-          im.style.transform = `translate3d(${-dir * peekGap()}px,0,0)`;
-          peek.style.transition = ease;
-          peek.style.transform = "translate3d(0,0,0)";
-          switching = true;
-          queued = 0;
-          setTimeout(() => {
-            // 換成下一張時，大圖會移回中間、換新圖片；新圖還沒畫好的那一格會露出上一張（看起來閃一下）
-            // → 先藏著，等新圖解碼好再跟蓋在上面的那張同一格交換
-            im.style.visibility = "hidden";
-            // 換到一半手指又按下去了：留著這次手勢（換好再跟上手指）
-            lbKeepTouch = true;
-            try {
-              lbResetZoom();
-              lbStep(dir);
-            } finally {
-              lbKeepTouch = false;
-            }
-            let shown = false;
-            const swap = () => {
-              if (shown) return;
-              shown = true;
-              lbFit();
-              requestAnimationFrame(() => {
-                im.style.visibility = "";
-                hidePeek();
-                switching = false;
-                if (queued) {
-                  const q = queued;
-                  queued = 0;
-                  lbResetZoom();
-                  lbStep(q);
-                } else if (x0 !== null && axis === "x" && !raf) raf = requestAnimationFrame(paint);
-              });
-            };
-            (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(swap);
-            setTimeout(swap, 500); // 保險：解碼太久也不會一直藏著
-          }, 240);
-        } else {
-          hidePeek();
-          lbResetZoom();
-          lbStep(dir);
-        }
-      } else if (axis === "y" && dy > 55) {
-        const lb = $("lightbox");
-        sliderTick();
-        if (lb) {
-          lb.classList.add("lb-out");
-          lb.style.backgroundColor = "";
-        }
+      if (axis === "x" && Math.abs(dx) > 45 && nextIdx >= 0 && nextIdx < lbList.length) finishSwipeX(dx < 0 ? 1 : -1);
+      else if (axis === "y" && dy > 55) {
+        lbDragClose(im);
         im.style.transition = "transform .17s cubic-bezier(.22,1,.36,1),opacity .17s ease-out";
         im.style.transform = `translate3d(${(dx * 0.45).toFixed(1)}px,${Math.max(180, dy + 110).toFixed(0)}px,0) scale(.72)`;
         im.style.opacity = "0";
-        setTimeout(() => {
-          // 不要在關掉前先還原樣式，等 closePhotoNow() 隱藏整個大圖後再清，避免關掉瞬間閃回或重播縮回動畫
-          lbNoZoom = true;
-          closePhotoByUser();
-        }, 170);
+        setTimeout(() => ((lbNoZoom = true), closePhotoByUser()), 170);
       } else {
         const lb = $("lightbox");
         if (lb) {
@@ -663,52 +686,24 @@ const toggleLbCleanSoon = () => {
     },
     { passive: true },
   );
-  im.addEventListener("click", () => {
-    if (Date.now() - lastTouchEnd < 500) return;
-    toggleLbCleanSoon();
-  });
+  im.addEventListener("click", () => Date.now() - lastTouchEnd >= 500 && toggleLbCleanSoon());
   im.addEventListener("dblclick", (e) => {
     cancelLbTap();
     e.preventDefault();
     toggleZoomAt(e.clientX, e.clientY);
   });
-  stage.addEventListener(
-    "wheel",
-    (e) => {
-      if ($("lightbox").hidden) return;
-      e.preventDefault();
-      const ns = Math.max(1, Math.min(4, zScale * (e.deltaY < 0 ? 1.18 : 0.85)));
-      zScale = ns < 1.05 ? 1 : ns;
-      [zX, zY] = clampPan(zX, zY, zScale);
-      applyZoom(false);
+  lbBindMouseZoom(
+    stage,
+    im,
+    () => ({ scale: zScale, x: zX, y: zY }),
+    (ns, nx, ny, animate) => {
+      zScale = ns;
+      [zX, zY] = clampPan(nx, ny, zScale);
+      applyZoom(animate);
     },
-    { passive: false },
   );
-  let mousePan = false;
-  im.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "mouse" || e.button !== 0 || zScale <= 1.02) return;
-    mousePan = true;
-    x0 = e.clientX;
-    y0 = e.clientY;
-    pX = zX;
-    pY = zY;
-    im.style.cursor = "grabbing";
-    im.setPointerCapture?.(e.pointerId);
-  });
-  im.addEventListener("pointermove", (e) => {
-    if (!mousePan) return;
-    [zX, zY] = clampPan(pX + e.clientX - x0, pY + e.clientY - y0, zScale);
-    applyZoom(false);
-  });
-  const endMousePan = () => {
-    if (!mousePan) return;
-    mousePan = false;
-    x0 = null;
-    im.style.cursor = zScale > 1 ? "grab" : "";
-  };
-  im.addEventListener("pointerup", endMousePan);
-  im.addEventListener("pointercancel", endMousePan);
-})();
+}
+bindLightboxGestures();
 // 寫一句話／回一句話：按了按鈕才出現打字框（同一個位置），寫照片說明和回話共用
 function lbOpenText(mode) {
   const p = findPhoto(lbId);

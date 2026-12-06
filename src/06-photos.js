@@ -230,23 +230,27 @@ function renderTodayPhotos() {
     return;
   }
   todayPhSig = sig;
-  // 一次看一個人的照片：先看對方的，左上角切換「對方／我」；照片排成可以左右滑的大圖
-  // 今天的照片不要等「看得到才載入」：兩邊都先載好，切換時照片馬上出現
-  const sharp = (p) => (phSharp.has(p.id) ? { ...p, th: phSharp.get(p.id) } : p),
+  box.innerHTML = todayPhotosHtml(k, mineAll, others, up, upText, fresh);
+  if (navigator.onLine) sharpenToday(box);
+  bindTodayPhotosEvents(box, k, mineAll, others, up);
+}
+// 組裝「今天的照片」卡片 HTML（兩邊照片先同時畫好，切換只改 data-showing 不重畫）
+function todayPhotosHtml(k, mineAll, others, up, upText, fresh) {
+  const mine = mineAll[0],
+    sharp = (p) => (phSharp.has(p.id) ? { ...p, th: phSharp.get(p.id) } : p),
     tall = (p) => (phTall.get(p.id) ? " tall" : ""),
     mineBtn = (p) => photoBtn(sharp(p), "ph-slot has" + tall(p) + (capEditing === p.id ? " editing" : ""), true, true),
     otherBtn = (p) => photoBtn(sharp(p), "ph-slot has" + tall(p), false, true),
     uploadBtn = (cls, label) =>
       `<button type="button" class="${cls}${up ? " uploading" : ""}" data-up="${k}" ${up ? "disabled" : ""}>${up ? upText : label}</button>`,
-    partner = NAMES.find((n) => n !== myName()) || "對方";
-  const tab = (who, label, n) =>
+    partner = NAMES.find((n) => n !== myName()) || "對方",
+    tab = (who, label, n) =>
       `<button type="button" role="tab" data-who="${who}"${who === "other" && fresh ? ' class="fresh"' : ""}>` +
       `${label}<span class="n">${n}</span></button>`,
     dotsOf = (list, who) =>
       list.length > 1
         ? `<div class="ph-dots" data-pane="${who}" aria-hidden="true">${list.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>`
         : "";
-  // 兩個人的照片一次都畫好，切換時只換顯示哪一邊，不用重畫、照片不用重新解碼，按下去馬上換
   let h =
     `<div class="ph-stage"><div class="ph-who" role="tablist" aria-label="看誰的照片">` +
     tab("other", esc(nameOf(partner)), others.length) +
@@ -266,13 +270,9 @@ function renderTodayPhotos() {
     `</div></div>` +
     dotsOf(others, "other") +
     dotsOf(mineAll, "mine");
-  // 看對方的照片時，如果我今天還沒傳，下面直接給上傳按鈕，不用先切到「我」
   if (!mine) h += `<div class="row" data-pane="other">${uploadBtn("btn", ico("camera") + "上傳我的照片")}</div>`;
-  else
-    h +=
-      mineAll.length < DAY_PH_MAX
-        ? `<div class="row ph-acts" data-pane="mine">${uploadBtn("btn", ico("camera") + "再加照片")}</div>`
-        : "";
+  else if (mineAll.length < DAY_PH_MAX)
+    h += `<div class="row ph-acts" data-pane="mine">${uploadBtn("btn", ico("camera") + "再加照片")}</div>`;
   const allCaps = [...mineAll, ...others].filter((p) => p.cap);
   if (allCaps.length)
     h += allCaps
@@ -282,12 +282,13 @@ function renderTodayPhotos() {
           : `<div class="ph-note">${esc(nameOf(p.by))}：「${esc(p.cap)}」</div>`,
       )
       .join("");
-  box.innerHTML = h;
-  if (navigator.onLine) sharpenToday(box);
+  return h;
+}
+// 綁定「今天的照片」切換、邊緣滑換人、頁碼圓點與點字編輯
+function bindTodayPhotosEvents(box, k, mineAll, others, up) {
   const seg = box.querySelector(".ph-who"),
     tabs = [...seg.querySelectorAll("[data-who]")],
     segSel = (i) => tabs.forEach((b, j) => b.setAttribute("aria-selected", String(i === j)));
-  // 切換看誰：只改顯示哪一邊、膠囊位置和選取狀態
   const show = (who, from) => {
     phWho = who;
     box.dataset.showing = who;
@@ -295,7 +296,6 @@ function renderTodayPhotos() {
     segSel(i);
     seg.style.setProperty("--i", i);
     phSegI = i;
-    // 只有真的在日記頁看到對方的照片才算看過（在別頁背景重畫不算）
     if (who === "other" && others.length && view === "quests" && !document.hidden) {
       lsSet(PH_SEEN_KEY, JSON.stringify({ date: k, ids: others.map((p) => p.id) }));
       const f = seg.querySelector(".fresh");
@@ -309,10 +309,9 @@ function renderTodayPhotos() {
       nb.classList.add(from === "end" ? "from-l" : "from-r");
     }
   };
-  // 先放在上次的位置、強制排版一次，再移到新位置，膠囊才會滑過去而不是直接跳
   const wantI = phWho === "mine" ? 1 : 0;
   seg.style.setProperty("--i", phSegI);
-  if (wantI !== phSegI) void seg.offsetWidth; // 位置沒變就不用強制排版
+  if (wantI !== phSegI) void seg.offsetWidth;
   show(phWho);
   const go = (who, from) => {
     if (who === phWho) return;
@@ -321,7 +320,6 @@ function renderTodayPhotos() {
   };
   box.querySelectorAll(".ph-big").forEach((strip) => {
     const pane = strip.dataset.pane;
-    // 滑到這個人的最後一張再往前滑，就換看另一個人（只有一張時直接換）
     bindStripEdgeSwipe(strip, (dir) => {
       if (capEditing || up) return;
       if (dir === "next" && pane === "other") go("mine", "start");

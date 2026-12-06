@@ -439,3 +439,12 @@
 
 ### v398（2026-12-06）修好備份還原完成訊息不被同步重畫洗掉
 - **改了什麼**（`src/19-calendar.js`、`src/20-backup.js`、`tools/test/browser-test.mjs`）：`showLastBackup()` 在背景同步重畫時不覆寫「補回完成」等提示訊息（只在主動匯出備份或原本空著／顯示上次日期時更新），並調整 iPhone WebKit 相容的觸控／離線測試寫法。
+
+### v399（2026-12-07）程式碼重構優化、樣式整理與測試模組化
+- **改了什麼**（`src/02-celebrate.js`、`src/06-photos.js`、`src/07-lightbox.js`、`src/10-wardrobe.js`、`src/11-today-extras.js`、`src/12-pull-refresh.js`、`src/17-wishes.js`、`src/18-dates.js`、`src/21-nav.js`、`src/21b-replies-nudges.js`、`src/22-apps-script-orig.js`、`src/23-push.js`、`style.css`、`tools/test/browser-test.mjs`、`tools/test/suites/*`）：
+  1. **抽取共用偏好存檔工具 `savePref()`**：整理原本散落於 `saveWear`（`src/10-wardrobe.js`）、`savePalState`（`src/11-today-extras.js`）、`#segEve`（`src/21-nav.js`）、`markBkOwner`（`src/22-apps-script-orig.js`）、`paintPushCats`（`src/23-push.js`）共 5 處的 `x~prefs` 讀寫與樂觀更新／失敗回滾流程。
+  2. **拆分 4 個超長函式／區段**：`renderTodayPhotos()` 拆為 `todayPhotosHtml()` + `bindTodayPhotosEvents()`（`src/06-photos.js`）；大圖手勢具名為 `bindLightboxGestures()` 並抽出 `lbClampPan`、`lbDragClose`、`lbSetZoomStyle`、`lbBindMouseZoom`（`src/07-lightbox.js`）；下拉重新整理抽出 `ptrMix()`、`ptrDrawFrame()`、`ptrSpring()`、`ptrBindResume()`（`src/12-pull-refresh.js`）；`bindDateEvents()` 拆為 `bindDateStopEvents()` + `bindDateCardEvents()`（`src/18-dates.js`）。
+  3. **抽齊 `flashEl()` 與 `openInlineEdit()`**：將「捲動到指定元素並閃亮 1.6 秒」（4 處）與「就地編輯框建立／存檔／還原」（`openWishEdit`、`openDateTitleEdit`、`openReplyEdit` 共 3 處）統一收進 `src/02-celebrate.js` 共用。
+  4. **整併 `style.css` 重複頂層選擇器**：在不改變任何覆蓋順序的前提下合併 18 組重複規則，並以 48 張截圖逐張像素比對驗證畫面零變動。
+  5. **瀏覽器測試模組化**：將 `tools/test/browser-test.mjs` 依功能拆分為 `tools/test/suites/01-core-flow.mjs` ～ `04-settings-recent.mjs`，保留原測試指令相容並支援 `node tools/test/browser-test.mjs <關鍵字>` 單跑指定模組。
+  6. **減少無謂全站重算**：`bindSeg()` 只在切換幸福指數區間（`hRange`）時重畫折線圖；`openReplyEdit()` 改用局部 `refreshReplyViews()` 重畫留言與通知提示，不再觸發全頁 `renderAll()`。

@@ -1,9 +1,7 @@
 // Google 雲端每月自動備份程式碼（貼到個人 Google Apps Script 使用）
 // 複製 Apps Script 程式的人＝負責自動備份的人：每月自動備份沒跑時，推播只發給他（記在 x~prefs~名字 的 bk）
 function markBkOwner() {
-  const me = myName();
-  if (!db || !me) return;
-  commit(xRef("prefs", me).set({ bk: true, by: me, at: nowIso() }, { merge: true })).catch(() => {});
+  savePref({ bk: true }, { requireDb: true, quiet: true });
 }
 // 貼到 Apps Script 的完整程式：下面的程式＋回憶冊版面（book.js 的 memoryBook，跟網站下載的備份同一套）
 const gasCode = (code) =>

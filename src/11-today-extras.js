@@ -242,33 +242,18 @@ function palStateOf(nm) {
           : "happy";
   return { id: "", label: t, mood };
 }
-async function savePalState(v) {
+// 儲存目前小角色的即時狀態（點預設格或自己輸入，空字串＝清除）
+function savePalState(v) {
   const me = myName();
   if (!me) return;
-  const old = store.prefs.find((x) => x.id === me),
-    before = old ? { ...old } : null,
-    at = v ? nowIso() : "";
+  const at = v ? nowIso() : "",
+    paint = () => {
+      renderStreak.html = "";
+      safeRun(renderStreak);
+    };
   haptic(18);
-  if (old) {
-    old.st = v;
-    old.stAt = at;
-  } else {
-    store.prefs.push({ id: me, st: v, stAt: at });
-  }
-  renderStreak.html = "";
-  safeRun(renderStreak);
   closePop("statePop");
-  try {
-    if (db) await commit(xRef("prefs", me).set({ st: v, stAt: at, by: me, at: nowIso() }, { merge: true }));
-    else saveLocal();
-    toast(v ? "狀態更新好了" : "狀態清掉了");
-  } catch (e) {
-    store.prefs = store.prefs.filter((x) => x.id !== me);
-    if (before) store.prefs.push(before);
-    renderStreak.html = "";
-    safeRun(renderStreak);
-    toast(NOSAVE);
-  }
+  savePref({ st: v, stAt: at }, { onChange: paint, okMsg: v ? "狀態更新好了" : "狀態清掉了" });
 }
 function openStatePop() {
   const me = myName(),

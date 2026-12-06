@@ -1,0 +1,434 @@
+// 測試模組 4：v395 設定頁全項實測、v396 日記照片／留言編輯復原／約會快選／離線同步與推播分類
+import { ROOM, BASE, keyOf, phone, go } from "../harness.mjs";
+import { readFileSync } from "node:fs";
+
+export async function run({ ok, fail, PAST_RIGHT }) {
+  // ===== v395：設定頁順手改版與全項功能實測 =====
+  {
+    const { ctx, page, errors } = await phone({
+      extra: (sd) => {
+        sd[`rooms/${ROOM}/done`]["x~wishes~trashW1"] = {
+          text: "被刪掉的心願",
+          by: "寒冰",
+          at: new Date().toISOString(),
+          trashed: { by: "寒冰", at: new Date().toISOString() },
+        };
+        return sd;
+      },
+    });
+    await page.goto(BASE + "#tools");
+    await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+    await go(page, "tools");
+
+    // 1. 快速區免展開直接可見並能切換外觀顏色與字體大小
+    const quickVis = (await page.isVisible("#segTheme")) && (await page.isVisible("#segFont"));
+    await page.click('#segTheme [data-v="dark"]');
+    await page.click('#segFont [data-v="l"]');
+    await page.click('#segTheme [data-v="light"]');
+    await page.click('#segFont [data-v="m"]');
+    const quickRes = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme || "",
+      font: document.documentElement.dataset.font || "",
+      lsTheme: localStorage.getItem("love-base-theme"),
+      lsFont: localStorage.getItem("love-base-font"),
+    }));
+    quickVis &&
+    quickRes.theme === "light" &&
+    quickRes.font === "m" &&
+    quickRes.lsTheme === "light" &&
+    quickRes.lsFont === "m"
+      ? ok("v395 設定快速區可直接調整外觀顏色與字體大小")
+      : fail(`快速區異常：${JSON.stringify({ quickVis, quickRes })}`);
+
+    // 2. 手風琴：展開手感與偏好，再點版面順序時自動收合手感與偏好
+    await page.click("#prefs > summary");
+    const open1 = await page.evaluate(() => document.getElementById("prefs")?.open === true);
+    await page.click("#layoutBox > summary");
+    const accCheck = await page.evaluate(() => ({
+      prefsOpen: document.getElementById("prefs")?.open,
+      layoutOpen: document.getElementById("layoutBox")?.open,
+    }));
+    open1 && !accCheck.prefsOpen && accCheck.layoutOpen
+      ? ok("v395 設定頁手風琴自動收合前一列正常")
+      : fail(`手風琴不對：${JSON.stringify({ open1, accCheck })}`);
+
+    // 3. 手感與偏好（開場動畫、Wi-Fi 預載、震動開關連動隱藏/顯示、強度與測試）
+    await page.click("#prefs > summary");
+    await page.click('#segSplash [data-v="always"]');
+    await page.click('#segOrigPre [data-v="7"]');
+    await page.click('#segHaptic [data-v="off"]');
+    const hapticOff = await page.evaluate(() => ({
+      extraHidden: document.getElementById("hapticExtra")?.hidden === true,
+      st: document.getElementById("prefsState")?.textContent || "",
+      splash: localStorage.getItem("love-base-splash-mode"),
+      pre: localStorage.getItem("love-base-orig-pre"),
+    }));
+    await page.click('#segHaptic [data-v="on"]');
+    await page.click('#segHapticLv [data-v="strong"]');
+    await page.click("#hapticTest");
+    const hapticOn = await page.evaluate(() => ({
+      extraVis: document.getElementById("hapticExtra")?.hidden === false,
+      st: document.getElementById("prefsState")?.textContent || "",
+      info: document.getElementById("hapticInfo")?.textContent || "",
+    }));
+    hapticOff.extraHidden &&
+    hapticOff.st.includes("震動關") &&
+    hapticOff.splash === "always" &&
+    hapticOff.pre === "7" &&
+    hapticOn.extraVis &&
+    hapticOn.st.includes("震動開") &&
+    hapticOn.info.includes("強")
+      ? ok("v395 手感與偏好設定、震動隱藏連動及測試均正常")
+      : fail(`手感與偏好不對：${JSON.stringify({ hapticOff, hapticOn })}`);
+
+    // 4. 版面順序與顯示（隱藏分頁 + 右側狀態 + 恢復預設）
+    await page.click("#layoutBox > summary");
+    const layInit = await page.textContent("#layoutState");
+    await page.click('#layoutList [data-toggle="draw"]');
+    const layHid = await page.evaluate(() => ({
+      st: document.getElementById("layoutState")?.textContent || "",
+      drawHidden: document.getElementById("draw")?.hidden === true,
+    }));
+    await page.click("#layoutReset");
+    const layReset = await page.evaluate(() => ({
+      st: document.getElementById("layoutState")?.textContent || "",
+      drawHidden: document.getElementById("draw")?.hidden === false,
+    }));
+    layInit === "全部顯示" &&
+    layHid.st === "隱藏 1 項" &&
+    layHid.drawHidden &&
+    layReset.st === "全部顯示" &&
+    layReset.drawHidden
+      ? ok("v395 版面隱藏分頁、即時狀態與恢復預設正常")
+      : fail(`版面設定不對：${JSON.stringify({ layInit, layHid, layReset })}`);
+
+    // 5. 生日（擋下無效日期 2/30、更新狀態並儲存）
+    await page.click("#bdayBox > summary");
+    await page.selectOption('#bdayForm [data-bm="夏夏"]', "2");
+    await page.selectOption('#bdayForm [data-bd="夏夏"]', "30");
+    await page.waitForTimeout(200);
+    const badBday = await page.evaluate(() => ({
+      st: document.getElementById("bdayState")?.textContent || "",
+      xiaSaved: store.birthdays.some((b) => b.id === "夏夏"),
+    }));
+    await page.selectOption('#bdayForm [data-bm="寒冰"]', "5");
+    await page.selectOption('#bdayForm [data-bd="寒冰"]', "20");
+    await page.waitForTimeout(250);
+    const oneBday = await page.textContent("#bdayState");
+    await page.selectOption('#bdayForm [data-bm="夏夏"]', "8");
+    await page.selectOption('#bdayForm [data-bd="夏夏"]', "15");
+    await page.waitForTimeout(250);
+    const twoBday = await page.evaluate(() => ({
+      st: document.getElementById("bdayState")?.textContent || "",
+      han: store.birthdays.find((b) => b.id === "寒冰"),
+      xia: store.birthdays.find((b) => b.id === "夏夏"),
+    }));
+    badBday.st === "已填 1/2" &&
+    !badBday.xiaSaved &&
+    oneBday === "已填 1/2" &&
+    twoBday.st === "已設定" &&
+    twoBday.han?.m === 5 &&
+    twoBday.xia?.m === 8
+      ? ok("v395 生日驗證無效日期與雙方狀態更新正常")
+      : fail(`生日設定不對：${JSON.stringify({ badBday, oneBday, twoBday })}`);
+
+    // 6. 加到手機主畫面說明列
+    await page.click("#installBox > summary");
+    const inst = await page.evaluate(() => ({
+      st: document.getElementById("installState")?.textContent || "",
+      txt: document.getElementById("installText")?.textContent || "",
+    }));
+    inst.st.length > 0 && inst.txt.length > 0
+      ? ok("v395 加到手機主畫面狀態與說明正常")
+      : fail(`加到主畫面不對：${JSON.stringify(inst)}`);
+
+    // 7. 手機推播通知（晚上提醒切換 + 內層展開不收合外層）
+    await page.click("#pushBox > summary");
+    await page.click('#segEve [data-v="22"]');
+    await page.waitForTimeout(250);
+    await page.click("#pushSetup > summary");
+    const pushChk = await page.evaluate(() => ({
+      pressed: document.querySelector('#segEve [data-v="22"]')?.getAttribute("aria-pressed"),
+      eve: store.prefs.find((x) => x.id === myName())?.eve,
+      outerOpen: document.getElementById("pushBox")?.open,
+      innerOpen: document.getElementById("pushSetup")?.open,
+    }));
+    pushChk.pressed === "true" && pushChk.eve === "22" && pushChk.outerOpen && pushChk.innerOpen
+      ? ok("v395 推播晚上提醒時間與內層設定步驟展開正常")
+      : fail(`推播設定不對：${JSON.stringify(pushChk)}`);
+
+    // 8. 資料備份（文字＋完整下載、檔案還原補回遺漏願望、#bkState 更新）
+    await page.click("#bkBox > summary");
+    const [dlText] = await Promise.all([page.waitForEvent("download"), page.click("#bkText")]);
+    const bkHtml = readFileSync(await dlText.path(), "utf8");
+    const [dlFull] = await Promise.all([page.waitForEvent("download"), page.click("#bkFull")]);
+    const bkFullHtml = readFileSync(await dlFull.path(), "utf8");
+    const bkStNow = await page.textContent("#bkState");
+    const restorePayload = JSON.stringify({
+      app: "love-base",
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      data: {
+        done: {
+          "x~wishes~bkTest1": { text: "從備份補回的約會願望", by: "寒冰", at: new Date().toISOString() },
+        },
+      },
+    });
+    await page.setInputFiles("#bkFile", {
+      name: "test-backup.html",
+      mimeType: "text/html",
+      buffer: Buffer.from(`<script type="application/json" id="love-base-backup">${restorePayload}</` + `script>`),
+    });
+    await page.waitForSelector("#bkConfirm:not([hidden])");
+    const confirmTxt = await page.textContent("#bkConfirm");
+    await page.click("#bkConfirm");
+    await page.waitForFunction(() => (document.getElementById("bkMsg")?.textContent || "").includes("補回完成"));
+    const bkDoneTxt = await page.textContent("#bkMsg");
+    bkHtml.includes("love-base-backup") &&
+    bkFullHtml.includes('"pics"') &&
+    bkStNow.startsWith("上次 ") &&
+    confirmTxt.includes("1 筆") &&
+    bkDoneTxt.includes("補回完成")
+      ? ok("v395 資料備份匯出與從備份檔補回遺漏資料正常")
+      : fail(`資料備份與還原不對：${JSON.stringify({ bkStNow, confirmTxt, bkDoneTxt })}`);
+
+    // 9. 照片空間掃描
+    await page.click("#picBox > summary");
+    await page.click("#picScan");
+    await page.waitForFunction(() => (document.getElementById("picMsg")?.textContent || "").includes("MB"));
+    const picRes = await page.evaluate(() => ({
+      msg: document.getElementById("picMsg")?.textContent || "",
+      st: document.getElementById("picState")?.textContent || "",
+    }));
+    picRes.msg.includes("目前有") && picRes.st.includes("MB")
+      ? ok("v395 照片空間檢查與摘要顯示正常")
+      : fail(`照片空間不對：${JSON.stringify(picRes)}`);
+
+    // 10. 照片原圖網址驗證（內層保持展開）
+    await page.click("#origBox > summary");
+    await page.fill("#origUrlIn", "https://bad.example.com/test");
+    await page.click("#origSave");
+    const origChk = await page.evaluate(() => ({
+      msg: document.getElementById("origMsg")?.textContent || "",
+      open: document.getElementById("origBox")?.open,
+    }));
+    origChk.msg.includes("https://script.google.com") && origChk.open
+      ? ok("v395 照片原圖網址格式檢查正常")
+      : fail(`照片原圖不對：${JSON.stringify(origChk)}`);
+
+    // 11. 垃圾桶復原
+    const trash0 = await page.textContent("#trashN");
+    await page.click("#trash > summary");
+    await page.click('#trashList [data-restore="wishes"]');
+    await page.waitForTimeout(300);
+    const trash1 = await page.textContent("#trashN");
+    trash0 === "1 項" && trash1 === "0 項"
+      ? ok("v395 垃圾桶數量顯示與一鍵復原正常")
+      : fail(`垃圾桶不對：trash0=${trash0}, trash1=${trash1}`);
+
+    // 12. 更換基地暗號格式檢查與二次確認
+    await page.click("#roomBox > summary");
+    await page.fill("#newRoomCode", "abc");
+    await page.click("#moveRoomBtn");
+    const msgShort = await page.textContent("#moveRoomMsg");
+    await page.fill("#newRoomCode", ROOM);
+    await page.click("#moveRoomBtn");
+    const msgSame = await page.textContent("#moveRoomMsg");
+    await page.fill("#newRoomCode", "new-room-9999");
+    await page.click("#moveRoomBtn");
+    const btnAsk = await page.textContent("#moveRoomBtn");
+    msgShort.includes("8～64") && msgSame.includes("目前正在使用") && btnAsk.includes("再按一次")
+      ? ok("v395 更換基地暗號格式檢查與二次確認正常")
+      : fail(`更換暗號不對：${JSON.stringify({ msgShort, msgSame, btnAsk })}`);
+
+    if (errors.length) fail("v395 設定頁全項測試有程式錯誤：" + errors.join(" | "));
+    await ctx.close();
+  }
+
+  // ===== v396：日記照片、留言編輯復原、約會快選、防誤觸滑動、離線同步與推播分類直達 =====
+  {
+    const todayStr = keyOf(new Date()),
+      tmrStr = keyOf(new Date(Date.now() + 864e5)),
+      now = new Date().toISOString();
+    const dot =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const { ctx, page, errors } = await phone({
+      extra: (sd) => {
+        const R = `rooms/${ROOM}/`;
+        sd[R + "photos"][`${todayStr}_寒冰`] = { date: todayStr, by: "寒冰", th: dot, cap: "今天的早午餐", at: now };
+        sd[R + "pics"][`${todayStr}_寒冰`] = { img: dot, date: todayStr, by: "寒冰" };
+        sd[R + "diary"]["d_v396"] = {
+          date: todayStr,
+          by: "夏夏",
+          mood: "開心",
+          say: "今天天氣超好",
+          happy: 9,
+          at: now,
+        };
+        sd[R + "done"]["x~dates~d_v396d"] = {
+          date: tmrStr,
+          title: "週末小約會",
+          stops: [{ id: "s1", t: "11:00", text: "吃早午餐", place: "早午餐店" }],
+          done: false,
+          by: "寒冰",
+          at: now,
+        };
+        return sd;
+      },
+    });
+    await page.goto(BASE + "#quests");
+    await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+    await go(page, "quests");
+
+    // #2 今天照片右下角線條圖示 + 點說明字可直接改寫
+    await page.click('#todayPhotos [data-who="mine"]');
+    const phCheck = await page.evaluate(() => ({
+      hasSvg: !!document.querySelector("#todayPhotos .ph-edit svg.ic"),
+      noEmoji: !/[✏️💬]/.test(document.querySelector("#todayPhotos .ph-edit")?.textContent || ""),
+      noteText: document.querySelector("#todayPhotos button.ph-note.can-edit")?.textContent || "",
+    }));
+    await page.click("#todayPhotos button.ph-note.can-edit");
+    await page.waitForSelector("#photoCapForm:not([hidden])");
+    await page.fill("#photoCap", "晚上的散步");
+    await page.click('#photoCapForm button[type="submit"]');
+    await page.waitForTimeout(250);
+    const capUpdated = await page.textContent("#todayPhotos button.ph-note.can-edit");
+    phCheck.hasSvg && phCheck.noEmoji && phCheck.noteText.includes("今天的早午餐") && capUpdated.includes("晚上的散步")
+      ? ok("v396 #2 今天的照片改用線條圖示且點說明字可直接編輯")
+      : fail(`照片圖示或點字編輯異常：${JSON.stringify({ phCheck, capUpdated })}`);
+
+    // #3 日記留言可編輯（含已編輯標記）+ 刪除 5 秒內可按復原救回
+    await page.click('#diaryToday [data-eid="d_v396"] [data-reply="d_v396"]');
+    await page.fill("#replyText", "好好吃");
+    await page.click("#replySend");
+    await page.waitForSelector('#diaryToday [data-eid="d_v396"] .reply.me .reply-edit');
+    await page.click('#diaryToday [data-eid="d_v396"] .reply.me .reply-edit');
+    await page.fill('#diaryToday [data-eid="d_v396"] .reply-edit-form input', "超幸福");
+    await page.click('#diaryToday [data-eid="d_v396"] .reply-edit-form button[type="submit"]');
+    await page.waitForTimeout(250);
+    const editedTxt = await page.textContent('#diaryToday [data-eid="d_v396"] .reply.me .reply-t');
+    await page.$eval('#diaryToday [data-eid="d_v396"] [data-replyswipe]', (b) => b.click());
+    await page.waitForTimeout(250);
+    const toastUndo = await page.textContent("#toast .toast-act");
+    const afterDelCount = await page.evaluate(() => store.replies.filter((r) => r.entry === "d_v396").length);
+    await page.click("#toast .toast-act");
+    await page.waitForTimeout(250);
+    const restoredTxt = await page.textContent('#diaryToday [data-eid="d_v396"] .reply.me .reply-t');
+    editedTxt.includes("超幸福") && editedTxt.includes("已編輯") && toastUndo === "復原" && afterDelCount === 0 && restoredTxt.includes("超幸福")
+      ? ok("v396 #3 日記留言可修改內容，刪除後可一鍵復原")
+      : fail(`留言編輯或復原異常：${JSON.stringify({ editedTxt, toastUndo, afterDelCount, restoredTxt })}`);
+
+    // #7 防誤觸左右滑換頁：斜滑與在心情列橫滑都不換頁（不支援模擬觸控的瀏覽器就略過）
+    const swipeCheck = await page.evaluate(async () => {
+      try {
+        const runSwipe = async (el, sx, sy, ex, ey, id) => {
+          const mk = (type, x, y) =>
+            new TouchEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              touches: type === "touchend" ? [] : [new Touch({ identifier: id, target: el, clientX: x, clientY: y })],
+              changedTouches: [new Touch({ identifier: id, target: el, clientX: x, clientY: y })],
+            });
+          el.dispatchEvent(mk("touchstart", sx, sy));
+          el.dispatchEvent(mk("touchmove", ex, ey));
+          el.dispatchEvent(mk("touchend", ex, ey));
+          await new Promise((r) => setTimeout(r, 250));
+          return document.querySelector(".wrap>section.current")?.id;
+        };
+        const diag = await runSwipe(document.querySelector("#quests .photo-card"), 250, 320, 180, 260, 11);
+        const chip = await runSwipe(document.querySelector("#moodChips"), 300, 400, 150, 400, 12);
+        return { diag, chip };
+      } catch (e) {
+        return { skip: true };
+      }
+    });
+    if (swipeCheck.skip) ok("v396 #7 （這個瀏覽器不能模擬觸控，略過斜滑防誤觸測試）");
+    else
+      swipeCheck.diag === "quests" && swipeCheck.chip === "quests"
+        ? ok("v396 #7 斜向滑動與橫滑心情列不會誤觸換頁")
+        : fail(`防誤觸滑動失敗：${JSON.stringify(swipeCheck)}`);
+
+    // #5 約會加一站快捷常用時間 + 編輯站待多久快捷按鈕
+    await go(page, "wishes");
+    await page.click('[data-did="d_v396d"] [data-addopen]');
+    await page.click('[data-did="d_v396d"] [data-qt="14:00"]');
+    const pickedTime = await page.evaluate(() => ({
+      val: document.querySelector('[data-did="d_v396d"] .stop-add [name=t]')?.value,
+      pressed: document.querySelector('[data-did="d_v396d"] [data-qt="14:00"]')?.getAttribute("aria-pressed"),
+    }));
+    await page.fill('[data-did="d_v396d"] .stop-add [name=x]', "逛展覽");
+    await page.click('[data-did="d_v396d"] .stop-add button[type="submit"]');
+    await page.waitForTimeout(250);
+    await page.click('[data-did="d_v396d"] .tl li:nth-child(2) [data-open]');
+    await page.click('[data-did="d_v396d"] .tl li:nth-child(2) [data-sedit]');
+    await page.click('[data-did="d_v396d"] [data-qstay="60"]');
+    const stayHour = await page.inputValue('[data-did="d_v396d"] [data-dur="stay"][data-unit="h"]');
+    await page.click('[data-did="d_v396d"] .stop-editor button[type="submit"]');
+    await page.waitForTimeout(250);
+    const stopStay = await page.evaluate(() => store.dates.find((d) => d.id === "d_v396d")?.stops?.[1]?.stay);
+    pickedTime.val === "14:00" && pickedTime.pressed === "true" && stayHour === "1" && stopStay === 60
+      ? ok("v396 #5 約會加一站常用時間與編輯待多久快選鈕正常")
+      : fail(`約會快選異常：${JSON.stringify({ pickedTime, stayHour, stopStay })}`);
+
+    // #8 離線寫入顯示已暫存筆數與重試按鈕，連線後明確通知已同步給對方
+    await ctx.setOffline(true);
+    await page.evaluate(() => {
+      window.__fakeOff = true;
+      Object.defineProperty(navigator, "onLine", { configurable: true, get: () => !window.__fakeOff });
+      window.dispatchEvent(new Event("offline"));
+      commit(xRef("wishes", "off_v396").set({ text: "離線心願", by: "寒冰", at: new Date().toISOString() }));
+    });
+    await page.waitForTimeout(150);
+    const offBar = await page.evaluate(() => ({
+      hidden: document.getElementById("offlineBar")?.hidden,
+      txt: document.getElementById("offlineBarText")?.textContent || "",
+      hasRetry: !!document.getElementById("offlineRetry"),
+    }));
+    await ctx.setOffline(false);
+    await page.evaluate(() => {
+      window.__fakeOff = false;
+      window.dispatchEvent(new Event("online"));
+      delete navigator.onLine;
+    });
+    await page.waitForTimeout(250);
+    const onToast = await page.textContent("#toast");
+    !offBar.hidden && offBar.txt.includes("已暫存 1 筆") && offBar.hasRetry && onToast.includes("同步給對方")
+      ? ok("v396 #8 離線暫存筆數提示、重試鈕與連回網路同步通知正常")
+      : fail(`離線同步提示異常：${JSON.stringify({ offBar, onToast })}`);
+
+    // #9 推播類別自訂開關 + 點通知直達日記或照片大圖
+    await go(page, "tools");
+    await page.click("#pushBox > summary");
+    await page.waitForSelector('#pushCats [data-pcat="photo"]');
+    const catCount = await page.locator("#pushCats [data-pcat]").count();
+    await page.click('#pushCats [data-pcat="photo"]');
+    await page.waitForTimeout(250);
+    const muteChk = await page.evaluate(() => ({
+      pressed: document.querySelector('#pushCats [data-pcat="photo"]')?.getAttribute("aria-pressed"),
+      muted: mutedCatsOf(myName()),
+      tagCat: pushCatOf("photo-2026-12-06"),
+    }));
+    await page.evaluate(() => openFor("entry:d_v396"));
+    await page.waitForTimeout(250);
+    const entryJump = await page.evaluate(() => ({
+      view: document.querySelector(".wrap>section.current")?.id,
+      flashed: !!document.querySelector('#diaryToday [data-eid="d_v396"].flash'),
+    }));
+    await page.evaluate(() => openFor(`photo:${key(today())}_寒冰`));
+    await page.waitForSelector("#lightbox:not([hidden])");
+    const lbOpen = await page.evaluate(() => !document.getElementById("lightbox").hidden);
+    await page.evaluate(() => closePhotoNow());
+    catCount === 6 &&
+    muteChk.pressed === "false" &&
+    muteChk.muted.includes("photo") &&
+    muteChk.tagCat === "photo" &&
+    entryJump.view === "quests" &&
+    entryJump.flashed &&
+    lbOpen
+      ? ok("v396 #9 推播類別開關與點通知直達特定日記／照片大圖正常")
+      : fail(`推播分類或直達異常：${JSON.stringify({ catCount, muteChk, entryJump, lbOpen })}`);
+
+    if (errors.length) fail("v396 測試有程式錯誤：" + errors.join(" | "));
+    await ctx.close();
+  }
+}

@@ -221,7 +221,7 @@ function bindSeg(id, store_, get, apply) {
         lsSet(store_, b.dataset.v);
         sliderTick();
         paint();
-        renderChart();
+        if (id === "hRange") renderChart();
       }),
   );
   paint();
@@ -300,25 +300,19 @@ $("segEve")
   .querySelectorAll("button")
   .forEach(
     (b) =>
-      (b.onclick = async () => {
-        const me = myName(),
-          v = b.dataset.v,
-          old = store.prefs.find((x) => x.id === me),
-          before = old ? { ...old } : null;
-        if (!db) return toast("要先連上雲端才能設定");
-        if (old) old.eve = v;
-        else store.prefs.push({ id: me, eve: v });
-        paintEve();
-        sliderTick();
-        try {
-          await commit(xRef("prefs", me).set({ eve: v, by: me, at: nowIso() }, { merge: true }));
-          toast(v === "off" ? "晚上不提醒了" : `晚上 ${v}:00 還沒寫就提醒你`);
-        } catch (e) {
-          store.prefs = store.prefs.filter((x) => x.id !== me);
-          if (before) store.prefs.push(before);
-          paintEve();
-          toast(NOSAVE);
-        }
+      (b.onclick = () => {
+        const v = b.dataset.v;
+        savePref(
+          { eve: v },
+          {
+            requireDb: true,
+            onChange: () => {
+              paintEve();
+              sliderTick();
+            },
+            okMsg: v === "off" ? "晚上不提醒了" : `晚上 ${v}:00 還沒寫就提醒你`,
+          },
+        );
       }),
   );
 // 測試震動：按下去直接震，並顯示是卡在瀏覽器還是手機設定
@@ -488,27 +482,11 @@ function restoreScroll(id) {
 }
 let pendingCalTarget = "";
 let pendingNavTarget = "";
-function flashEl(el) {
-  if (!el) return;
-  el.scrollIntoView({ block: "center", behavior: "smooth" });
-  el.classList.remove("flash");
-  void el.offsetWidth;
-  el.classList.add("flash");
-}
 function focusCalTarget(d) {
   if (view !== "calendar" || calDay !== d) return;
   document.documentElement.classList.remove("no-anchor");
   renderCalendar();
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const box = $("calDetail");
-      if (!box) return;
-      box.scrollIntoView({ block: "start", behavior: "smooth" });
-      box.classList.remove("flash");
-      void box.offsetWidth;
-      box.classList.add("flash");
-    }),
-  );
+  requestAnimationFrame(() => requestAnimationFrame(() => flashEl($("calDetail"), "start")));
 }
 // 點日記／照片推播通知時直接跳到那一篇日記或打開那張大圖
 async function focusNavTarget(target) {
@@ -602,15 +580,7 @@ function openFor(id, noScroll) {
     letScroll();
     // 指定某一天：捲到那天的日記和照片，並閃一下讓人知道在哪
     scrollTo(0, 0);
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const box = $("calDetail");
-        box.scrollIntoView({ block: "start", behavior: "smooth" });
-        box.classList.remove("flash");
-        void box.offsetWidth;
-        box.classList.add("flash");
-      }),
-    );
+    requestAnimationFrame(() => requestAnimationFrame(() => flashEl($("calDetail"), "start")));
     return;
   }
   if (el === sec) restoreScroll(sec.id);

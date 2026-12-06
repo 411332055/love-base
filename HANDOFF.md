@@ -5,7 +5,7 @@
 
 **暗號不在這份文件裡，也不可以寫進這個 repo 的任何檔案。** 這個 repo 是公開的，暗號是資料唯一的門鎖。
 
-## 零、目前狀態（2026-12-03，v398；接手先看這段）
+## 零、目前狀態（2026-12-03，v399；接手先看這段）
 
 **一句話**：兩個人（寒冰 Android、夏夏 iPhone）都把網站加到主畫面當 App 用，每天寫日記、傳照片、抽題、排約會、互相「想你」；資料在 Firestore，網站在 GitHub Pages。最近幾十版都在磨「美術」和「流暢度」。
 
@@ -25,7 +25,7 @@
 | 照片背景讀完、張數 | `bgLoadPhotos()`（一天最多整個讀一次）、`phCountNow()`、`lbSyncList()`、`love-base-ph-count` | v350～v354 |
 | 「有新版」／「更新好了」吊牌 | `showUpdateBar()`、`showUpdatedBar()`、`news.json`（每版寫一句） | v346～v349 |
 | 小角色到處都戴配件和節日裝扮 | `face()` 沒給 deco 就用 `avDeco()`、`avatar()` 也是小角色（`.av-mini`） | v355 |
-| 測試 | `tools/test/harness.mjs`（共用環境）、`browser-test.mjs`、`audit.mjs`、`snap.mjs`；假 Firebase 跟真的一樣先給快取再給雲端確認 | v352～v359 |
+| 測試 | `tools/test/harness.mjs`（共用環境）、`browser-test.mjs`＋`tools/test/suites/01~04`（模組化瀏覽器測試，支援關鍵字單跑）、`audit.mjs`、`snap.mjs`；假 Firebase 跟真的一樣先給快取再給雲端確認 | v352～v399 |
 
 **使用者正在用的設定**：寒冰的手機加到主畫面（Samsung Chrome），夏夏 iPhone 加到主畫面。三個 Apps Script 專案（見第二節）。GitHub Actions：`check.yml`（每次推送）、`remind.yml`（由 Apps Script 準時呼叫）。
 
