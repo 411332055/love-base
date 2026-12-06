@@ -1796,6 +1796,7 @@ for (const [theme, width] of [
   await page.waitForTimeout(450);
   const jumpedDayOk = await page.evaluate(() => !document.getElementById("dayPop").hidden);
   await page.evaluate(() => closePop());
+  await page.waitForTimeout(400);
   wallSelOk && lbDateBtnOk && jumpedDayOk
     ? ok("v393 #5 #6 照片牆可按月份跳轉，看大圖點日期可直接跳那天的回憶")
     : fail(`照片牆／大圖日期跳轉不對：wallSel=${wallSelOk}, lbBtn=${lbDateBtnOk}, dayPop=${jumpedDayOk}`);
@@ -1826,6 +1827,7 @@ for (const [theme, width] of [
     };
   });
   await page.evaluate(() => closePop());
+  await page.waitForTimeout(300);
   hugCount >= 8 &&
   giftCheck.budget.includes("880") &&
   giftCheck.href.includes("shopee.tw/test-candle") &&
