@@ -1,6 +1,7 @@
 /* ===== 日記卡片、列表與表單 ===== */
 let justIn = null; // 剛寫好的日記 { id, popped }：畫出來時彈一下
 let diaryPending = [];
+let entryMenuOpen = "";
 function diaryCard(e, where, n) {
   const me = myName(),
     totalLen = [e.mood, e.food, e.funny, e.say, e.s1, e.s2].map((v) => String(v || "")).join("").length,
@@ -12,12 +13,13 @@ function diaryCard(e, where, n) {
       (isLong ? " is-long" : "") +
       (justIn && !justIn.popped && justIn.id === e.id && where === "today" ? " just-in" : ""),
     star = e.happy ? `${ico("star")}${esc(e.happy)}/10` : "";
-  // 編輯、刪除收在右上角的「⋯」裡（跟約會卡一樣），按了才在標題下面展開
+  // 編輯、刪除收在右上角的「⋯」裡（跟約會卡一樣），按了才在標題下面展開；記在 entryMenuOpen 避免同步重畫時自己收起來
   const faved = isFav("d", e.id),
+    menuOpen = entryMenuOpen === e.id,
     favBtn = `<button type="button" class="fav-btn${faved ? " on" : ""}" data-fav="d" data-favid="${esc(e.id)}" aria-pressed="${faved}" aria-label="${faved ? "取消珍藏這篇日記" : "珍藏這篇日記"}">${ico("bookmark")}</button>`,
-    more = `<button type="button" class="dc-more" data-emore aria-label="更多" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button>`,
+    more = `<button type="button" class="dc-more" data-emore aria-label="更多" aria-expanded="${menuOpen}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button>`,
     menu =
-      `<div class="dc-menu entry-menu" hidden>${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">${ico("pencil")}編輯</button>` : ""}` +
+      `<div class="dc-menu entry-menu"${menuOpen ? "" : " hidden"}>${!e.by || e.by === me ? `<button class="btn ghost edit" type="button" data-id="${esc(e.id)}">${ico("pencil")}編輯</button>` : ""}` +
       `<button class="btn ghost del" type="button" data-id="${esc(e.id)}">刪除</button></div>`;
   const head = n
     ? `<header><b>我們的第 ${n} 篇日記</b><span class="eh-r">${esc(shortDate(e.date))}${star ? " · " + star : ""}${favBtn}${more}</span></header><div>${byChip(e.by)}</div>`
@@ -169,6 +171,7 @@ document.addEventListener("click", (ev) => {
   $("dSearch").scrollIntoView({ behavior: "smooth", block: "center" });
 });
 async function delEntry(id) {
+  if (entryMenuOpen === id) entryMenuOpen = "";
   const item = entries.find((e) => e.id === id);
   if (!item) return;
   if (editId === id) endEdit();
@@ -265,6 +268,7 @@ function resetDiaryFields() {
   syncYestBtn();
 }
 function startEdit(id) {
+  if (entryMenuOpen === id) entryMenuOpen = "";
   const e = entries.find((x) => x.id === id);
   if (!e) return;
   editId = id;

@@ -354,10 +354,14 @@ document.addEventListener("click", (ev) => {
   }
   const em = ev.target.closest("[data-emore]");
   if (em) {
-    const m = em.closest(".entry")?.querySelector(".entry-menu");
+    const ent = em.closest(".entry"),
+      m = ent?.querySelector(".entry-menu"),
+      eid = ent?.dataset.eid || "";
     if (m) {
-      m.hidden = !m.hidden;
-      em.setAttribute("aria-expanded", String(!m.hidden));
+      const open = m.hidden;
+      m.hidden = !open;
+      em.setAttribute("aria-expanded", String(open));
+      entryMenuOpen = open ? eid : entryMenuOpen === eid ? "" : entryMenuOpen;
     }
     return;
   }

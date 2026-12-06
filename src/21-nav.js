@@ -437,7 +437,10 @@ function setView(id) {
   if (!sec || sec.hidden || !CATS.some((c) => c.secs.includes(id))) id = "today";
   if (booted && id !== view) sliderTick();
   const changed = id !== view;
-  if (booted && changed && view) scrollPos[view] = scrollY;
+  if (booted && changed && view) {
+    scrollPos[view] = scrollY;
+    entryMenuOpen = "";
+  }
   // 換頁方向：往右邊的分頁走，內容從右邊滑進來；往左就從左邊
   if (booted && changed && view) {
     const order = CATS.flatMap((x) => x.secs);

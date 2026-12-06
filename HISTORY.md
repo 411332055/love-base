@@ -432,3 +432,7 @@
   4. **#7 左右滑換頁防誤觸**（`src/21-nav.js`）：提高水平判斷門檻（`SWIPE_LOCK_X`／`SWIPE_RATIO`）並將 `.mood-chips`、`.sa-times`、`.se-stays`、`.stop-add`、`.stop-editor`、`.push-cats` 等納入保護，斜滑捲動或橫滑列不再誤換頁。
   5. **#8 離線暫存筆數、重試連線與同步通知**（`index.html`、`src/02-celebrate.js`、`src/13-presence.js`、`src/22b-book-sync-hug.js`、`style.css`）：`offlineQueued` 追蹤離線期間寫入筆數，橫幅顯示「已暫存 N 筆」＋「重試連線」鈕，連回網路時明確通知暫存資料已同步給對方。
   6. **#9 推播通知類別自訂與點通知直達**（`index.html`、`src/23-push.js`、`src/14-diary.js`、`src/15-voice.js`、`src/07-lightbox.js`、`src/21-nav.js`、`src/25-firebase.js`）：設定頁新增 6 類推播開關（`PUSH_CATS`，存在 `prefs.mute` 並在 `sendPush()` 過濾）；通知連結改帶 `#entry:id`／`#photo:id`，點開通知直接捲動閃亮該篇日記或打開該張照片大圖。
+
+### v397（2026-12-06）修好日記「⋯」選單同步時自動收合
+- **原因**：日記卡片「⋯」選單（`.entry-menu`）展開狀態原本只留在畫面上，送出日記或背景同步重畫時會自己縮回去，也導致 iPhone WebKit 自動測試偶爾點不到編輯。
+- **改了什麼**（`src/14-diary.js`、`src/21b-replies-nudges.js`、`src/21-nav.js`）：新增 `entryMenuOpen` 記住目前打開「⋯」的那篇日記 id，同步重畫時維持展開；點編輯、刪除或切換分頁時自動清掉。
