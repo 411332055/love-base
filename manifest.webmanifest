@@ -8,35 +8,35 @@
   "background_color": "#0d0811",
   "theme_color": "#0d0811",
   "icons": [
-    { "src": "icon-192.png?v=402", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png?v=402", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable.png?v=402", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon-mono.png?v=402", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+    { "src": "icon-192.png?v=403", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png?v=403", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png?v=403", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-mono.png?v=403", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
   ],
   "shortcuts": [
     {
       "name": "寫今天日記",
       "short_name": "日記",
       "url": "./#quests",
-      "icons": [{ "src": "icons/s-notebook.png?v=402", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "icons/s-notebook.png?v=403", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "今日隨機抽題",
       "short_name": "抽題",
       "url": "./#draw",
-      "icons": [{ "src": "icons/s-dice.png?v=402", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "icons/s-dice.png?v=403", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "約會",
       "short_name": "約會",
       "url": "./#wishes",
-      "icons": [{ "src": "icons/s-calendar.png?v=402", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "icons/s-calendar.png?v=403", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "生活照片牆",
       "short_name": "照片牆",
       "url": "./#photos",
-      "icons": [{ "src": "icons/s-camera.png?v=402", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "icons/s-camera.png?v=403", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

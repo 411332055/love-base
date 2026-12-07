@@ -1,8 +1,24 @@
 // ===== 照片輪播 =====
-// 照片牆按 ▷：照現在的篩選，從最舊播到最新（像在看我們的故事）；每張 4.6 秒，照片淡入淡出加慢慢放大
-// 點畫面暫停／繼續，左右滑換張，✕ 或返回鍵結束；會先載好下一張的大圖
-const SHOW_MS = 4600;
+// 照片牆按 ▷：照現在的篩選，從最舊播到最新（像在看我們的故事）；可切換播放速度（慢／中／快），照片淡入淡出加慢慢放大
+// 點畫面暫停／繼續（留在同一張），左右滑換張，下方可開大圖或看那天，✕ 或返回鍵結束；會先載好下一張的大圖
+const SHOW_SPEEDS = [
+  { id: "slow", label: "慢", ms: 7000 },
+  { id: "mid", label: "中", ms: 4600 },
+  { id: "fast", label: "快", ms: 2800 },
+];
+const SHOW_SPEED_KEY = "love-base-show-speed";
 let show = null;
+function showSpeedObj() {
+  const id = lsGet(SHOW_SPEED_KEY);
+  return SHOW_SPEEDS.find((x) => x.id === id) || SHOW_SPEEDS[1];
+}
+function syncShowSpeed() {
+  const sp = showSpeedObj(),
+    w = $("slideshow"),
+    b = $("showSpeed");
+  if (w) w.style.setProperty("--dur", sp.ms + "ms");
+  if (b) b.textContent = "速度：" + sp.label;
+}
 function startShow(list) {
   if (!list.length) {
     toast("還沒有照片可以播");
@@ -16,7 +32,7 @@ function startShow(list) {
   $("showStage").innerHTML = "";
   document.documentElement.classList.add("lb-lock");
   history.pushState({ show: 1 }, "", location.hash);
-  w.style.setProperty("--dur", SHOW_MS + "ms");
+  syncShowSpeed();
   showGo(0);
 }
 function stopShow() {
@@ -81,18 +97,27 @@ async function showGo(i) {
   bar.classList.remove("run");
   void bar.offsetWidth;
   bar.classList.add("run");
+  $("showOpenDay").hidden = !isDay(p.date);
+  const ms = showSpeedObj().ms;
   s.start = Date.now();
-  s.left = SHOW_MS;
-  if (!s.paused) s.t = setTimeout(() => showGo(s.i + 1), SHOW_MS);
+  s.left = ms;
+  if (!s.paused) s.t = setTimeout(() => showGo(s.i + 1), ms);
 }
 function showToggle() {
   if (!show) return;
-  show.paused = !show.paused;
+  clearTimeout(show.t);
+  if (!show.paused) {
+    show.left = Math.max(300, show.left - (Date.now() - show.start));
+    show.paused = true;
+  } else {
+    show.paused = false;
+    show.start = Date.now();
+    const s = show;
+    s.t = setTimeout(() => showGo(s.i + 1), Math.max(300, s.left));
+  }
   $("slideshow").classList.toggle("paused", show.paused);
   $("showPaused").hidden = !show.paused;
   haptic(12);
-  clearTimeout(show.t);
-  if (!show.paused) showGo(show.i + 1);
 }
 document.addEventListener("click", (ev) => {
   const yb = ev.target.closest("[data-recapy]");
@@ -154,6 +179,48 @@ $("phPlay").onclick = async () => {
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.at).localeCompare(String(b.at)));
   startShow(list);
 };
+function closeShowForAction() {
+  const fromShow = !!(history.state && history.state.show);
+  stopShow();
+  if (fromShow) history.replaceState(null, "", location.hash);
+}
+$("showSpeed").onclick = (e) => {
+  e.stopPropagation();
+  const idx = SHOW_SPEEDS.findIndex((x) => x.id === showSpeedObj().id),
+    next = SHOW_SPEEDS[(idx + 1) % SHOW_SPEEDS.length];
+  lsSet(SHOW_SPEED_KEY, next.id);
+  sliderTick();
+  syncShowSpeed();
+  if (show) {
+    const bar = $("showBar");
+    bar.classList.remove("run");
+    void bar.offsetWidth;
+    bar.classList.add("run");
+    show.left = next.ms;
+    show.start = Date.now();
+    clearTimeout(show.t);
+    if (!show.paused) {
+      const s = show;
+      s.t = setTimeout(() => showGo(s.i + 1), next.ms);
+    }
+  }
+  toast(`播放速度：${next.label}`, 1400);
+};
+$("showOpenLb").onclick = (e) => {
+  e.stopPropagation();
+  if (!show) return;
+  const p = show.list[show.i],
+    ids = show.list.map((x) => x.id);
+  closeShowForAction();
+  if (p) openPhoto(p.id, ids);
+};
+$("showOpenDay").onclick = (e) => {
+  e.stopPropagation();
+  if (!show) return;
+  const d = show.list[show.i]?.date;
+  closeShowForAction();
+  if (isDay(d)) openDay(d);
+};
 $("showClose").onclick = (e) => {
   e.stopPropagation();
   stopShowByUser();
@@ -180,7 +247,7 @@ $("showClose").onclick = (e) => {
     }
   };
   const down = (x, y, ev) => {
-    if (ev.target.closest(".show-btn")) return;
+    if (ev.target.closest(".show-btn,.show-ctrl")) return;
     x0 = x;
     y0 = y;
     t0 = Date.now();
@@ -210,7 +277,7 @@ $("showClose").onclick = (e) => {
   };
   w.addEventListener("touchstart", (e) => down(e.touches[0].clientX, e.touches[0].clientY, e), { passive: true });
   w.addEventListener("touchend", (e) => {
-    if (e.target.closest(".show-btn")) return;
+    if (e.target.closest(".show-btn,.show-ctrl")) return;
     e.preventDefault();
     up(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
   });
@@ -220,7 +287,7 @@ $("showClose").onclick = (e) => {
     hold(false);
   });
   w.addEventListener("mousedown", (e) => !e.button && down(e.clientX, e.clientY, e));
-  w.addEventListener("mouseup", (e) => !e.target.closest(".show-btn") && up(e.clientX, e.clientY));
+  w.addEventListener("mouseup", (e) => !e.target.closest(".show-btn,.show-ctrl") && up(e.clientX, e.clientY));
   document.addEventListener("keydown", (e) => {
     if (!show) return;
     if (e.key === "Escape") stopShowByUser();

@@ -1,4 +1,6 @@
 /* ===== 回憶月曆與回顧 ===== */
+let calFilter = "";
+const CAL_FILTER_LABEL = { diary: "日記", photo: "照片", task: "一起完成", plan: "約會", miss: "想你" };
 function renderCalendar() {
   loadCalPhotos(calMonth);
   $("diaryN").textContent = `${entries.length} 篇`;
@@ -68,7 +70,9 @@ function renderCalendar() {
     });
   $("calGrid").classList.toggle("happy", happyMode);
   $("calGrid").parentElement.classList.toggle("happy-mode", happyMode);
-  let h = "<span></span>".repeat(offset);
+  const fOn = !happyMode && !!calFilter;
+  let h = "<span></span>".repeat(offset),
+    fHits = 0;
   for (let d = 1; d <= count; d++) {
     const k = calMonth + "-" + pad(d),
       hv = hp.get(k),
@@ -80,6 +84,8 @@ function renderCalendar() {
       [datesOn(k).length > 0, "plan", "約會"],
       [missMap.has(k), "miss", "想你"],
     ].filter((x) => x[0]);
+    const hit = !fOn || marks.some((x) => x[1] === calFilter);
+    if (fOn && hit) fHits++;
     const sp = calSpecial(k),
       isToday = k === tk,
       both = isToday && together.has(k),
@@ -93,7 +99,7 @@ function renderCalendar() {
         : "";
     h +=
       `<button type="button" data-d="${k}" class="${marks.length ? "has" : ""} ${isToday ? "today" : ""}` +
-      `${both ? " both" : ""}${half ? " half" : ""}${!isToday && together.has(k) ? " tg" : ""}${sp ? " special" : ""}" aria-pressed="${k === calDay}"` +
+      `${both ? " both" : ""}${half ? " half" : ""}${!isToday && together.has(k) ? " tg" : ""}${sp ? " special" : ""}${fOn ? (hit ? " cf-hit" : " cf-dim") : ""}" aria-pressed="${k === calDay}"` +
       ` aria-label="${isToday ? "今天，" : ""}${m} 月 ${d} 日${halfText}${sp ? "，" + esc(sp.text) : ""}` +
       `${marks.length ? "，有" + marks.map((x) => x[2]).join("、") : ""}" ${sp ? `title="${esc(sp.text)}"` : ""}` +
       `${k > tk && !datesOn(k).length ? ' data-later=""' : ""}` +
@@ -102,6 +108,20 @@ function renderCalendar() {
       // 兩個人都完成的日子整格填滿粉紅（不畫愛心），點點照常畫，跟下面的圖例對得上
       `<span class="dots">${marks.map((x) => `<i class="d-${x[1]}"></i>`).join("")}</span>` +
       `</button>`;
+  }
+  const leg = $("calLegend"),
+    fstat = $("calFilterStat");
+  if (leg)
+    leg
+      .querySelectorAll("[data-cf]")
+      .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cf === calFilter)));
+  if (fstat) {
+    fstat.hidden = !fOn;
+    fstat.textContent = fOn
+      ? fHits
+        ? `這個月有 ${fHits} 天有${CAL_FILTER_LABEL[calFilter]}`
+        : `這個月還沒有${CAL_FILTER_LABEL[calFilter]}紀錄`
+      : "";
   }
   $("calGrid").innerHTML = h;
   $("calGrid")
@@ -231,6 +251,14 @@ bindSeg(
 );
 $("calPrev").onclick = () => shiftCal(-1);
 $("calNext").onclick = () => shiftCal(1);
+$("calLegend")?.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-cf]");
+  if (!b) return;
+  const k = b.dataset.cf;
+  calFilter = k && calFilter === k ? "" : k;
+  sliderTick();
+  renderCalendar();
+});
 // 在月曆格子上左右滑：換上／下個月（月曆跟著手指滑，放開滑出去、新的一個月從另一邊滑進來）
 (() => {
   const g = $("calGrid");

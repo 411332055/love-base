@@ -1,19 +1,47 @@
 /* ===== 自訂題庫、時光膠囊、回顧、浮動卡片與月曆工具 ===== */
 // 自訂題庫和任務
 function renderCustom() {
-  const box = $("customList"),
-    items = store.custom
-      .filter((c) => c.kind === "q")
-      .sort(byAt)
-      .reverse();
+  const box = $("customList");
+  if (!box || box.querySelector(".inline-edit")) return;
+  const items = store.custom
+    .filter((c) => c.kind === "q")
+    .sort(byAt)
+    .reverse();
   box.innerHTML = items
     .map(
       (c) =>
         `<div class="citem"><span>${ico("message")}${esc(c.text)}</span>` +
-        `<button class="btn ghost del" type="button" data-id="${esc(c.id)}">刪除</button></div>`,
+        `<div class="citem-acts"><button class="btn ghost" type="button" data-cqedit="${esc(c.id)}" aria-label="修改題目">修改</button>` +
+        `<button class="btn ghost del" type="button" data-id="${esc(c.id)}">刪除</button></div></div>`,
     )
     .join("");
   armDelete(box, "custom");
+  box.querySelectorAll("[data-cqedit]").forEach((b) => {
+    b.onclick = () => {
+      const c = store.custom.find((x) => x.id === b.dataset.cqedit),
+        row = b.closest(".citem");
+      if (!c || !row) return;
+      box.querySelectorAll(".inline-edit").forEach((f) => f.remove());
+      openInlineEdit({
+        max: 100,
+        label: "修改自訂題目",
+        value: c.text,
+        mount: (f) => row.append(f),
+        onCancel: (f) => {
+          f.remove();
+          renderCustom();
+        },
+        onSave: (text, f) => {
+          f.remove();
+          if (text !== c.text) {
+            updDoc("custom", c.id, { text });
+            haptic(12);
+            toast("題目改好了");
+          } else renderCustom();
+        },
+      });
+    };
+  });
 }
 bindForm(
   "cqForm",
@@ -32,6 +60,7 @@ bindForm(
 // 拆過的膠囊（存在這台手機）；第一次用這個功能時，以前看過的都算拆過了
 const CAP_UNWRAP_KEY = "love-base-cap-unwrap",
   capJustOpen = new Set();
+let capDateEditId = "";
 function capUnwrapped() {
   if (lsGet(CAP_UNWRAP_KEY) == null) lsSet(CAP_UNWRAP_KEY, JSON.stringify(seenCaps()));
   return new Set(lsJson(CAP_UNWRAP_KEY, []));
@@ -39,6 +68,7 @@ function capUnwrapped() {
 function renderCapsules() {
   const box = $("capList"),
     tk = key(today());
+  if (!box || box.querySelector(".cap-date-edit")) return;
   if ($("capN")) $("capN").textContent = store.capsules.length ? `${store.capsules.length} 顆` : "";
   syncCapChips();
   if (!store.capsules.length) {
@@ -117,24 +147,78 @@ function renderCapsules() {
     .filter((c) => c.openDate <= tk && !freshIds.has(c.id))
     .sort((a, b) => b.openDate.localeCompare(a.openDate));
   const sealed = store.capsules.filter((c) => c.openDate > tk).sort((a, b) => a.openDate.localeCompare(b.openDate));
-  // 已經打開的像一封信；封存中的只看得到鎖頭、倒數和打開的日子
+  if (capDateEditId && !sealed.some((c) => c.id === capDateEditId && c.by === myName())) capDateEditId = "";
+  const minOpenDate = key(addDays(today(), 1));
+  // 已經打開的像一封信；封存中的只看得到鎖頭、倒數和打開的日子（寫信的人可調整打開日期）
   box.innerHTML =
     (sealed.length ? `<h4 class="rv-month">封存中 · ${sealed.length} 顆</h4>` : "") +
     sealed
       .map((c) => {
         const left = Math.round((fromKey(c.openDate) - today()) / 864e5),
           total = Math.max(1, Math.round((fromKey(c.openDate) - fromKey(dayOf(c.at))) / 864e5)),
-          pct = Math.max(4, Math.min(98, Math.round(((total - left) / total) * 100)));
+          pct = Math.max(4, Math.min(98, Math.round(((total - left) / total) * 100))),
+          mine = c.by === myName(),
+          editing = mine && capDateEditId === c.id;
         return (
           `<article class="cap-sealed"><i class="set-ic" style="--ic:#30b0c7">${ico("lock")}</i>` +
           `<div class="cap-info"><b>還有 <span class="num">${left}</span> 天</b><small>${ymd(c.openDate)} 打開${c.hasPh ? ` · 附 ${c.hasPh} 張照片` : ""}</small><small>${esc(nameOf(c.by))}寫於 ${esc(ymd(dayOf(c.at)))}</small>` +
-          `<div class="cap-bar" aria-hidden="true"><i style="width:${pct}%"></i></div></div>${del(c)}</article>`
+          `<div class="cap-bar" aria-hidden="true"><i style="width:${pct}%"></i></div></div>` +
+          `<div class="cap-sealed-acts">${mine ? `<button type="button" class="btn ghost small" data-capdate="${esc(c.id)}" aria-expanded="${editing}">改日期</button>` : ""}${del(c)}</div>` +
+          (editing
+            ? `<form class="cap-date-edit" data-capdateform="${esc(c.id)}" novalidate autocomplete="off">` +
+              `<div class="chips cap-chips"><button type="button" class="chip" data-capdp="1m">一個月後</button><button type="button" class="chip" data-capdp="6m">半年後</button><button type="button" class="chip" data-capdp="1y">一年後</button><button type="button" class="chip" data-capdp="ann">下次週年</button></div>` +
+              `<div class="cap-date-row"><input type="date" value="${esc(c.openDate)}" min="${esc(minOpenDate)}" required aria-label="新的打開日期"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-capdatecancel>取消</button></div></form>`
+            : "") +
+          `</article>`
         );
       })
       .join("") +
     (opened.length ? `<h4 class="rv-month">已經打開 · ${opened.length} 顆</h4>` : "") +
     opened.map(letter).join("");
   armDelete(box, "capsules");
+  box.querySelectorAll("[data-capdate]").forEach((b) => {
+    b.onclick = () => {
+      box.querySelectorAll(".cap-date-edit").forEach((x) => x.remove());
+      capDateEditId = capDateEditId === b.dataset.capdate ? "" : b.dataset.capdate;
+      renderCapsules();
+    };
+  });
+  box.querySelectorAll("[data-capdp]").forEach((b) => {
+    b.onclick = () => {
+      const inp = b.closest("form")?.querySelector('input[type="date"]');
+      if (inp) inp.value = capPreset(b.dataset.capdp);
+      sliderTick();
+    };
+  });
+  box.querySelectorAll("[data-capdatecancel]").forEach((b) => {
+    b.onclick = () => {
+      box.querySelectorAll(".cap-date-edit").forEach((x) => x.remove());
+      capDateEditId = "";
+      renderCapsules();
+    };
+  });
+  box.querySelectorAll("[data-capdateform]").forEach((f) => {
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const cid = f.dataset.capdateform,
+        c = store.capsules.find((x) => x.id === cid),
+        nd = f.querySelector('input[type="date"]')?.value || "";
+      if (!c) return;
+      if (!isDay(nd) || nd <= key(today())) {
+        toast("打開的日期要選明天以後");
+        return;
+      }
+      f.remove();
+      capDateEditId = "";
+      if (nd === c.openDate) {
+        renderCapsules();
+        return;
+      }
+      haptic(14);
+      await updDoc("capsules", cid, { openDate: nd });
+      toast(`打開日期改成 ${ymd(nd)} 了`);
+    };
+  });
   [$("capNew"), box].forEach((wrap) => {
     wrap.querySelectorAll("[data-caplist]").forEach(
       (b) =>
@@ -888,6 +972,10 @@ $("gachaAgain").onclick = drawGacha;
 // 時光膠囊：打開時，已經到期的膠囊就算看過了（今天頁的提醒跟著消失）
 function openCapsule() {
   capJustOpen.clear();
+  capDateEditId = "";
+  $("capList")
+    ?.querySelectorAll(".cap-date-edit")
+    .forEach((x) => x.remove());
   renderCapsules();
   openPop("capPop");
   const tk = key(today()),
@@ -1133,3 +1221,230 @@ function specialOf(k) {
   }
   return null;
 }
+
+// ===== 全站統一搜尋 =====
+const GS_CATS = [
+  ["", "全部"],
+  ["diary", "日記"],
+  ["photo", "照片"],
+  ["date", "約會"],
+  ["wish", "願望"],
+  ["draw", "抽題"],
+  ["capsule", "膠囊"],
+];
+const GS_LIMIT = 40;
+let gsCat = "";
+const gsHas = (vals, q) =>
+  vals.some((v) =>
+    String(v || "")
+      .toLowerCase()
+      .includes(q),
+  );
+function gsCollect(q) {
+  const hits = [],
+    tk = key(today()),
+    repliesBy = new Map();
+  store.replies.forEach((r) => {
+    if (r.kind !== "text") return;
+    if (!repliesBy.has(r.entry)) repliesBy.set(r.entry, []);
+    repliesBy.get(r.entry).push(r.text);
+  });
+  for (const e of entries) {
+    const reps = repliesBy.get(e.id) || [];
+    if (!gsHas([e.mood, e.say, e.funny, e.food, e.s1, e.s2, e.date, shortDate(e.date), e.by, ...reps], q)) continue;
+    const body = e.say || e.mood || e.food || e.funny || e.s1 || e.s2 || reps[0] || "";
+    hits.push({
+      cat: "diary",
+      catLabel: "日記",
+      ic: "notebook",
+      sort: String(e.date || "") + String(e.at || ""),
+      title: `${nameOf(e.by)}的日記${e.mood ? " · " + e.mood : ""}`,
+      sub: body.slice(0, 90),
+      dateLabel: shortDate(e.date) || "",
+      go: () => openDay(e.date),
+    });
+  }
+  const photoHits = calAllPhotos()
+    .filter((p) => {
+      if (p.trashed || isCapPhoto(p)) return false;
+      const reps = repliesBy.get(p.id) || [];
+      return gsHas([p.cap, p.date, shortDate(p.date), p.by, ...reps], q);
+    })
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || byAt(b, a));
+  const photoIds = photoHits.map((p) => p.id);
+  for (const p of photoHits) {
+    const reps = repliesBy.get(p.id) || [];
+    hits.push({
+      cat: "photo",
+      catLabel: "照片",
+      ic: "photo",
+      thumb: p.th,
+      sort: String(p.date || "") + String(p.at || ""),
+      title: `${nameOf(p.by)}的照片`,
+      sub: (p.cap || reps[0] || "點開看大圖").slice(0, 90),
+      dateLabel: shortDate(p.date) || "",
+      go: () => openPhoto(p.id, photoIds),
+    });
+  }
+  for (const d of store.dates) {
+    const stopTexts = (d.stops || []).flatMap((st) => [st.text, st.place, st.note]);
+    if (!gsHas([d.title, d.date, mdw(d.date), ...stopTexts], q)) continue;
+    const subStops = (d.stops || [])
+      .map((st) => st.place || st.text)
+      .filter(Boolean)
+      .slice(0, 4)
+      .join(" → ");
+    hits.push({
+      cat: "date",
+      catLabel: "約會",
+      ic: "calendar",
+      sort: String(d.date || "") + String(d.at || ""),
+      title: `${d.title || "約會"}${d.done ? "（回憶）" : ""}`,
+      sub: subStops || mdw(d.date),
+      dateLabel: mdw(d.date),
+      go: () => {
+        if (d.done) openMemCard(d.id);
+        else {
+          openFor("wishes");
+          requestAnimationFrame(() => scrollToDate(d.id));
+        }
+      },
+    });
+  }
+  for (const w of store.wishes) {
+    if (!gsHas([w.text, w.by, w.doneDate, catOf(w)?.[0] || "未分類"], q)) continue;
+    hits.push({
+      cat: "wish",
+      catLabel: "願望",
+      ic: "bulb",
+      sort: String(w.doneDate || dayOf(w.at) || "") + String(w.at || ""),
+      title: w.text,
+      sub: `${nameOf(w.by)}${w.done ? ` · ${shortDate(w.doneDate)} 完成` : " · 還沒去"}`,
+      dateLabel: w.done ? shortDate(w.doneDate) || "完成" : "想做",
+      go: () => {
+        if (w.done) wishDoneOpen = true;
+        openFor("wishes");
+        renderWishes();
+        requestAnimationFrame(() => {
+          const row = document.querySelector(`#wishList [data-cat="${CSS.escape(w.id)}"]`)?.closest(".wish");
+          flashEl(row);
+        });
+      },
+    });
+  }
+  for (const r of store.rounds) {
+    const ans = pairOf(r.id);
+    if (ans.length < need()) continue;
+    if (!gsHas([r.q, ...ans.map((a) => a.text)], q)) continue;
+    const day = roundDay(r);
+    hits.push({
+      cat: "draw",
+      catLabel: "抽題",
+      ic: "dice",
+      sort: String(day || dayOf(r.at) || "") + String(r.at || ""),
+      title: r.q,
+      sub: ans
+        .map((a) => `${nameOf(a.by)}：${a.text}`)
+        .join(" / ")
+        .slice(0, 90),
+      dateLabel: isDay(day) ? shortDate(day) : "",
+      go: () => {
+        if (isDay(day)) openDay(day);
+        else {
+          openFor("draw");
+          const det = $("logList")?.closest("details");
+          if (det) det.open = true;
+        }
+      },
+    });
+  }
+  // 嚴格排除還沒到打開日期的封存膠囊，避免搜尋提前暴雷
+  for (const c of store.capsules) {
+    if (c.openDate > tk) continue;
+    const ns = c.notes && typeof c.notes === "object" ? Object.values(c.notes) : [];
+    if (!gsHas([c.text, c.by, c.openDate, ...ns], q)) continue;
+    hits.push({
+      cat: "capsule",
+      catLabel: "膠囊",
+      ic: "hourglass",
+      sort: String(c.openDate || "") + String(c.at || ""),
+      title: `${nameOf(c.by)}的時光膠囊`,
+      sub: String(c.text || "").slice(0, 90),
+      dateLabel: shortDate(c.openDate) || "",
+      go: () => openCapsule(),
+    });
+  }
+  return hits.sort((a, b) => b.sort.localeCompare(a.sort));
+}
+function renderGlobalSearch() {
+  const listEl = $("gsList"),
+    catsEl = $("gsCats"),
+    nEl = $("gsN"),
+    q = ($("gsInput")?.value || "").trim().toLowerCase();
+  if (!listEl || !catsEl || !nEl) return;
+  if (!q) {
+    nEl.textContent = "";
+    catsEl.hidden = true;
+    catsEl.innerHTML = "";
+    listEl.innerHTML = '<div class="empty">輸入關鍵字就能一次搜日記、照片、約會、願望、抽題和已開的膠囊。</div>';
+    return;
+  }
+  const all = gsCollect(q);
+  nEl.textContent = all.length ? `${all.length} 筆` : "";
+  if (!all.length) {
+    catsEl.hidden = true;
+    catsEl.innerHTML = "";
+    listEl.innerHTML = `<div class="empty">找不到「${esc(q)}」。</div>`;
+    return;
+  }
+  const count = (k) => (k ? all.filter((x) => x.cat === k).length : all.length);
+  if (gsCat && !count(gsCat)) gsCat = "";
+  catsEl.hidden = false;
+  catsEl.innerHTML = GS_CATS.filter(([k]) => !k || count(k) > 0)
+    .map(
+      ([k, label]) =>
+        `<button type="button" data-gscat="${k}" aria-pressed="${gsCat === k}">${label} ${count(k)}</button>`,
+    )
+    .join("");
+  catsEl.querySelectorAll("[data-gscat]").forEach((b) => {
+    b.onclick = () => {
+      gsCat = b.dataset.gscat;
+      sliderTick();
+      renderGlobalSearch();
+    };
+  });
+  const filtered = gsCat ? all.filter((x) => x.cat === gsCat) : all,
+    shown = filtered.slice(0, GS_LIMIT);
+  listEl.innerHTML =
+    shown
+      .map(
+        (it, i) =>
+          `<button type="button" class="gs-item" data-gsidx="${i}">` +
+          (it.thumb
+            ? `<img class="gs-th" src="${esc(it.thumb)}" alt="" loading="lazy" decoding="async">`
+            : `<span class="gs-ic">${ico(it.ic)}</span>`) +
+          `<span class="gs-body"><span class="gs-head"><span class="gs-badge">${esc(it.catLabel)}</span><b class="gs-title">${esc(it.title)}</b></span>` +
+          `${it.sub ? `<span class="gs-sub">${esc(it.sub)}</span>` : ""}</span>` +
+          `<span class="gs-right">${it.dateLabel ? `<small>${esc(it.dateLabel)}</small>` : ""}${ico("chevR")}</span></button>`,
+      )
+      .join("") +
+    (filtered.length > GS_LIMIT
+      ? `<p class="sub gs-more">還有 ${filtered.length - GS_LIMIT} 筆，多打幾個字縮小範圍</p>`
+      : "");
+  markHits(listEl, q, ".gs-title, .gs-sub");
+  listEl.querySelectorAll("[data-gsidx]").forEach((b) => {
+    b.onclick = () => {
+      const hit = shown[+b.dataset.gsidx];
+      if (!hit) return;
+      closePop("searchPop");
+      hit.go();
+    };
+  });
+}
+function openGlobalSearch() {
+  gsCat = "";
+  openPop("searchPop");
+  renderGlobalSearch();
+  requestAnimationFrame(() => $("gsInput")?.focus());
+}
+$("searchAllBtn")?.addEventListener("click", openGlobalSearch);

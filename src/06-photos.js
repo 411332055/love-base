@@ -419,6 +419,144 @@ $("phSearchBtn")?.addEventListener("click", () => {
     renderWall();
   }
 });
+// ===== 照片牆多選批次存圖／珍藏 =====
+let wallSelMode = false;
+const wallSel = new Set();
+function syncWallSelUI() {
+  const wall = $("wall"),
+    btn = $("phSelBtn"),
+    bar = $("wallSelBar");
+  if (!wall || !btn || !bar) return;
+  wall.classList.toggle("selecting", wallSelMode);
+  btn.classList.toggle("on", wallSelMode);
+  btn.setAttribute("aria-pressed", String(wallSelMode));
+  bar.hidden = !wallSelMode;
+  const shownBtns = [...wall.querySelectorAll("[data-open]")];
+  shownBtns.forEach((b) => {
+    const on = wallSelMode && wallSel.has(b.dataset.open);
+    b.classList.toggle("sel", on);
+    if (wallSelMode) b.setAttribute("aria-selected", String(on));
+    else b.removeAttribute("aria-selected");
+  });
+  if (!wallSelMode) return;
+  const shownIds = shownBtns.map((b) => b.dataset.open),
+    pickedIds = [...wallSel].filter((id) => findPhoto(id)),
+    n = pickedIds.length;
+  $("wallSelN").textContent = `已選 ${n} 張`;
+  const allOn = shownIds.length > 0 && shownIds.every((id) => wallSel.has(id));
+  $("wallSelAll").textContent = allOn ? "取消全選" : "全選";
+  $("wallSelAll").disabled = !shownIds.length;
+  const favBtn = $("wallSelFav"),
+    saveBtn = $("wallSelSave");
+  favBtn.disabled = saveBtn.disabled = n === 0;
+  const allFav = n > 0 && pickedIds.every((id) => isFav("p", id));
+  favBtn.innerHTML = ico("bookmark") + (allFav ? "取消珍藏" : "珍藏");
+  saveBtn.innerHTML = ico("download") + (n ? `存 ${n} 張` : "存圖");
+}
+function exitWallSel() {
+  if (!wallSelMode && !wallSel.size) return;
+  wallSelMode = false;
+  wallSel.clear();
+  syncWallSelUI();
+}
+$("phSelBtn")?.addEventListener("click", () => {
+  if (wallSelMode) {
+    exitWallSel();
+    return;
+  }
+  if (!photos.length) {
+    toast("還沒有照片可以選");
+    return;
+  }
+  wallSelMode = true;
+  wallSel.clear();
+  haptic(10);
+  syncWallSelUI();
+});
+$("wallSelCancel")?.addEventListener("click", exitWallSel);
+$("wallSelAll")?.addEventListener("click", () => {
+  const ids = [...($("wall")?.querySelectorAll("[data-open]") || [])].map((b) => b.dataset.open);
+  if (!ids.length) return;
+  const allOn = ids.every((id) => wallSel.has(id));
+  if (allOn) ids.forEach((id) => wallSel.delete(id));
+  else ids.forEach((id) => wallSel.add(id));
+  sliderTick();
+  syncWallSelUI();
+});
+$("wallSelFav")?.addEventListener("click", () => {
+  const ids = [...wallSel].filter((id) => findPhoto(id));
+  if (!ids.length) return;
+  const allFav = ids.every((id) => isFav("p", id)),
+    me = myName(),
+    at = nowIso(),
+    writes = [];
+  haptic(18);
+  for (const id of ids) {
+    const fid = "p_" + id;
+    if (allFav) {
+      store.favs = store.favs.filter((f) => f.id !== fid);
+      if (db) writes.push(commit(xRef("favs", fid).delete()));
+    } else if (!isFav("p", id)) {
+      const item = { id: fid, kind: "p", target: id, by: me, at };
+      store.favs = store.favs.concat([item]);
+      if (db) writes.push(commit(xRef("favs", fid).set({ kind: "p", target: id, by: me, at })));
+    }
+  }
+  if (!db) saveLocal();
+  renderAll();
+  toast(allFav ? `已取消珍藏 ${ids.length} 張` : `已珍藏 ${ids.length} 張照片`);
+  exitWallSel();
+  if (writes.length) Promise.all(writes).catch(() => toast(NOSAVE));
+});
+$("wallSelSave")?.addEventListener("click", () =>
+  busyBtn($("wallSelSave"), async () => {
+    const ids = [...wallSel].filter((id) => findPhoto(id));
+    if (!ids.length) return;
+    if (ids.length === 1) {
+      try {
+        const f = await photoFile(ids[0], true);
+        if (!f) throw new Error("no photo");
+        downloadBlob(f.name, f.blob);
+        toast("下載好了 ⬇️");
+        exitWallSel();
+      } catch (e) {
+        toast("下載不了，可以點開大圖再按「下載」試試");
+      }
+      return;
+    }
+    const files = [],
+      seq = {};
+    let miss = 0;
+    for (let i = 0; i < ids.length; i++) {
+      toast(`打包中 ${i + 1} / ${ids.length}…`, 2500);
+      try {
+        const f = await photoFile(ids[i], true);
+        if (!f) {
+          miss++;
+          continue;
+        }
+        const k = `${f.p.date || key(today())}_${f.p.by || "照片"}`;
+        seq[k] = (seq[k] || 0) + 1;
+        const ext = (f.name.split(".").pop() || "jpg").toLowerCase();
+        files.push({
+          name: `${k}_${seq[k]}.${ext}`,
+          date: isDay(f.p.date) ? f.p.date : key(today()),
+          data: new Uint8Array(await f.blob.arrayBuffer()),
+        });
+      } catch (e) {
+        miss++;
+      }
+    }
+    if (!files.length) {
+      toast("沒有下載到照片，請稍後再試");
+      return;
+    }
+    const blob = makeZip(files);
+    downloadBlob(`戀愛基地精選_${files.length}張_${key(today())}.zip`, blob);
+    toast(miss ? `下載好了 ${files.length} 張（${miss} 張失敗）⬇️` : `下載好了（${files.length} 張）⬇️`);
+    exitWallSel();
+  }),
+);
 function renderWall() {
   const w = $("wall"),
     q = ($("phSearch")?.value || "").trim().toLowerCase(),
@@ -428,6 +566,7 @@ function renderWall() {
     $("wallMore").hidden = true;
     if (sn) sn.textContent = "";
     renderWallMonthSel([]);
+    if (wallSelMode) exitWallSel();
     return;
   }
   if (photoErr === "rules") {
@@ -435,6 +574,7 @@ function renderWall() {
     $("wallMore").hidden = true;
     if (sn) sn.textContent = "";
     renderWallMonthSel([]);
+    if (wallSelMode) exitWallSel();
     return;
   }
   if (!photos.length) {
@@ -442,6 +582,7 @@ function renderWall() {
     $("wallMore").hidden = true;
     if (sn) sn.textContent = "";
     renderWallMonthSel([]);
+    if (wallSelMode) exitWallSel();
     return;
   }
   // 照片牆篩選：全部／我的／對方的／有寫一句話的／珍藏＋文字或日期搜尋
@@ -459,6 +600,10 @@ function renderWall() {
     wallHtml = "";
     $("wallMore").hidden = !photoHasMore;
     renderWallMonthSel([]);
+    if (wallSelMode) {
+      wallSel.clear();
+      syncWallSelUI();
+    }
     return;
   }
   const byDay = new Map();
@@ -485,6 +630,7 @@ function renderWall() {
   if (wallHtml === html && w.firstElementChild?.classList.contains("wall-day")) {
     $("wallMore").hidden = !photoHasMore;
     renderWallMonthSel(days);
+    if (wallSelMode) syncWallSelUI();
     return;
   }
   // 一天一組比對：沒變的日期整組留著（照片不用重新解碼，往下滑自動載入更早的照片時不會閃、不會頓），
@@ -525,6 +671,7 @@ function renderWall() {
   wallHtml = html;
   $("wallMore").hidden = !photoHasMore;
   renderWallMonthSel(days);
+  if (wallSelMode) syncWallSelUI();
 }
 
 function loadImg(file) {
@@ -682,7 +829,7 @@ document.addEventListener("pointerdown", (ev) => {
   // 只給手機觸控用：電腦上按住滑鼠不要下載
   const o = ev.pointerType !== "mouse" && ev.button === 0 && ev.target.closest("[data-open]");
   lpCancel();
-  if (!o || ev.target.closest("[data-capedit]")) return;
+  if (!o || ev.target.closest("[data-capedit]") || (wallSelMode && o.closest("#wall"))) return;
   lpXY = [ev.clientX, ev.clientY];
   lpTimer = setTimeout(async () => {
     lpTimer = 0;
@@ -734,6 +881,14 @@ document.addEventListener("click", (ev) => {
   }
   const o = ev.target.closest("[data-open]");
   if (o) {
+    if (wallSelMode && o.closest("#wall") && !ev.target.closest("[data-capedit]")) {
+      const pid = o.dataset.open;
+      if (wallSel.has(pid)) wallSel.delete(pid);
+      else wallSel.add(pid);
+      haptic(8);
+      syncWallSelUI();
+      return;
+    }
     lbOriginEl = o; // 大圖從這張縮圖的位置長出來
     const box = o.closest("#wall") || o.closest(".wall-grid,.ph-big") || o.parentElement;
     lbSrcBox = box;

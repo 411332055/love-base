@@ -172,6 +172,7 @@ function renderOpen() {
   if (!$("lightbox").hidden && lbId) safeRun(renderLbTalk);
   if (!$("memPop").hidden) safeRun(renderMemCard);
   if (!$("giftPop").hidden) safeRun(renderGifts);
+  if (!$("searchPop").hidden) safeRun(renderGlobalSearch);
 
   safeRun(renderErrDot);
   if (needRender("tools")) {
@@ -246,6 +247,7 @@ bindSearch("wSearch", renderWishes);
 bindSearch("dSearch", renderEntries);
 bindSearch("lSearch", renderLog);
 bindSearch("phSearch", renderWall);
+bindSearch("gsInput", renderGlobalSearch);
 $("filter")
   .querySelectorAll("button")
   .forEach(

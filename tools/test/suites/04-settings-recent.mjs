@@ -726,4 +726,276 @@ export async function run({ ok, fail, PAST_RIGHT }) {
     if (errors.length) fail("v401 地圖與交通測試有程式錯誤：" + errors.join(" | "));
     await ctx.close();
   }
+
+  // ===== v403：6 項完整性升級 =====
+  {
+    const now = new Date();
+    const todayStr = keyOf(now),
+      d1 = keyOf(new Date(now.getTime() - 2 * 864e5)),
+      d2 = keyOf(new Date(now.getTime() - 864e5)),
+      planDay = keyOf(new Date(now.getTime() + 3 * 864e5)),
+      sealed1 = keyOf(new Date(now.getTime() + 10 * 864e5)),
+      sealed2 = keyOf(new Date(now.getTime() + 15 * 864e5)),
+      sealedNew = keyOf(new Date(now.getTime() + 25 * 864e5));
+    const dot =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const { ctx, page, errors } = await phone({
+      extra: (sd) => {
+        const R = `rooms/${ROOM}/`;
+        sd[R + "diary"]["d_v403"] = {
+          date: d1,
+          by: "寒冰",
+          mood: "開心",
+          say: "去台南吃牛肉湯超讚",
+          happy: 9,
+          at: new Date(now.getTime() - 2 * 864e5).toISOString(),
+        };
+        sd[R + "photos"]["p_v403_1"] = {
+          date: d1,
+          by: "寒冰",
+          th: dot,
+          cap: "台南散步",
+          at: new Date(now.getTime() - 2 * 864e5).toISOString(),
+        };
+        sd[R + "pics"]["p_v403_1"] = { img: dot, date: d1, by: "寒冰" };
+        sd[R + "photos"]["p_v403_2"] = {
+          date: d2,
+          by: "夏夏",
+          th: dot,
+          cap: "台南甜品",
+          at: new Date(now.getTime() - 864e5).toISOString(),
+        };
+        sd[R + "pics"]["p_v403_2"] = { img: dot, date: d2, by: "夏夏" };
+        sd[R + "done"]["x~dates~dt_v403"] = {
+          date: planDay,
+          title: "台南小旅行",
+          stops: [{ id: "s1", t: "12:00", text: "吃台南小吃", place: "牛肉湯" }],
+          done: false,
+          by: "寒冰",
+          at: now.toISOString(),
+        };
+        sd[R + "done"]["x~wishes~w_v403"] = {
+          text: "再訪台南老街",
+          done: false,
+          doneDate: null,
+          by: "寒冰",
+          at: now.toISOString(),
+        };
+        sd[R + "done"]["x~gifts~g_v403"] = {
+          text: "香氛蠟燭",
+          budget: "1200",
+          by: "寒冰",
+          at: now.toISOString(),
+        };
+        sd[R + "done"]["x~custom~cq_v403"] = {
+          kind: "q",
+          text: "最想去台南哪裡？",
+          by: "寒冰",
+          at: now.toISOString(),
+        };
+        sd[R + "done"]["x~capsules~c_open"] = {
+          text: "還記得台南的夕陽嗎",
+          openDate: d2,
+          by: "夏夏",
+          at: new Date(now.getTime() - 20 * 864e5).toISOString(),
+        };
+        sd[R + "done"]["x~capsules~c_mine"] = {
+          text: "秘密禮物不要看",
+          openDate: sealed1,
+          by: "寒冰",
+          at: now.toISOString(),
+        };
+        sd[R + "done"]["x~capsules~c_them"] = {
+          text: "對方封存的信",
+          openDate: sealed2,
+          by: "夏夏",
+          at: now.toISOString(),
+        };
+        return sd;
+      },
+    });
+
+    await page.goto(BASE);
+    await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+
+    // #2 禮物點子直接修改
+    await page.click("#menuBtn");
+    await page.waitForSelector("#menuPop:not([hidden])");
+    const menuTileCount = await page.locator("#menuPop .tiles > .tile").count();
+    await page.click("#giftBtn");
+    await page.waitForSelector("#giftPop:not([hidden])");
+    await page.click('#giftList [data-giftedit="g_v403"]');
+    await page.waitForSelector('#giftList .gift-edit-form');
+    await page.fill('#giftList .gift-edit-form [name="text"]', "擴香竹");
+    await page.fill('#giftList .gift-edit-form [name="budget"]', "1800");
+    await page.click('#giftList .gift-edit-form [type="submit"]');
+    await page.waitForTimeout(250);
+    const giftUpdated = await page.evaluate(() => {
+      const g = store.gifts.find((x) => x.id === "g_v403");
+      const txt = document.querySelector("#giftList")?.textContent || "";
+      return { text: g?.text, budget: g?.budget, hasNew: txt.includes("擴香竹") && txt.includes("1800") };
+    });
+    await page.click("#giftPop [data-popclose]");
+    await page.waitForTimeout(300);
+
+    // #8 封存中膠囊只有自己寫的能改日期 + 阻擋今天以前 + 成功改到更晚日期
+    await page.click("#menuBtn");
+    await page.click("#capBtn");
+    await page.waitForSelector("#capPop:not([hidden])");
+    const capBtnCheck = await page.evaluate(() => ({
+      mineBtn: !!document.querySelector('[data-capdate="c_mine"]'),
+      themBtn: !!document.querySelector('[data-capdate="c_them"]'),
+    }));
+    await page.click('[data-capdate="c_mine"]');
+    await page.fill('[data-capdateform="c_mine"] input[type="date"]', todayStr);
+    await page.click('[data-capdateform="c_mine"] [type="submit"]');
+    await page.waitForTimeout(200);
+    const errToast = await page.textContent("#toast");
+    await page.fill('[data-capdateform="c_mine"] input[type="date"]', sealedNew);
+    await page.click('[data-capdateform="c_mine"] [type="submit"]');
+    await page.waitForTimeout(250);
+    const capNewDate = await page.evaluate(() => store.capsules.find((c) => c.id === "c_mine")?.openDate);
+    await page.click("#capPop [data-popclose]");
+    await page.waitForTimeout(300);
+    giftUpdated.text === "擴香竹" &&
+    giftUpdated.budget === "1800" &&
+    giftUpdated.hasNew &&
+    menuTileCount === 6 &&
+    capBtnCheck.mineBtn &&
+    !capBtnCheck.themBtn &&
+    errToast.includes("明天以後") &&
+    capNewDate === sealedNew
+      ? ok("v403 #2a/#8 禮物點子修改、功能表 6 格對稱與封存膠囊改日期正常")
+      : fail(`v403 #2a/#8 異常：${JSON.stringify({ giftUpdated, menuTileCount, capBtnCheck, errToast, capNewDate })}`);
+
+    // #3 全站統一搜尋（排除未解封膠囊、分類切換、點擊跳轉）
+    await page.click("#menuBtn");
+    await page.click("#searchAllBtn");
+    await page.waitForSelector("#searchPop:not([hidden])");
+    await page.fill("#gsInput", "秘密禮物不要看");
+    await page.waitForTimeout(220);
+    const sealedLeak = await page.locator("#gsList .gs-item").count();
+    await page.fill("#gsInput", "台南");
+    await page.waitForTimeout(240);
+    const gsAll = await page.evaluate(() => ({
+      n: document.getElementById("gsN")?.textContent || "",
+      cats: [...document.querySelectorAll("#gsCats button")].map((b) => b.dataset.gscat),
+      items: document.querySelectorAll("#gsList .gs-item").length,
+    }));
+    await page.click('#gsCats [data-gscat="diary"]');
+    const gsDiaryOnly = await page.locator("#gsList .gs-item").count();
+    await page.click("#gsList .gs-item:first-child");
+    await page.waitForSelector("#dayPop:not([hidden])");
+    const dayPopOpen = await page.evaluate(() => ({
+      title: document.getElementById("dayPopT")?.textContent || "",
+      body: document.getElementById("dayPopBody")?.textContent || "",
+    }));
+    await page.click("#dayPop [data-popclose]");
+    await page.waitForTimeout(300);
+    sealedLeak === 0 &&
+    gsAll.items >= 5 &&
+    gsAll.cats.includes("diary") &&
+    gsAll.cats.includes("photo") &&
+    gsAll.cats.includes("date") &&
+    gsAll.cats.includes("wish") &&
+    gsAll.cats.includes("capsule") &&
+    gsDiaryOnly === 1 &&
+    dayPopOpen.body.includes("牛肉湯")
+      ? ok("v403 #3 全站搜尋命中多類紀錄、不暴雷封存膠囊且可點擊直達")
+      : fail(`v403 #3 異常：${JSON.stringify({ sealedLeak, gsAll, gsDiaryOnly, dayPopOpen })}`);
+
+    // #2b 自訂題庫原地修改
+    await go(page, "draw");
+    await page.evaluate(() => {
+      document.querySelector("#customList")?.closest("details")?.setAttribute("open", "");
+    });
+    await page.click('#customList [data-cqedit="cq_v403"]');
+    await page.fill("#customList .inline-edit input", "下一次想去台南哪裡？");
+    await page.click('#customList .inline-edit [type="submit"]');
+    await page.waitForTimeout(250);
+    const cqNew = await page.evaluate(() => store.custom.find((c) => c.id === "cq_v403")?.text);
+    cqNew === "下一次想去台南哪裡？" ? ok("v403 #2b 自訂題庫原地修改正常") : fail(`v403 #2b 異常：${cqNew}`);
+
+    // #4 照片輪播調速 + 暫停後留在同一張 + 點「看那天」跳轉
+    await go(page, "photos");
+    await page.click("#phPlay");
+    await page.waitForSelector("#slideshow:not([hidden])");
+    const speedBefore = await page.textContent("#showSpeed");
+    await page.click("#showSpeed");
+    const speedAfter = await page.evaluate(() => ({
+      btn: document.getElementById("showSpeed")?.textContent || "",
+      dur: document.getElementById("slideshow")?.style.getPropertyValue("--dur"),
+      ls: localStorage.getItem("love-base-show-speed"),
+      idx0: show?.i,
+    }));
+    await page.evaluate(() => showToggle());
+    const idxPaused = await page.evaluate(() => ({ paused: show?.paused, i: show?.i }));
+    await page.evaluate(() => showToggle());
+    const idxResumed = await page.evaluate(() => ({ paused: show?.paused, i: show?.i }));
+    await page.click("#showOpenDay");
+    await page.waitForSelector("#dayPop:not([hidden])");
+    const showClosedAndDay = await page.evaluate(() => ({
+      showHidden: document.getElementById("slideshow")?.hidden,
+      dayBody: document.getElementById("dayPopBody")?.textContent || "",
+    }));
+    await page.click("#dayPop [data-popclose]");
+    await page.waitForTimeout(300);
+    speedBefore === "速度：中" &&
+    speedAfter.btn === "速度：快" &&
+    speedAfter.dur === "2800ms" &&
+    speedAfter.ls === "fast" &&
+    idxPaused.paused &&
+    !idxResumed.paused &&
+    idxPaused.i === speedAfter.idx0 &&
+    idxResumed.i === speedAfter.idx0 &&
+    showClosedAndDay.showHidden
+      ? ok("v403 #4 輪播調速、暫停留在同一張與點看那天正常")
+      : fail(`v403 #4 異常：${JSON.stringify({ speedBefore, speedAfter, idxPaused, idxResumed, showClosedAndDay })}`);
+
+    // #5 照片牆多選批次珍藏與存圖 + 換頁自動結束多選
+    await page.click("#phSelBtn");
+    await page.waitForSelector("#wallSelBar:not([hidden])");
+    await page.click('#wall [data-open="p_v403_1"]');
+    await page.click('#wall [data-open="p_v403_2"]');
+    const selN = await page.textContent("#wallSelN");
+    await page.click("#wallSelFav");
+    await page.waitForTimeout(250);
+    const favCount = await page.evaluate(() => ["p_p_v403_1", "p_p_v403_2"].filter((id) => store.favs.some((f) => f.id === id)).length);
+    await page.click("#phSelBtn");
+    await page.click('#wall [data-open="p_v403_1"]');
+    await page.click("#wallSelSave");
+    await page.waitForTimeout(250);
+
+    // #7 換頁自動收起照片多選 + 月曆類型篩選亮起與統計
+    await go(page, "calendar");
+    const selAutoClosed = await page.evaluate(() => !wallSelMode && document.getElementById("wallSelBar")?.hidden);
+    await page.evaluate((pd) => {
+      calMonth = pd.slice(0, 7);
+      renderCalendar();
+    }, planDay);
+    await page.click('#calLegend [data-cf="plan"]');
+    const calF = await page.evaluate((pd) => {
+      const hitBtn = document.querySelector(`#calGrid button[data-d="${pd}"]`);
+      const dimBtn = [...document.querySelectorAll("#calGrid button")].find((b) => b.dataset.d !== pd && !b.classList.contains("cf-hit"));
+      return {
+        hit: hitBtn?.classList.contains("cf-hit"),
+        dim: dimBtn?.classList.contains("cf-dim"),
+        stat: document.getElementById("calFilterStat")?.textContent || "",
+      };
+    }, planDay);
+    await page.click('#calLegend [data-cf="plan"]');
+    const calAllPressed = await page.getAttribute('#calLegend [data-cf=""]', "aria-pressed");
+    selN === "已選 2 張" &&
+    favCount === 2 &&
+    selAutoClosed &&
+    calF.hit &&
+    calF.dim &&
+    calF.stat.includes("約會") &&
+    calAllPressed === "true"
+      ? ok("v403 #5/#7 照片牆多選批次珍藏存圖、換頁收起與月曆篩選正常")
+      : fail(`v403 #5/#7 異常：${JSON.stringify({ selN, favCount, selAutoClosed, calF, calAllPressed })}`);
+
+    if (errors.length) fail("v403 測試有程式錯誤：" + errors.join(" | "));
+    await ctx.close();
+  }
 }

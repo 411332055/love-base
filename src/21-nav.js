@@ -435,6 +435,7 @@ function setView(id) {
     scrollPos[view] = scrollY;
     entryMenuOpen = "";
   }
+  if (id !== "photos" && typeof exitWallSel === "function" && wallSelMode) exitWallSel();
   // 換頁方向：往右邊的分頁走，內容從右邊滑進來；往左就從左邊
   if (booted && changed && view) {
     const order = CATS.flatMap((x) => x.secs);

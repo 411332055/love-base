@@ -734,12 +734,64 @@ function giftRowHtml(g) {
     `<div class="swipe"><button class="swipe-del" type="button" data-giftdel="${esc(g.id)}" tabindex="-1">${ico("trash")}刪除</button>` +
     `<div class="swipe-card gift-item${g.done ? " done" : ""}"><button type="button" class="gift-chk" data-gifttick="${esc(g.id)}" aria-pressed="${!!g.done}" aria-label="${g.done ? "改回還沒送" : "標成送過了"}">${ico("check")}</button>` +
     `<span class="gift-body">${esc(title)}${meta ? `<span class="gift-meta">${meta}</span>` : ""}</span><small>${esc(shortDate(dayOf(g.at)))}</small>` +
-    `<button type="button" class="wish-del" data-giftdel="${esc(g.id)}" aria-label="刪除">${ico("trash")}</button></div></div>`
+    `<div class="gift-acts"><button type="button" class="gift-edit" data-giftedit="${esc(g.id)}" aria-label="修改">${ico("pencil")}</button>` +
+    `<button type="button" class="wish-del" data-giftdel="${esc(g.id)}" aria-label="刪除">${ico("trash")}</button></div></div></div>`
   );
+}
+function openGiftEdit(row, g) {
+  const box = $("giftList");
+  if (!row || !box) return;
+  closeSwipe();
+  box.querySelectorAll(".gift-edit-form").forEach((x) => x.remove());
+  const f = document.createElement("form");
+  f.className = "gift-edit-form";
+  f.autocomplete = "off";
+  f.innerHTML =
+    `<input name="text" maxlength="240" required placeholder="禮物或連結" aria-label="修改禮物點子">` +
+    `<input name="budget" maxlength="16" inputmode="numeric" placeholder="預算（選填）" aria-label="修改預算">` +
+    `<div class="ge-acts"><button class="btn small" type="submit">存檔</button><button class="btn ghost small" type="button" data-cancel>取消</button></div>`;
+  const tIn = f.querySelector("[name=text]"),
+    bIn = f.querySelector("[name=budget]");
+  tIn.value = g.text || "";
+  bIn.value = g.budget || "";
+  row.append(f);
+  tIn.focus();
+  tIn.setSelectionRange(tIn.value.length, tIn.value.length);
+  const cancel = () => {
+    f.remove();
+    box._html = "";
+    renderGifts();
+  };
+  f.querySelector("[data-cancel]").onclick = cancel;
+  f.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      cancel();
+    }
+  });
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const text = tIn.value.trim(),
+      budget = bIn.value.trim();
+    if (!text) return;
+    f.remove();
+    box._html = "";
+    if (text === (g.text || "") && budget === (g.budget || "")) {
+      renderGifts();
+      return;
+    }
+    haptic(12);
+    try {
+      await updDoc("gifts", g.id, { text, budget });
+      toast("禮物點子改好了");
+    } catch (e) {
+      toast(NOSAVE);
+    }
+  };
 }
 function renderGifts() {
   const box = $("giftList");
-  if (!box) return;
+  if (!box || box.querySelector(".gift-edit-form")) return;
   const list = myGifts(),
     open = list.filter((g) => !g.done).length;
   $("giftN").textContent = list.length ? `${open} 個` : "";
@@ -751,6 +803,12 @@ function renderGifts() {
     b.onclick = () => {
       const g = store.gifts.find((x) => x.id === b.dataset.gifttick);
       if (g) updDoc("gifts", g.id, { done: !g.done });
+    };
+  });
+  box.querySelectorAll("[data-giftedit]").forEach((b) => {
+    b.onclick = () => {
+      const g = store.gifts.find((x) => x.id === b.dataset.giftedit);
+      if (g) openGiftEdit(b.closest(".swipe"), g);
     };
   });
   box.querySelectorAll("[data-giftdel]").forEach((b) => (b.onclick = () => giftDel(b.dataset.giftdel)));

@@ -470,3 +470,12 @@
 
 ### v402（2026-12-07）修好編輯留言時背景同步打斷輸入框
 - **改了什麼**（`src/21b-replies-nudges.js`）：`renderDiaryToday()` 在正在操作 `.reply-edit-form` 時暫緩重畫，`openReplyEdit()` 的 `onSave`／`onCancel` 先移除表單再局部刷新，避免剛送出或同步回來重畫時把編輯中的留言框洗掉。
+
+### v403（2026-12-07）全站搜尋、照片多選、輪播調速、月曆篩選與編輯補齊
+- **改了什麼**（`index.html`、`style.css`、`src/06-photos.js`、`src/08-slideshow.js`、`src/18b-capsules-memories.js`、`src/19-calendar.js`、`src/21-nav.js`、`src/21b-replies-nudges.js`、`src/24-boot.js`、`tools/test/suites/04-settings-recent.mjs`）：
+  1. **#2 禮物點子與自訂題庫補齊原地修改**（`src/21b-replies-nudges.js`、`src/18b-capsules-memories.js`）：禮物點子加 `[data-giftedit]` 與 `openGiftEdit()`（同步改品名／連結與預算）；自訂題庫加 `[data-cqedit]` 與共用 `openInlineEdit()`。
+  2. **#3 全站統一搜尋 `#searchPop`**（`index.html`、`src/18b-capsules-memories.js`、`src/24-boot.js`、`style.css`）：功能表加第 6 格 `#searchAllBtn` 成為 3×2 對稱排版，實作 `gsCollect()`／`renderGlobalSearch()` 同時搜尋日記、照片、約會、願望、已過關抽題與已解封膠囊（嚴格排除未解封膠囊），支援分類篩選與點擊跳轉。
+  3. **#4 照片輪播補齊體驗**（`src/08-slideshow.js`、`style.css`）：右上加 `#showSpeed`（慢 7s／中 4.6s／快 2.8s，`love-base-show-speed`），修正 `showToggle()` 暫停後接續同一張播放，下方加 `#showOpenLb`（開大圖）與 `#showOpenDay`（看那天）並透過 `closeShowForAction()` 妥善銜接返回鍵紀錄。
+  4. **#5 照片牆多選批次存圖／珍藏**（`src/06-photos.js`、`src/21-nav.js`、`style.css`）：照片牆工具列加 `#phSelBtn` 與底部浮動操作列 `#wallSelBar`（全選／取消、批次珍藏、單張直存或 2 張以上自動打包 `.zip` 下載），切離照片分頁自動 `exitWallSel()`。
+  5. **#7 月曆類型篩選**（`index.html`、`src/19-calendar.js`、`style.css`）：`#calLegend` 改為互動篩選按鈕（日記／照片／一起完成／約會／想你），只亮出符合該類的日子並於 `#calFilterStat` 顯示本月天數統計。
+  6. **#8 封存中時光膠囊改開啟日期**（`src/18b-capsules-memories.js`、`style.css`）：寫信人可對未解封膠囊點 `[data-capdate]` 改期（附快速膠囊鈕與「必須選明天以後」檢查），不顯示信件內容避免提前劇透。
