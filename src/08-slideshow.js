@@ -7,7 +7,17 @@ const SHOW_SPEEDS = [
   { id: "fast", label: "快", ms: 2800 },
 ];
 const SHOW_SPEED_KEY = "love-base-show-speed";
+const SHOW_PAUSE_SVG =
+  '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/><path d="M14 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/></svg>';
 let show = null;
+function syncShowPauseBtn() {
+  const b = $("showPauseBtn");
+  if (!b) return;
+  const paused = !!show?.paused;
+  b.innerHTML = paused ? ico("play") : SHOW_PAUSE_SVG; // esc-ok: 固定圖示 SVG
+  b.setAttribute("aria-label", paused ? "繼續輪播" : "暫停輪播");
+  b.setAttribute("aria-pressed", String(paused));
+}
 function showSpeedObj() {
   const id = lsGet(SHOW_SPEED_KEY);
   return SHOW_SPEEDS.find((x) => x.id === id) || SHOW_SPEEDS[1];
@@ -33,6 +43,7 @@ function startShow(list) {
   document.documentElement.classList.add("lb-lock");
   history.pushState({ show: 1 }, "", location.hash);
   syncShowSpeed();
+  syncShowPauseBtn();
   showGo(0);
 }
 function stopShow() {
@@ -117,6 +128,7 @@ function showToggle() {
   }
   $("slideshow").classList.toggle("paused", show.paused);
   $("showPaused").hidden = !show.paused;
+  syncShowPauseBtn();
   haptic(12);
 }
 document.addEventListener("click", (ev) => {
@@ -184,6 +196,10 @@ function closeShowForAction() {
   stopShow();
   if (fromShow) history.replaceState(null, "", location.hash);
 }
+$("showPauseBtn").onclick = (e) => {
+  e.stopPropagation();
+  showToggle();
+};
 $("showSpeed").onclick = (e) => {
   e.stopPropagation();
   const idx = SHOW_SPEEDS.findIndex((x) => x.id === showSpeedObj().id),

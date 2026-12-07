@@ -479,3 +479,13 @@
   4. **#5 照片牆多選批次存圖／珍藏**（`src/06-photos.js`、`src/21-nav.js`、`style.css`）：照片牆工具列加 `#phSelBtn` 與底部浮動操作列 `#wallSelBar`（全選／取消、批次珍藏、單張直存或 2 張以上自動打包 `.zip` 下載），切離照片分頁自動 `exitWallSel()`。
   5. **#7 月曆類型篩選**（`index.html`、`src/19-calendar.js`、`style.css`）：`#calLegend` 改為互動篩選按鈕（日記／照片／一起完成／約會／想你），只亮出符合該類的日子並於 `#calFilterStat` 顯示本月天數統計。
   6. **#8 封存中時光膠囊改開啟日期**（`src/18b-capsules-memories.js`、`style.css`）：寫信人可對未解封膠囊點 `[data-capdate]` 改期（附快速膠囊鈕與「必須選明天以後」檢查），不顯示信件內容避免提前劇透。
+
+### v404（2026-12-07）7 項操作流暢度細項優化
+- **改了什麼**（`index.html`、`style.css`、`src/06-photos.js`、`src/08-slideshow.js`、`src/18-dates.js`、`src/18b-capsules-memories.js`、`src/19-calendar.js`、`src/21-nav.js`、`src/21b-replies-nudges.js`、`tools/test/suites/04-settings-recent.mjs`）：
+  1. **#1 「⋯」選單點外面自動收起＋同時只開一個**（`src/21b-replies-nudges.js`、`src/18-dates.js`）：新增 `closeAllMoreMenus()`，日記卡 `[data-emore]` 與約會卡 `[data-more]` 展開時互斥並於點擊外部空白處自動收起。
+  2. **#2 月曆點日期自動帶到明細＋「這一天」卡片前後翻天**（`index.html`、`src/19-calendar.js`、`style.css`）：月曆選日若明細超出螢幕下方會自動 `scrollIntoView`；`#dayPop` 標題兩側新增 `#dayPrev`／`#dayNext`（`stepDayPop()`）可直接前後切換日期。
+  3. **#3 照片牆多選模式加「選這天」**（`src/06-photos.js`、`style.css`）：多選進行中時每個 `.wall-day` 標題旁顯示「選這天」（`[data-selday]`），一按勾齊／取消整天照片，並將標題＋按鈕一同設為 sticky，同步呼叫 `syncPhTop()` 避開底部工具列。
+  4. **#4 照片輪播右上加「暫停／繼續」按鈕**（`index.html`、`src/08-slideshow.js`、`style.css`）：右上加入 `#showPauseBtn` 與 `syncShowPauseBtn()`，手機點一下即可穩定暫停或接續播放同一張。
+  5. **#5 全站搜尋「最近搜過」紀錄**（`src/18b-capsules-memories.js`、`style.css`）：`GS_HIST_KEY` 保存最近 6 筆搜尋關鍵字（`gsHist()`／`gsSaveHist()`），空搜尋框時顯示可一鍵重搜的膠囊列與「清除」鈕（`#gsHistClear`）。
+  6. **#6 防誤滑換頁保護**（`src/21-nav.js`）：左右滑換頁排除清單納入 `#wall.selecting`、`#wallSelBar`、`.cal-legend`、`.gs-cats`。
+  7. **#7 全站長頁面「回頂部」按鈕＋電腦 `Ctrl+Enter` 送出**（`src/21-nav.js`、`style.css`）：`syncPhTop()` 開放所有非「今天」的長頁面（多選時自動讓位，在約會頁有 `#wPick` 時加 `.above-fab` 上移）；`<textarea>` 內按 `Ctrl+Enter`／`Cmd+Enter` 直接送出所屬表單。

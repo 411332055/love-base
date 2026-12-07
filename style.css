@@ -795,7 +795,11 @@ details.rules ol{margin:10px 0 4px;padding-left:1.4em}
 .ph-note:empty{display:none}
 .wall{display:flex;flex-direction:column;gap:16px}
 /* 日期小膠囊不用逐個套 backdrop-filter，避免照片牆一次疊十幾層高斯模糊拖慢切頁與捲動 */
-.wall-day h3{font-size:14px;color:var(--muted);font-weight:700;margin:0 0 6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3;width:max-content;padding:1px 12px;border-radius:99px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:.5px solid var(--line);box-shadow:var(--glass-rim)}
+.wall-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3}
+.wall-day h3{font-size:14px;color:var(--muted);font-weight:700;margin:0;width:max-content;padding:1px 12px;border-radius:99px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:.5px solid var(--line);box-shadow:var(--glass-rim)}
+.wall-day-sel{display:none;font-size:12px;padding:4px 10px;min-height:30px;background:var(--surface)}
+#wall.selecting .wall-day-sel{display:inline-flex}
+#wall.selecting .wall-day-sel[aria-pressed="true"]{background:var(--pink-soft);border-color:color-mix(in srgb,var(--pink) 50%,var(--line));color:var(--fg)}
 .wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .wall-grid>button{min-width:0}
 .wall-grid button{padding:0;border:0;aspect-ratio:1;max-width:100%;border-radius:13px;overflow:hidden;background:var(--sunk);position:relative;box-shadow:0 6px 16px -4px rgba(155,40,85,.18)}
@@ -1057,6 +1061,10 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .pop-card{width:min(420px,100%);max-height:min(78vh,640px);overflow:auto;display:flex;flex-direction:column;gap:12px;background:var(--glass-bg);border:.5px solid var(--line);border-radius:24px;padding:16px 16px 18px;box-shadow:var(--card-shadow),0 24px 60px -20px rgba(0,0,0,.5);transform:translateY(14px) scale(.96);transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
 .pop-wrap.show .pop-card{transform:none}
 .pop-card h3{margin:0}
+.day-head-nav{display:flex;align-items:center;gap:6px;min-width:0}
+.day-head-nav h3{white-space:nowrap}
+.day-nav{width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center}
+.day-nav:disabled{opacity:.3;pointer-events:none}
 .pop-card #gachaAgain{align-self:center}
 .pop-card .pop-x{padding:6px 8px}
 :root.pop-lock body{overflow:hidden}
@@ -1094,6 +1102,8 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .gs-right{flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-size:12px}
 .gs-right svg.ic{width:16px;height:16px;margin:0}
 .gs-more{text-align:center;margin:4px 0 0}
+.gs-hist{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:var(--sunk);border:.5px solid var(--line)}
+.gs-hist-chips{justify-content:flex-start}
 /* 手機：浮動卡片改成從底部滑上來的 iPhone 式卡片，上面有一條小把手，往下拉可以關掉；電腦維持在畫面正中間 */
 @media (max-width:720px){
   .pop-wrap{place-items:end center;padding:0}
@@ -1379,6 +1389,7 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .show-count{font-size:13px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums}
 .show-btn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .show-btn svg.ic{width:20px;height:20px}
+#showPauseBtn[aria-pressed="true"]{background:rgba(255,255,255,.28)}
 .show-pill{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 13px;border-radius:99px;border:.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .show-pill svg.ic{width:16px;height:16px;margin:0}
 .show-cap{position:absolute;left:0;right:0;bottom:calc(54px + env(safe-area-inset-bottom,0px));z-index:2;min-height:102px;display:flex;flex-direction:column;justify-content:center;padding:8px 22px 10px;text-align:center;text-wrap:balance;word-break:keep-all}
@@ -1535,15 +1546,16 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .miss-fab.beat svg.ic{animation:heartBeatBtn .6s cubic-bezier(.34,1.56,.64,1)}
 @keyframes missRing{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
 /* 想你只在今天頁、挑一件只在約會那頁；鍵盤打開、開場動畫時不出現；電腦（側邊欄版面）沒有底部導覽列，放低一點 */
-:root[data-view]:not([data-view="today"]) .miss-fab,:root:not([data-sec="wishes"]) .pick-fab,:root:not([data-sec="photos"]):not([data-sec="calendar"]) .top-fab,:root.kb-up .fab,:root.boot-in .fab,.fab[hidden]{display:none}
+:root[data-view]:not([data-view="today"]) .miss-fab,:root:not([data-sec="wishes"]) .pick-fab,:root.kb-up .fab,:root.boot-in .fab,.fab[hidden]{display:none}
 :root.fab-away .top-fab{transform:none;opacity:1;pointer-events:auto}
 .top-fab{width:46px;height:46px;background:var(--glass-bg);color:var(--fg);border:1px solid var(--line);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--card-shadow)}
+.top-fab.above-fab{bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 142px)}
 .top-fab svg.ic{width:22px;height:22px}
 /* 月曆中間年月：點一下直接挑月份（透明 select 蓋在標題上） */
 .cal-pick{position:relative;display:inline-flex;flex-direction:row;align-items:center;gap:3px;min-height:36px;padding:0 8px;border-radius:10px;cursor:pointer}
 .cal-pick svg.ic{width:14px;height:14px;margin:0;color:var(--muted)}
 .cal-pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
-@media (min-width:860px){.fab{bottom:28px;right:28px}}
+@media (min-width:860px){.fab{bottom:28px;right:28px}.top-fab.above-fab{bottom:92px}}
 .pick-fab{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 50%),linear-gradient(145deg,#b39bff,#6d4fd6);box-shadow:0 10px 22px -8px rgba(109,79,214,.75),inset 0 1px 1px rgba(255,255,255,.5)}
 .pick-fab.roll svg.ic{animation:diceRoll .5s cubic-bezier(.34,1.56,.64,1)}
 @keyframes diceRoll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.15)}100%{transform:rotate(360deg) scale(1)}}

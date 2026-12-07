@@ -1631,9 +1631,11 @@ function bindDateCardEvents(box, keep, dOf) {
   box.querySelectorAll("[data-more]").forEach(
     (b) =>
       (b.onclick = () => {
-        const m = b.closest(".date-card").querySelector(".dc-menu");
-        m.hidden = !m.hidden;
-        b.setAttribute("aria-expanded", String(!m.hidden));
+        const m = b.closest(".date-card").querySelector(".dc-menu"),
+          open = m.hidden;
+        if (open) closeAllMoreMenus(m);
+        m.hidden = !open;
+        b.setAttribute("aria-expanded", String(open));
       }),
   );
   box.querySelectorAll("[data-revstops]").forEach(

@@ -452,6 +452,13 @@ function syncWallSelUI() {
   const allFav = n > 0 && pickedIds.every((id) => isFav("p", id));
   favBtn.innerHTML = ico("bookmark") + (allFav ? "取消珍藏" : "珍藏");
   saveBtn.innerHTML = ico("download") + (n ? `存 ${n} 張` : "存圖");
+  wall.querySelectorAll("[data-selday]").forEach((b) => {
+    const dayIds = [...(b.closest(".wall-day")?.querySelectorAll("[data-open]") || [])].map((x) => x.dataset.open),
+      on = dayIds.length > 0 && dayIds.every((id) => wallSel.has(id));
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = on ? "取消這天" : "選這天";
+  });
+  if (typeof syncPhTop === "function") syncPhTop();
 }
 function exitWallSel() {
   if (!wallSelMode && !wallSel.size) return;
@@ -459,6 +466,17 @@ function exitWallSel() {
   wallSel.clear();
   syncWallSelUI();
 }
+$("wall")?.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-selday]");
+  if (!b || !wallSelMode) return;
+  const ids = [...(b.closest(".wall-day")?.querySelectorAll("[data-open]") || [])].map((x) => x.dataset.open);
+  if (!ids.length) return;
+  const allOn = ids.every((id) => wallSel.has(id));
+  if (allOn) ids.forEach((id) => wallSel.delete(id));
+  else ids.forEach((id) => wallSel.add(id));
+  sliderTick();
+  syncWallSelUI();
+});
 $("phSelBtn")?.addEventListener("click", () => {
   if (wallSelMode) {
     exitWallSel();
@@ -619,7 +637,7 @@ function renderWall() {
     const head = shortDate(d) || `${m}/${dd}`;
     return [
       d,
-      `<div class="wall-day" data-day="${esc(d)}"><h3>${head}（${wk[dt.getDay()]}）</h3>` +
+      `<div class="wall-day" data-day="${esc(d)}"><div class="wall-day-head"><h3>${head}（${wk[dt.getDay()]}）</h3><button type="button" class="btn ghost small wall-day-sel" data-selday="${esc(d)}" aria-pressed="false">選這天</button></div>` +
         `<div class="wall-grid">${byDay
           .get(d)
           .map((p) => photoBtn(p, ""))

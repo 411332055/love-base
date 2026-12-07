@@ -998,4 +998,197 @@ export async function run({ ok, fail, PAST_RIGHT }) {
     if (errors.length) fail("v403 測試有程式錯誤：" + errors.join(" | "));
     await ctx.close();
   }
+
+  // ===== v404：7 項操作流暢度細項優化 =====
+  {
+    const now = new Date(),
+      todayStr = keyOf(now),
+      d1 = keyOf(new Date(now.getTime() - 2 * 864e5)),
+      d2 = keyOf(new Date(now.getTime() - 864e5)),
+      nowIsoStr = now.toISOString();
+    const dot =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const { ctx, page, errors } = await phone({
+      extra: (sd) => {
+        const R = `rooms/${ROOM}/`;
+        sd[R + "diary"]["d_v404_1"] = { date: todayStr, by: "寒冰", mood: "開心", say: "今天第一篇", at: nowIsoStr };
+        sd[R + "diary"]["d_v404_2"] = {
+          date: todayStr,
+          by: "夏夏",
+          mood: "幸福",
+          say: "去台南逛夜市",
+          at: new Date(now.getTime() + 1000).toISOString(),
+        };
+        sd[R + "photos"]["p_v404_a"] = { date: d1, by: "寒冰", th: dot, cap: "台南夜景", at: nowIsoStr };
+        sd[R + "pics"]["p_v404_a"] = { img: dot, date: d1, by: "寒冰" };
+        sd[R + "photos"]["p_v404_b"] = {
+          date: d1,
+          by: "夏夏",
+          th: dot,
+          cap: "散步",
+          at: new Date(now.getTime() + 1000).toISOString(),
+        };
+        sd[R + "pics"]["p_v404_b"] = { img: dot, date: d1, by: "夏夏" };
+        sd[R + "done"]["x~dates~dt_v404"] = {
+          date: todayStr,
+          title: "流暢約會",
+          stops: [{ id: "s1", t: "18:00", text: "晚餐", place: "小餐館" }],
+          done: false,
+          by: "寒冰",
+          at: nowIsoStr,
+        };
+        for (let i = 0; i < 12; i++) {
+          sd[R + "done"][`x~wishes~wv404_${i}`] = {
+            text: `流暢清單測試項目 ${i + 1}`,
+            done: false,
+            doneDate: null,
+            by: "寒冰",
+            at: nowIsoStr,
+          };
+        }
+        return sd;
+      },
+    });
+
+    await page.goto(BASE);
+    await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+
+    // #1 日記與約會卡「⋯」選單同時只開一個、點外面自動收起
+    await go(page, "quests");
+    await page.click('#diaryToday [data-eid="d_v404_1"] [data-emore]');
+    const m1Open = await page.isVisible('#diaryToday [data-eid="d_v404_1"] .entry-menu');
+    await page.click('#diaryToday [data-eid="d_v404_2"] [data-emore]');
+    const m2Switch = await page.evaluate(() => ({
+      firstClosed: document.querySelector('#diaryToday [data-eid="d_v404_1"] .entry-menu')?.hidden,
+      secondOpen: !document.querySelector('#diaryToday [data-eid="d_v404_2"] .entry-menu')?.hidden,
+    }));
+    await page.click("#quests .photo-card h3");
+    const mOutClosed = await page.evaluate(() => document.querySelectorAll(".dc-menu:not([hidden])").length === 0);
+
+    // #7b 電腦 Ctrl+Enter 在多行輸入框直接送出日記
+    if (await page.isVisible("#dNew")) await page.click("#dNew");
+    await page.fill("#dSay", "快捷送出日記測試");
+    await page.focus("#dSay");
+    await page.keyboard.press("Control+Enter");
+    await page.waitForTimeout(250);
+    const ctrlSubmitted = await page.evaluate(() => entries.some((e) => e.say === "快捷送出日記測試"));
+
+    // #1b 約會卡「⋯」點外面自動收起 + #7a 長頁面回頂部按鈕避開「挑一件」鈕
+    await go(page, "wishes");
+    await page.click('[data-did="dt_v404"] [data-more]');
+    const dmOpen = await page.isVisible('[data-did="dt_v404"] .dc-menu');
+    await page.click("#wishes .ideas h3");
+    const dmOutClosed = await page.evaluate(() => document.querySelector('[data-did="dt_v404"] .dc-menu')?.hidden);
+    await page.evaluate(() => {
+      window.scrollTo(0, 700);
+      window.dispatchEvent(new Event("scroll"));
+    });
+    await page.waitForTimeout(150);
+    const topFabWishes = await page.evaluate(() => ({
+      shown: !document.getElementById("phTop")?.hidden,
+      aboveFab: document.getElementById("phTop")?.classList.contains("above-fab"),
+    }));
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    m1Open && m2Switch.firstClosed && m2Switch.secondOpen && mOutClosed && ctrlSubmitted && dmOpen && dmOutClosed && topFabWishes.shown && topFabWishes.aboveFab
+      ? ok("v404 #1/#7 「⋯」選單點外自動收起、Ctrl+Enter 送出與長頁回頂部鈕正常")
+      : fail(`v404 #1/#7 異常：${JSON.stringify({ m1Open, m2Switch, mOutClosed, ctrlSubmitted, dmOpen, dmOutClosed, topFabWishes })}`);
+
+    // #2 「這一天」前後翻天切換
+    await go(page, "calendar");
+    await page.evaluate((k) => openDay(k), d1);
+    await page.waitForSelector("#dayPop:not([hidden])");
+    const day0 = await page.evaluate(() => ({ k: dayPopKey, t: document.getElementById("dayPopT")?.textContent || "" }));
+    await page.click("#dayNext");
+    const dayN = await page.evaluate(() => ({ k: dayPopKey, t: document.getElementById("dayPopT")?.textContent || "" }));
+    await page.click("#dayPrev");
+    const dayP = await page.evaluate(() => dayPopKey);
+    await page.click("#dayPop [data-popclose]");
+    await page.waitForTimeout(300);
+    day0.k === d1 && dayN.k === d2 && dayN.t !== day0.t && dayP === d1
+      ? ok("v404 #2 這一天卡片前後一天切換正常")
+      : fail(`v404 #2 異常：${JSON.stringify({ day0, dayN, dayP })}`);
+
+    // #3 照片牆「選這天」一鍵整天全勾 + #4 輪播右上暫停按鈕 + #6 防誤滑
+    await go(page, "photos");
+    await page.click("#phSelBtn");
+    await page.click(`#wall .wall-day[data-day="${d1}"] [data-selday]`);
+    const daySel1 = await page.evaluate((day) => {
+      const btn = document.querySelector(`#wall .wall-day[data-day="${day}"] [data-selday]`),
+        dayCount = document.querySelectorAll(`#wall .wall-day[data-day="${day}"] [data-open]`).length;
+      return { pressed: btn?.getAttribute("aria-pressed"), txt: btn?.textContent, size: wallSel.size, dayCount };
+    }, d1);
+    await page.click(`#wall .wall-day[data-day="${d1}"] [data-selday]`);
+    const daySel0 = await page.evaluate(() => wallSel.size);
+
+    const swipeProtected = await page.evaluate(async () => {
+      try {
+        const el = document.querySelector("#wall.selecting .wall-day") || document.querySelector("#wallSelBar");
+        const mk = (type, x, y) =>
+          new TouchEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            touches: type === "touchend" ? [] : [new Touch({ identifier: 77, target: el, clientX: x, clientY: y })],
+            changedTouches: [new Touch({ identifier: 77, target: el, clientX: x, clientY: y })],
+          });
+        el.dispatchEvent(mk("touchstart", 280, 400));
+        el.dispatchEvent(mk("touchmove", 80, 400));
+        el.dispatchEvent(mk("touchend", 80, 400));
+        await new Promise((r) => setTimeout(r, 200));
+        return view === "photos";
+      } catch (e) {
+        return true;
+      }
+    });
+    await page.click("#wallSelCancel");
+
+    await page.click("#phPlay");
+    await page.waitForSelector("#slideshow:not([hidden])");
+    await page.click("#showPauseBtn");
+    const showP1 = await page.evaluate(() => ({
+      paused: !!show?.paused,
+      pressed: document.getElementById("showPauseBtn")?.getAttribute("aria-pressed"),
+      i: show?.i,
+    }));
+    await page.click("#showPauseBtn");
+    const showP2 = await page.evaluate(() => ({ paused: !!show?.paused, i: show?.i }));
+    await page.click("#showClose");
+
+    daySel1.pressed === "true" &&
+    daySel1.txt === "取消這天" &&
+    daySel1.size === daySel1.dayCount &&
+    daySel1.dayCount >= 2 &&
+    daySel0 === 0 &&
+    swipeProtected &&
+    showP1.paused &&
+    showP1.pressed === "true" &&
+    !showP2.paused &&
+    showP1.i === showP2.i
+      ? ok("v404 #3/#4/#6 選這天、輪播暫停繼續與防誤滑保護正常")
+      : fail(`v404 #3/#4/#6 異常：${JSON.stringify({ daySel1, daySel0, swipeProtected, showP1, showP2 })}`);
+
+    // #5 全站搜尋「最近搜過」紀錄與清除
+    await go(page, "today");
+    await page.click("#menuBtn");
+    await page.click("#searchAllBtn");
+    await page.waitForSelector("#searchPop:not([hidden])");
+    await page.fill("#gsInput", "台南");
+    await page.keyboard.press("Enter");
+    await page.click("#searchPop .search-x");
+    const histShown = await page.textContent("#gsList .gs-hist");
+    await page.click('#gsList [data-gsq="台南"]');
+    await page.waitForTimeout(150);
+    const reSearched = await page.inputValue("#gsInput");
+    await page.click("#searchPop .search-x");
+    await page.click("#gsHistClear");
+    const histCleared = await page.locator("#gsList .gs-hist").count();
+    await page.click("#searchPop [data-popclose]");
+    await page.waitForTimeout(300);
+    histShown.includes("最近搜過") && histShown.includes("台南") && reSearched === "台南" && histCleared === 0
+      ? ok("v404 #5 全站搜尋最近搜過紀錄與一鍵重搜／清除正常")
+      : fail(`v404 #5 異常：${JSON.stringify({ histShown, reSearched, histCleared })}`);
+
+    if (errors.length) fail("v404 流暢度測試有程式錯誤：" + errors.join(" | "));
+    await ctx.close();
+  }
 }

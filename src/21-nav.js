@@ -389,14 +389,17 @@ function syncFabDodge() {
   const r = btn.getBoundingClientRect(),
     near = r.height > 0 && r.bottom > innerHeight - 165 && r.top < innerHeight - 40;
   wp.classList.toggle("fab-dodge", near);
+  syncPhTop();
 }
-// 照片牆或全部日記展開後往下滑超過一定距離才顯示「回到最上面」小圓鈕
+// 任何長頁面（除了今天頁或照片牆多選進行中）往下滑超過門檻顯示「回到最上面」小圓鈕
 const PH_TOP_SHOW_PX = 480;
 function syncPhTop() {
   const b = $("phTop");
   if (!b) return;
-  const ok = view === "photos" || (view === "calendar" && $("diaryMore")?.open);
+  const busySel = view === "photos" && typeof wallSelMode !== "undefined" && wallSelMode;
+  const ok = view !== "today" && !busySel;
   b.hidden = !(ok && scrollY > PH_TOP_SHOW_PX);
+  b.classList.toggle("above-fab", view === "wishes" && !!$("wPick") && !$("wPick").hidden);
 }
 if ($("diaryMore")) $("diaryMore").addEventListener("toggle", syncPhTop);
 if ($("phTop"))
@@ -404,6 +407,22 @@ if ($("phTop"))
     haptic(12);
     scrollTo({ top: 0, behavior: "smooth" });
   };
+// 電腦在多行輸入框（日記、抽題、膠囊、站點備註等）按 Ctrl+Enter / Cmd+Enter 直接送出表單
+document.addEventListener("keydown", (ev) => {
+  if (
+    ev.key === "Enter" &&
+    (ev.ctrlKey || ev.metaKey) &&
+    !ev.isComposing &&
+    ev.keyCode !== 229 &&
+    ev.target?.tagName === "TEXTAREA"
+  ) {
+    const f = ev.target.form;
+    if (!f) return;
+    ev.preventDefault();
+    if (f.requestSubmit) f.requestSubmit();
+    else f.querySelector('[type="submit"]')?.click();
+  }
+});
 addEventListener(
   "scroll",
   () => {
@@ -1055,7 +1074,7 @@ const SWIPE_LOCK_X = 14,
         !$("lightbox").hidden ||
         !$("gate").hidden ||
         ev.target.closest(
-          "select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage,.swipe,.pop-wrap,#calGrid,.mood-chips,.sa-times,.se-stays,.sa-wishes,.cat-pick,.dc-menu,.tl-grip,.lay-grip,.stop-add,.stop-editor,.push-cats",
+          "select,input[type=range],#hearts,#subNav,#tabBar,.filter,.chart,.ph-stage,.swipe,.pop-wrap,#calGrid,.mood-chips,.sa-times,.se-stays,.sa-wishes,.cat-pick,.dc-menu,.tl-grip,.lay-grip,.stop-add,.stop-editor,.push-cats,#wall.selecting,#wallSelBar,.cal-legend,.gs-cats",
         ) ||
         typing() ||
         inHScroll(ev.target)

@@ -346,7 +346,19 @@ async function dropReply(id) {
     toast("刪除失敗");
   }
 }
+function closeAllMoreMenus(except) {
+  document.querySelectorAll(".dc-menu:not([hidden])").forEach((m) => {
+    if (m === except) return;
+    m.hidden = true;
+    const btn = m.closest(".entry,.date-card")?.querySelector("[data-emore],[data-more]");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  });
+  if (!except || !except.classList.contains("entry-menu")) entryMenuOpen = "";
+}
 document.addEventListener("click", (ev) => {
+  if (!ev.target.closest(".dc-menu, [data-emore], [data-more]") && document.querySelector(".dc-menu:not([hidden])")) {
+    closeAllMoreMenus();
+  }
   const stp = ev.target.closest("[data-stpick]");
   if (stp) {
     openStatePop();
@@ -364,6 +376,7 @@ document.addEventListener("click", (ev) => {
       eid = ent?.dataset.eid || "";
     if (m) {
       const open = m.hidden;
+      if (open) closeAllMoreMenus(m);
       m.hidden = !open;
       em.setAttribute("aria-expanded", String(open));
       entryMenuOpen = open ? eid : entryMenuOpen === eid ? "" : entryMenuOpen;

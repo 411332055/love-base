@@ -1376,6 +1376,21 @@ function gsCollect(q) {
   }
   return hits.sort((a, b) => b.sort.localeCompare(a.sort));
 }
+const GS_HIST_KEY = "love-base-gs-hist",
+  GS_HIST_MAX = 6;
+function gsHist() {
+  return lsJson(GS_HIST_KEY, [])
+    .map((x) => String(x || "").trim())
+    .filter(Boolean)
+    .slice(0, GS_HIST_MAX);
+}
+function gsSaveHist(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return;
+  const low = s.toLowerCase(),
+    next = [s, ...gsHist().filter((x) => x.toLowerCase() !== low)].slice(0, GS_HIST_MAX);
+  lsSet(GS_HIST_KEY, JSON.stringify(next));
+}
 function renderGlobalSearch() {
   const listEl = $("gsList"),
     catsEl = $("gsCats"),
@@ -1383,10 +1398,33 @@ function renderGlobalSearch() {
     q = ($("gsInput")?.value || "").trim().toLowerCase();
   if (!listEl || !catsEl || !nEl) return;
   if (!q) {
+    const hist = gsHist();
     nEl.textContent = "";
     catsEl.hidden = true;
     catsEl.innerHTML = "";
-    listEl.innerHTML = '<div class="empty">輸入關鍵字就能一次搜日記、照片、約會、願望、抽題和已開的膠囊。</div>';
+    listEl.innerHTML =
+      (hist.length
+        ? `<div class="gs-hist"><div class="row between"><span class="sub">最近搜過</span><button type="button" class="btn ghost small" id="gsHistClear">清除</button></div>` +
+          `<div class="chips gs-hist-chips">${hist.map((w) => `<button type="button" class="chip" data-gsq="${esc(w)}">${esc(w)}</button>`).join("")}</div></div>`
+        : "") + '<div class="empty">輸入關鍵字就能一次搜日記、照片、約會、願望、抽題和已開的膠囊。</div>';
+    listEl.querySelectorAll("[data-gsq]").forEach((b) => {
+      b.onclick = () => {
+        const inp = $("gsInput");
+        if (!inp) return;
+        inp.value = b.dataset.gsq || "";
+        const clr = inp.parentNode?.querySelector(".search-x");
+        if (clr) clr.hidden = !inp.value;
+        sliderTick();
+        renderGlobalSearch();
+      };
+    });
+    const clrBtn = $("gsHistClear");
+    if (clrBtn)
+      clrBtn.onclick = () => {
+        lsDel(GS_HIST_KEY);
+        renderGlobalSearch();
+        toast("已清除搜尋紀錄");
+      };
     return;
   }
   const all = gsCollect(q);
@@ -1436,11 +1474,15 @@ function renderGlobalSearch() {
     b.onclick = () => {
       const hit = shown[+b.dataset.gsidx];
       if (!hit) return;
+      gsSaveHist($("gsInput")?.value || "");
       closePop("searchPop");
       hit.go();
     };
   });
 }
+$("gsInput")?.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && !ev.isComposing && ev.keyCode !== 229) gsSaveHist($("gsInput").value);
+});
 function openGlobalSearch() {
   gsCat = "";
   openPop("searchPop");

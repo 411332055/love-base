@@ -133,6 +133,12 @@ function renderCalendar() {
           calDay = same ? null : b.dataset.d;
           renderCalendar();
           if (same) $("diaryMore").open = true;
+          else {
+            const det = $("calDetail");
+            if (det?.firstElementChild && det.getBoundingClientRect().top > innerHeight - 130) {
+              det.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          }
         }),
     );
   renderCalDetail();
@@ -222,9 +228,28 @@ function renderDayPop() {
     box = $("dayPopBody");
   $("dayPopT").textContent =
     `${dt.getFullYear() === today().getFullYear() ? "" : dt.getFullYear() + "/"}${dt.getMonth() + 1}/${dt.getDate()}（${"日一二三四五六"[dt.getDay()]}）`;
+  const minK = key(LOVE_START),
+    maxK = key(addDays(today(), 365));
+  if ($("dayPrev")) $("dayPrev").disabled = dayPopKey <= minK;
+  if ($("dayNext")) $("dayNext").disabled = dayPopKey >= maxK;
   box.innerHTML = dayDetailHtml(dayPopKey, "pop");
   bindEntryActs(box, "pop");
 }
+function stepDayPop(delta) {
+  if (!dayPopKey) return;
+  const minK = key(LOVE_START),
+    maxK = key(addDays(today(), 365)),
+    next = key(addDays(fromKey(dayPopKey), delta));
+  if (next < minK || next > maxK) return;
+  dayPopKey = next;
+  sliderTick();
+  renderDayPop();
+  loadCalPhotos(next.slice(0, 7));
+  const card = $("dayPop")?.querySelector(".pop-card");
+  if (card) card.scrollTop = 0;
+}
+if ($("dayPrev")) $("dayPrev").onclick = () => stepDayPop(-1);
+if ($("dayNext")) $("dayNext").onclick = () => stepDayPop(1);
 function openDay(k) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(k || ""))) return;
   dayPopKey = k;
