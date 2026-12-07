@@ -431,4 +431,184 @@ export async function run({ ok, fail, PAST_RIGHT }) {
     if (errors.length) fail("v396 測試有程式錯誤：" + errors.join(" | "));
     await ctx.close();
   }
+
+  // ===== v400：約會路程規劃 7 項人性化升級 =====
+  {
+    const today = keyOf(new Date()),
+      now = new Date().toISOString();
+    const { ctx, page, errors } = await phone({
+      extra: (sd) => {
+        sd[`rooms/${ROOM}/done`]["x~dates~d_v400t"] = {
+          date: today,
+          title: "捷運輕旅行",
+          done: false,
+          by: "寒冰",
+          at: now,
+          stops: [
+            { id: "s1", t: "10:00", stay: 90, text: "早午餐", place: "華山市場 阜杭豆漿" },
+            { id: "s2", t: "12:00", go: "transit", goMin: 30, text: "看展覽", place: "華山1914" },
+            { id: "s3", t: "13:00", go: "transit", text: "晚餐沒填地點" },
+            { id: "s4", t: "12:30", go: "transit", goMin: 20, text: "河濱散步", place: "大稻埕碼頭" },
+          ],
+        };
+        return sd;
+      },
+    });
+    await page.goto(BASE + "#wishes");
+    await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+    await go(page, "wishes");
+
+    const card = '.date-card[data-did="d_v400t"]';
+    await page.waitForSelector(card);
+
+    // #1 路上分鐘快捷鈕 + 整趟套用 + 新站自動沿用主要交通
+    await page.click(`${card} .stops li:nth-child(2) [data-leg]`);
+    await page.click(`${card} .stops li:nth-child(2) [data-qgomin="15"]`);
+    await page.click(`${card} .stops li:nth-child(2) [data-gomode="moto"]`);
+    await page.click(`${card} .stops li:nth-child(2) [data-goall="moto"]`);
+    await page.waitForTimeout(250);
+    await page.click(`${card} .stops li:nth-child(2) [data-leg]`);
+    const item1Chk = await page.evaluate(() => {
+      const sts = store.dates.find((d) => d.id === "d_v400t")?.stops || [];
+      return { m15: sts[1]?.goMin, go2: sts[2]?.go, go3: sts[3]?.go };
+    });
+    await page.click(`${card} [data-addopen]`);
+    await page.fill(`${card} .stop-add [name=x]`, "甜點宵夜");
+    await page.fill(`${card} .stop-add [name=t]`, "21:30");
+    await page.click(`${card} .stop-add [type="submit"]`);
+    await page.waitForTimeout(250);
+    const inheritedGo = await page.evaluate(
+      () => store.dates.find((d) => d.id === "d_v400t")?.stops?.find((s) => s.text === "甜點宵夜")?.go,
+    );
+    item1Chk.m15 === 15 && item1Chk.go2 === "moto" && item1Chk.go3 === "moto" && inheritedGo === "moto"
+      ? ok("v400 #1 路上分鐘快捷鈕、整趟套用交通工具與新站自動沿用正常")
+      : fail(`v400 #1 異常：${JSON.stringify({ item1Chk, inheritedGo })}`);
+
+    // #2 去地圖找自動帶入搜尋 + 切回來顯示「找到地方了嗎？」並可關閉
+    await page.click(`${card} [data-addopen]`);
+    await page.fill(`${card} .stop-add [name=x]`, "一起吃豆花");
+    await page.fill(`${card} .stop-add [name=place]`, "白水豆花");
+    const findHref = await page.getAttribute(`${card} .stop-add [data-findmap]`, "href");
+    await page.evaluate(() => {
+      setDateMapBack("d_v400t");
+      revealDateMapBack();
+    });
+    const backShown = await page.isVisible(`${card} .stop-add .sa-mapback`);
+    await page.click(`${card} .stop-add [data-dmbackx]`);
+    await page.click(`${card} .stop-add [data-addclose]`);
+    findHref?.includes(encodeURIComponent("白水豆花")) && backShown
+      ? ok("v400 #2 去地圖找自動帶入店名搜尋與回來主動提示貼上正常")
+      : fail(`v400 #2 異常：${JSON.stringify({ findHref, backShown })}`);
+
+    // #3 路線進度提示 + 補地點按鈕 + 多站大眾運輸分段小卡 #routePop
+    const routeProgress = await page.evaluate((c) => {
+      const el = document.querySelector(c);
+      return {
+        footTxt: el?.querySelector(".date-foot")?.textContent || "",
+        hasFix: !!el?.querySelector("[data-fixroute]"),
+      };
+    }, card);
+    await page.click(`${card} .stops li:nth-child(2) [data-leg]`);
+    await page.click(`${card} .stops li:nth-child(2) [data-gomode="transit"]`);
+    await page.click(`${card} .stops li:nth-child(2) [data-goall="transit"]`);
+    await page.waitForTimeout(200);
+    await page.click(`${card} [data-routepop]`);
+    await page.waitForSelector("#routePop:not([hidden])");
+    await page.click('#routePopBody [data-rpsid="s2"][data-rpmin="20"]');
+    await page.waitForTimeout(200);
+    const rpChk = await page.evaluate(() => ({
+      items: document.querySelectorAll("#routePopBody .rp-item").length,
+      pressed20: document.querySelector('#routePopBody [data-rpsid="s2"][data-rpmin="20"]')?.getAttribute("aria-pressed"),
+      savedMin: store.dates.find((d) => d.id === "d_v400t")?.stops?.find((s) => s.id === "s2")?.goMin,
+    }));
+    await page.click("#routePop [data-popclose]");
+    await page.waitForTimeout(300);
+    routeProgress.footTxt.includes("(3/5)") &&
+    routeProgress.hasFix &&
+    rpChk.items === 4 &&
+    rpChk.pressed20 === "true" &&
+    rpChk.savedMin === 20
+      ? ok("v400 #3 路線缺站進度提示與多站大眾運輸分段路線小卡正常")
+      : fail(`v400 #3 異常：${JSON.stringify({ routeProgress, rpChk })}`);
+
+    // #4 時間衝突提醒 + 順著往後推 + 復原
+    const warnCnt0 = await page.locator(`${card} .stop-warn`).count();
+    await page.click(`${card} .stops li:nth-child(4) [data-reflow]`);
+    await page.waitForTimeout(250);
+    const reflowChk = await page.evaluate(() => {
+      const s = store.dates.find((d) => d.id === "d_v400t")?.stops || [];
+      return { t3: s[3]?.t, warns: document.querySelectorAll('.date-card[data-did="d_v400t"] .stop-warn').length };
+    });
+    await page.click("#toast .toast-act");
+    await page.waitForTimeout(250);
+    const undoneT3 = await page.evaluate(() => store.dates.find((d) => d.id === "d_v400t")?.stops?.[3]?.t);
+    warnCnt0 >= 1 && reflowChk.t3 === "13:20" && reflowChk.warns === 0 && undoneT3 === "12:30"
+      ? ok("v400 #4 時間太趕自動提醒、一鍵順著往後推與復原正常")
+      : fail(`v400 #4 異常：${JSON.stringify({ warnCnt0, reflowChk, undoneT3 })}`);
+
+    // #5 移動總時間統計 + ⋯ 反轉順序
+    const travelShown = await page.textContent(`${card} .date-when`);
+    await page.click(`${card} [data-more]`);
+    await page.click(`${card} [data-revstops]`);
+    await page.waitForTimeout(250);
+    const revFirst = await page.evaluate(() => {
+      const s = store.dates.find((d) => d.id === "d_v400t")?.stops || [];
+      return { first: s[0]?.text, firstGo: s[0]?.go, firstT: s[0]?.t, secondGoMin: s[1]?.goMin };
+    });
+    await page.click("#toast .toast-act");
+    await page.waitForTimeout(250);
+    travelShown.includes("移動") &&
+    revFirst.first === "甜點宵夜" &&
+    !revFirst.firstGo &&
+    revFirst.firstT === "10:00"
+      ? ok("v400 #5 移動總時間顯示與反轉順序（含復原）正常")
+      : fail(`v400 #5 異常：${JSON.stringify({ travelShown, revFirst })}`);
+
+    // #6 兩站中間插一站（「後面插一站」）
+    await page.click(`${card} .stops li:first-child [data-open]`);
+    await page.click(`${card} .stops li:first-child [data-insafter]`);
+    await page.fill(`${card} .tl-ins .stop-add [name=x]`, "路邊買咖啡");
+    await page.click(`${card} .tl-ins .stop-add [type="submit"]`);
+    await page.waitForTimeout(250);
+    const insSecond = await page.evaluate(
+      () => store.dates.find((d) => d.id === "d_v400t")?.stops?.[1]?.text || "",
+    );
+    insSecond === "路邊買咖啡"
+      ? ok("v400 #6 在指定站點後面直接插入一站正常")
+      : fail(`v400 #6 異常：第二站是「${insSecond}」`);
+
+    // #7 約會當天現場卡片再下一站預告、延後 15 分、行事曆 .ics 帶 LOCATION
+    await go(page, "today");
+    await page.waitForSelector("#dateToday .dc-now");
+    const nextHint = await page.textContent("#dateToday .dc-now .dn-next");
+    await page.click('#dateToday .dc-now [data-shiftnow="15"]');
+    await page.waitForTimeout(250);
+    const shiftedFirst = await page.evaluate(() => store.dates.find((d) => d.id === "d_v400t")?.stops?.[0]?.t);
+    await go(page, "wishes");
+    const calIcs400 = await page.evaluate(async (c) => {
+      Object.defineProperty(navigator, "userAgent", {
+        value: "Mozilla/5.0 (Linux; Android 14; SM-S918B)",
+        configurable: true,
+      });
+      let blob = null;
+      const oc = URL.createObjectURL;
+      URL.createObjectURL = (b) => ((blob = b), "blob:x");
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {};
+      document.querySelector(`${c} [data-addcal]`).click();
+      URL.createObjectURL = oc;
+      HTMLAnchorElement.prototype.click = click;
+      delete navigator.userAgent;
+      document.querySelector("#calPop [data-popclose]").click();
+      return blob ? await blob.text() : "";
+    }, card);
+    nextHint.includes("接著去：") &&
+    shiftedFirst === "10:15" &&
+    calIcs400.includes("LOCATION:華山市場 阜杭豆漿")
+      ? ok("v400 #7 約會當天接著去預告、現場延後 15 分與行事曆帶入集合地點正常")
+      : fail(`v400 #7 異常：${JSON.stringify({ nextHint, shiftedFirst, hasLoc: calIcs400.includes("LOCATION:") })}`);
+
+    if (errors.length) fail("v400 約會路程測試有程式錯誤：" + errors.join(" | "));
+    await ctx.close();
+  }
 }

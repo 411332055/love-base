@@ -448,3 +448,13 @@
   4. **整併 `style.css` 重複頂層選擇器**：在不改變任何覆蓋順序的前提下合併 18 組重複規則，並以 48 張截圖逐張像素比對驗證畫面零變動。
   5. **瀏覽器測試模組化**：將 `tools/test/browser-test.mjs` 依功能拆分為 `tools/test/suites/01-core-flow.mjs` ～ `04-settings-recent.mjs`，保留原測試指令相容並支援 `node tools/test/browser-test.mjs <關鍵字>` 單跑指定模組。
   6. **減少無謂全站重算**：`bindSeg()` 只在切換幸福指數區間（`hRange`）時重畫折線圖；`openReplyEdit()` 改用局部 `refreshReplyViews()` 重畫留言與通知提示，不再觸發全頁 `renderAll()`。
+
+### v400（2026-12-07）約會與路程規劃 7 項人性化升級
+- **改了什麼**（`index.html`、`style.css`、`src/18-dates.js`、`tools/test/suites/04-settings-recent.mjs`）：
+  1. **路上時間快捷按鈕＋整趟套用交通工具**：`legHtml()` 的 `.leg-pick` 內新增 `QUICK_GO_MINS`（`10分`～`1小時`）快選膠囊與「整趟都用（機車／開車／大眾運輸／走路）」按鈕（3 站以上顯示），新加入的後續站點也自動沿用目前主要交通工具。
+  2. **「去地圖找」自動搜尋與回來主動提示貼上**：`findMapUrl()` 依已填的店名或活動關鍵字直接帶到 Google 地圖搜尋，點出去（加站／編輯站皆有）記住 `dateMapBack()`，切回頁面在 `.stop-add` 亮出「找到地方了嗎？貼上剛找的地點」提示列。
+  3. **「路線 (m/n)」缺站提示＋多站大眾運輸分段小卡 `#routePop`**：`routeMeta()`＋`routeBtn()` 清楚標示還差幾站沒填地點並提供「補地點」直達編輯；超過 2 站的大眾運輸路線改開 `#routePop`（`openRoutePop()`／`renderRoutePop()`），每段各自一鍵看轉乘並可直接點選車程分鐘數。
+  4. **時間太趕／倒置提醒＋一鍵「順著往後推」**：`stopTimes()` 偵測上一站結束加路上時間超過下一站時間，在站點旁顯示 `.stop-warn` 提醒與 `[data-reflow]`（`reflowStopsFrom()`，可復原）。
+  5. **整趟移動總時間統計＋一鍵「反轉順序」**：`dateTravelSummary()` 在卡片標頭顯示移動總時間；卡片「⋯」選單新增 `reverseDateStops()` 反轉站序並同步保留時間槽與對應路段交通（附復原）。
+  6. **直接在兩站之間插入一站**：單站展開選單新增「後面插一站」（`[data-insafter]`＋`openAddAfter`），表單直接展開於該站下方（`stopAddFormHtml()`）送出即插在該位置。
+  7. **約會當天現場卡片與行事曆升級**：`nowBanner()` 顯示本段交通方式、推算時間倒數、再下一站「接著去」預告與一鍵「延後 15 分」（`[data-shiftnow]`）；`addToCalendar()` 將第一站地點寫入 Google 日曆與 `.ics` 的 `LOCATION`。

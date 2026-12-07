@@ -977,6 +977,16 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 .tl li.open .tl-edit{display:flex}
 .tl-edit .btn{font-size:12.5px;padding:6px 12px}
 .tl-edit .btn[data-rm]{color:color-mix(in srgb,var(--pink) 78%,var(--fg));border-color:color-mix(in srgb,var(--pink) 36%,var(--line))}
+/* 兩站中間插一站的表單列：隱藏左側時間圓點與連線，撐滿整欄 */
+.tl li.tl-ins{display:block;padding:6px 0;min-height:0}
+.tl li.tl-ins::after{display:none}
+/* 時間撞車或太趕時的提醒與「順著往後推」按鈕 */
+.stop-warn{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;padding:4px 9px;border-radius:10px;background:color-mix(in srgb,var(--gold) 14%,var(--sunk));border:.5px solid color-mix(in srgb,var(--gold) 45%,var(--line));color:var(--fg);font-size:12px;font-weight:700;position:relative;z-index:2;pointer-events:auto}
+.stop-warn svg.ic{width:14px;height:14px;margin:0;color:var(--gold);flex:none}
+.stop-fix-t{border:0;border-radius:99px;padding:2px 9px;min-height:26px;background:var(--pink);color:#fff;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.sa-mapback{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--plan) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--plan) 40%,var(--line));font-size:12.5px;font-weight:700;color:var(--fg)}
+.sa-mapback>span{margin-right:auto}
+.sa-mapback[hidden]{display:none}
 .stop-t.pick{position:relative;display:inline-block;width:auto;flex:none;min-width:0;border:1px solid color-mix(in srgb,var(--plan) 45%,var(--line));border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--plan);background:color-mix(in srgb,var(--plan) 10%,transparent);cursor:pointer;white-space:nowrap}
 .stop-t.pick.empty-t{border-style:dashed;background:transparent}
 /* 時間選擇器透明地蓋在膠囊上，點膠囊就跳出手機的時間選擇（跟日期一樣） */
@@ -1005,6 +1015,20 @@ svg.who2{color:var(--leaf)!important;transform-origin:50% 92%;animation:leafSway
 /* 想做的事：一排小膠囊，點一下就排進來 */
 .date-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .date-foot [data-memo]{margin-left:auto}
+.route-need{border-style:dashed;color:var(--plan);border-color:color-mix(in srgb,var(--plan) 45%,var(--line))}
+.route-miss{color:var(--muted)}
+.rp-list{display:flex;flex-direction:column;gap:10px}
+.rp-item{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:var(--sunk);border:.5px solid var(--line)}
+.rp-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rp-names{min-width:0;display:flex;flex-direction:column;gap:2px}
+.rp-names span{font-size:11.5px;font-weight:700;color:var(--plan)}
+.rp-names b{font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
+.rp-head .btn{flex:none;white-space:nowrap}
+.rp-head a.btn,.dc-now .dn-acts a.btn{color:#fff}
+.rp-mins{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.rp-mins>span{font-size:12px;font-weight:600;color:var(--muted);margin-right:2px}
+.rp-mins .chip{min-height:30px;padding:3px 9px;font-size:12px}
+.rp-foot{gap:8px;padding-top:4px}
 .date-today{background:var(--glass-bg);border:.5px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:10px}
 .date-today-h{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .cal-date .tl{margin-top:6px}
@@ -2196,6 +2220,9 @@ button.pal-st::before{content:"";position:absolute;inset:-9px -6px}
 .leg-pick[hidden]{display:none}
 .leg-pick button{border:1px solid var(--line);background:var(--sunk);color:var(--fg)}
 .leg-pick button[aria-pressed="true"]{border-color:var(--plan);color:var(--plan);background:color-mix(in srgb,var(--plan) 12%,var(--sunk))}
+.leg-qmins .chip{min-height:30px;padding:3px 10px;font-size:12px}
+.leg-pick .leg-apply-all{border-style:dashed;border-color:color-mix(in srgb,var(--plan) 48%,var(--line));color:var(--plan);background:color-mix(in srgb,var(--plan) 8%,transparent)}
+.dc-now .dn-next{font-size:12.5px;font-weight:600;color:var(--muted)}
 .tl.edit li{grid-template-columns:calc(var(--tc) + 16px) 1fr auto 34px}
 .tl-grip{position:relative;z-index:2;align-self:center;display:grid;place-items:center;width:34px;height:44px;margin:-10px -6px -10px 0;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 .tl-grip svg.ic{width:18px;height:18px;margin:0}
@@ -2215,4 +2242,3 @@ button.pal-st::before{content:"";position:absolute;inset:-9px -6px}
 .dc-now.all{grid-template-columns:auto 1fr;align-items:center;column-gap:8px;background:rgba(52,199,89,.12);border-color:rgba(52,199,89,.35)}
 .dc-now.all>svg.ic{grid-row:span 2;width:22px;height:22px;color:#34c759}
 .dc-now.all span{font-size:13px;color:var(--muted)}
-.dc-now .dn-acts a.btn{color:#fff}
