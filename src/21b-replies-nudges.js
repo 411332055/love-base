@@ -2,6 +2,8 @@
 // 今天的日記放在最前面；自己今天寫過就先收起表單，有草稿或正在編輯時一定打開
 let diaryFormOpen = false;
 function renderDiaryToday() {
+  // 正在原地修改某則留言時先不要整區重畫，免得打到一半或正要按存檔時輸入框被洗掉
+  if ($("diaryToday")?.querySelector(".reply-edit-form")) return;
   const tk = key(today()),
     me = myName(),
     list = entries.filter((e) => e.date === tk).sort(byAt),
@@ -291,8 +293,12 @@ function openReplyEdit(row, r) {
       row.innerHTML = "";
       row.append(f);
     },
-    onCancel: refreshReplyViews,
-    onSave: async (text) => {
+    onCancel: (f) => {
+      f.remove();
+      refreshReplyViews();
+    },
+    onSave: async (text, f) => {
+      f.remove();
       if (text === r.text) return refreshReplyViews();
       const prev = r.text,
         prevEd = r.edited;

@@ -467,3 +467,6 @@
   4. **單站展開直接提供「導航過去」**：`dateCardHtml()` 的 `.tl-edit` 對有地點的站顯示 `[data-navhere]`，隨時都能從現在位置直接導航去那一站。
   5. **混合交通與 10 站以上自動提供「分段路線小卡」**：`routeMeta()`、`routeBtn()` 與 `renderRoutePop()` 支援大眾運輸、混合交通、超過 10 站及 3 站以上分段檢視，每段依各自交通方式開導航。
   6. **單站一鍵「找附近」**：展開單站新增 `[data-nearby]` 與 `.tl-nearby`，一按展開「美食／咖啡廳／停車場」周邊搜尋。
+
+### v402（2026-12-07）修好編輯留言時背景同步打斷輸入框
+- **改了什麼**（`src/21b-replies-nudges.js`）：`renderDiaryToday()` 在正在操作 `.reply-edit-form` 時暫緩重畫，`openReplyEdit()` 的 `onSave`／`onCancel` 先移除表單再局部刷新，避免剛送出或同步回來重畫時把編輯中的留言框洗掉。
