@@ -611,4 +611,119 @@ export async function run({ ok, fail, PAST_RIGHT }) {
     if (errors.length) fail("v400 約會路程測試有程式錯誤：" + errors.join(" | "));
     await ctx.close();
   }
+
+  // ===== v401：地圖與交通操作 6 項人性化升級 =====
+  {
+    const today = keyOf(new Date()),
+      now = new Date().toISOString();
+    const { ctx, page, errors } = await phone({
+      extra: (sd) => {
+        sd[`rooms/${ROOM}/done`]["x~dates~d_v401"] = {
+          date: today,
+          title: "市區騎車漫步",
+          done: false,
+          by: "寒冰",
+          at: now,
+          stops: [
+            { id: "a1", t: "10:00", text: "吃早午餐", place: "阜杭豆漿" },
+            { id: "a2", t: "12:00", go: "moto", goMin: 15, text: "華山逛展", place: "華山1914" },
+            { id: "a3", t: "14:00", go: "walk", goMin: 10, text: "喝咖啡", place: "興波咖啡" },
+          ],
+        };
+        return sd;
+      },
+    });
+    await page.goto(BASE + "#wishes");
+    await page.waitForFunction(() => document.documentElement.classList.contains("ready"), null, { timeout: 20000 });
+    await go(page, "wishes");
+
+    const card = '.date-card[data-did="d_v401"]';
+    await page.waitForSelector(card);
+
+    // #1 交通選單打開時按鈕視覺換成「收起」，點外面空白處自動收起
+    await page.click(`${card} .stops li:nth-child(2) [data-leg]`);
+    const legOpenState = await page.evaluate((c) => {
+      const btn = document.querySelector(`${c} .stops li:nth-child(2) [data-leg]`),
+        lbl = btn?.querySelector(".leg-lbl"),
+        cls = btn?.querySelector(".leg-close");
+      return {
+        expanded: btn?.getAttribute("aria-expanded"),
+        lblShown: lbl ? getComputedStyle(lbl).display !== "none" : false,
+        closeShown: cls ? getComputedStyle(cls).display !== "none" : false,
+        closeTxt: cls?.textContent.trim() || "",
+      };
+    }, card);
+    await page.click(`${card} .dc-title`); // 點卡片標題（選單外）
+    await page.waitForTimeout(100);
+    const legClosedOutside = await page.evaluate(
+      (c) => document.querySelector(`${c} .stops li:nth-child(2) .leg-pick`)?.hidden === true,
+      card,
+    );
+    legOpenState.expanded === "true" &&
+    !legOpenState.lblShown &&
+    legOpenState.closeShown &&
+    legOpenState.closeTxt.includes("收起") &&
+    legClosedOutside
+      ? ok("v401 #1 交通選單展開時按鈕換成「收起」，點選單外面會自動收起")
+      : fail(`v401 #1 異常：${JSON.stringify({ legOpenState, legClosedOutside })}`);
+
+    // #2/#3/#4/#6 展開第 1 站：導航過去、找附近、編輯站去地圖找回來提示、去地圖找過濾動詞、Apple 地圖與連鎖店分店地址
+    await page.click(`${card} .stops li:first-child [data-open]`);
+    const navHereHref = await page.getAttribute(`${card} .stops li:first-child [data-navhere]`, "href");
+    await page.click(`${card} .stops li:first-child [data-nearby]`);
+    const nearbyLinks = await page.locator(`${card} .stops li:first-child .tl-nearby a`).count();
+    await page.click(`${card} .stops li:first-child [data-sedit]`);
+    await page.evaluate(() => {
+      const cardEl = document.querySelector('.date-card[data-did="d_v401"]');
+      setDateMapBack("d_v401", "a1");
+      revealDateMapBack();
+      return !!cardEl;
+    });
+    const editBackShown = await page.isVisible(`${card} .stop-editor .sa-mapback`);
+    await page.click(`${card} .stop-editor [data-dmbackx]`);
+    await page.click(`${card} .stop-editor [data-cancel]`);
+
+    const smartMapChk = await page.evaluate(() => {
+      const q = findMapUrl("", "一起去吃一頓拉麵");
+      const apple = mapFromShare("https://maps.apple.com/?q=%E4%BF%A1%E7%BE%A9%E5%A8%81%E7%A7%80&ll=25.035,121.567");
+      const chain = mapFromShare("星巴克\n100台北市中正區忠孝東路一段12號\nhttps://maps.app.goo.gl/xyz");
+      const xIn = document.createElement("input"),
+        plIn = document.createElement("input"),
+        urlIn = document.createElement("input");
+      fillMapShare(chain, xIn, plIn, urlIn);
+      return { q, appleName: apple?.name, xVal: xIn.value, plVal: plIn.value };
+    });
+    navHereHref?.includes("dir_action=navigate") &&
+    nearbyLinks === 3 &&
+    editBackShown &&
+    smartMapChk.q.includes(encodeURIComponent("拉麵")) &&
+    smartMapChk.appleName === "信義威秀" &&
+    smartMapChk.xVal === "星巴克" &&
+    smartMapChk.plVal.includes("台北市中正區")
+      ? ok("v401 #2/#3/#4/#6 編輯找圖回來提示、Apple 地圖與分店地址、單站導航與找附近正常")
+      : fail(`v401 #2/#3/#4/#6 異常：${JSON.stringify({ navHereHref, nearbyLinks, editBackShown, smartMapChk })}`);
+
+    // #5 混合交通（機車＋走路）自動顯示「分段路線」，打開小卡每段顯示各自交通與開路線鈕
+    const segBtnTxt = await page.textContent(`${card} [data-routepop]`);
+    await page.click(`${card} [data-routepop]`);
+    await page.waitForSelector("#routePop:not([hidden])");
+    const segPop = await page.evaluate(() => ({
+      title: document.getElementById("routePopT")?.textContent || "",
+      seg0: document.querySelector("#routePopBody .rp-item:nth-child(1) .rp-names span")?.textContent || "",
+      seg1: document.querySelector("#routePopBody .rp-item:nth-child(2) .rp-names span")?.textContent || "",
+      seg0Btn: document.querySelector("#routePopBody .rp-item:nth-child(1) a.btn")?.textContent.trim() || "",
+    }));
+    await page.click("#routePop [data-popclose]");
+    await page.waitForTimeout(280);
+    segBtnTxt.includes("分段路線") &&
+    segPop.title.includes("分段混合交通") &&
+    segPop.seg0.includes("機車") &&
+    segPop.seg1.includes("走路") &&
+    segPop.seg0Btn.includes("開路線")
+      ? ok("v401 #5 混合交通工具自動顯示分段路線小卡且每段依各自交通開路線")
+      : fail(`v401 #5 異常：${JSON.stringify({ segBtnTxt, segPop })}`);
+
+    if (errors.length) fail("v401 地圖與交通測試有程式錯誤：" + errors.join(" | "));
+    await ctx.close();
+  }
 }

@@ -458,3 +458,12 @@
   5. **整趟移動總時間統計＋一鍵「反轉順序」**：`dateTravelSummary()` 在卡片標頭顯示移動總時間；卡片「⋯」選單新增 `reverseDateStops()` 反轉站序並同步保留時間槽與對應路段交通（附復原）。
   6. **直接在兩站之間插入一站**：單站展開選單新增「後面插一站」（`[data-insafter]`＋`openAddAfter`），表單直接展開於該站下方（`stopAddFormHtml()`）送出即插在該位置。
   7. **約會當天現場卡片與行事曆升級**：`nowBanner()` 顯示本段交通方式、推算時間倒數、再下一站「接著去」預告與一鍵「延後 15 分」（`[data-shiftnow]`）；`addToCalendar()` 將第一站地點寫入 Google 日曆與 `.ics` 的 `LOCATION`。
+
+### v401（2026-12-07）地圖與交通操作 6 項人性化升級
+- **改了什麼**（`index.html`、`style.css`、`src/18-dates.js`、`tools/test/suites/04-settings-recent.mjs`）：
+  1. **交通選單展開時按鈕換成「收起」＋點外部自動收起**：`.leg-btn` 展開時改為顯示 `.leg-close`（`▲ 收起`），點擊 `.tl-leg` 外面空白處即自動收起。
+  2. **編輯站點點「去地圖找」切回主動提示＋更乾淨的搜尋關鍵字**：`findMapUrl()` 過濾開頭常見動詞與量詞；`setDateMapBack(did, sid)` 與 `mapBackBarHtml()` 同時支援編輯舊站點與新增站點切回貼上。
+  3. **支援 Apple 地圖連結＋自動保留連鎖店分店地址**：`MAPS_RE` 與 `mapFromShare()` 新增解析 `maps.apple.com` 及 `?q=`／`?address=`；`fillMapShare()` 偵測簡短店名搭配第二行地址時自動合成帶分店地址的 `place`。
+  4. **單站展開直接提供「導航過去」**：`dateCardHtml()` 的 `.tl-edit` 對有地點的站顯示 `[data-navhere]`，隨時都能從現在位置直接導航去那一站。
+  5. **混合交通與 10 站以上自動提供「分段路線小卡」**：`routeMeta()`、`routeBtn()` 與 `renderRoutePop()` 支援大眾運輸、混合交通、超過 10 站及 3 站以上分段檢視，每段依各自交通方式開導航。
+  6. **單站一鍵「找附近」**：展開單站新增 `[data-nearby]` 與 `.tl-nearby`，一按展開「美食／咖啡廳／停車場」周邊搜尋。
